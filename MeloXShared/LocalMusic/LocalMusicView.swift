@@ -2,9 +2,21 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LocalMusicView: View {
+    private enum ImportSelection {
+        case audio, folder
+
+        var types: [UTType] {
+            switch self {
+            case .audio: [.audio]
+            case .folder: [.folder]
+            }
+        }
+    }
+
     let player: PlayerStore
     var query = ""
     @State private var tracks: [LocalMusicTrack] = []
+    @State private var selection = ImportSelection.audio
     @State private var importing = false
     @State private var busy = false
     @State private var errorMessage: String?
@@ -48,26 +60,41 @@ struct LocalMusicView: View {
             } else if songs.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .toolbar {
-            Button("ui.local_music.import", systemImage: "plus") { importing = true }
-                .disabled(busy)
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
-            Task {
-                busy = true
-                defer { busy = false }
-                do {
-                    for url in try result.get() {
-                        do { try await LocalMusicLibrary.shared.importFile(url) }
-                        catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
-                    }
-                } catch { errorMessage = error.localizedDescription }
-                await reload()
+            Menu("ui.local_music.add", systemImage: "plus") {
+                Button("ui.local_music.scan", systemImage: "folder") { select(.folder) }
+                Button("ui.local_music.import", systemImage: "music.note") { select(.audio) }
             }
+            .disabled(busy)
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: selection.types,
+                      allowsMultipleSelection: selection == .audio) { result in
+            Task { await handleImport(result) }
         }
         .task { await reload() }
         .alert("ui.error.operation_failed.title", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
         )) { Button("ui.common.ok") {} } message: { Text(errorMessage ?? "") }
+    }
+
+    private func select(_ selection: ImportSelection) {
+        self.selection = selection
+        importing = true
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) async {
+        busy = true
+        defer { busy = false }
+        do {
+            for url in try result.get() {
+                do {
+                    switch selection {
+                    case .audio: try await LocalMusicLibrary.shared.importFile(url)
+                    case .folder: try await LocalMusicLibrary.shared.scan(url)
+                    }
+                } catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
+            }
+        } catch { errorMessage = error.localizedDescription }
+        await reload()
     }
 
     private func reload() async {

@@ -5,6 +5,7 @@
 ### 简体中文
 
 - 增加了本地音乐，支持批量导入音频文件、按歌名、歌手或专辑查找歌曲，以及离线播放
+- 增加了本地音乐文件夹扫描，支持直接播放子文件夹中的歌曲，再次扫描可更新曲库
 - 增加了音乐源插件支持，可在通用设置中导入和管理 .meisource 插件，并在搜索页切换到 QQ 音乐或 iTunes 试听源
 - 增加了自定义歌词源，支持通过 HTTPS 地址模板获取 LRC、TTML 或 JSON 歌词，并在歌词设置中切换来源
 - 增加了 melox:// 跳转链接，可直接打开歌曲、歌单、专辑或歌手详情，例如 melox://song/186016
@@ -21,6 +22,7 @@
 ### English
 
 - Added Local Music with batch audio import, search by title, artist, or album, and offline playback
+- Added folder scanning to Local Music. Play tracks directly from subfolders and rescan to update the library
 - Added music source plugins. Import and manage .meisource files in General settings, then select QQ Music or iTunes Previews in Search
 - Added custom lyrics sources that fetch LRC, TTML, or JSON lyrics using HTTPS URL templates. Switch sources in Lyrics settings
 - Added melox:// links to open songs, playlists, albums, and artists directly, such as melox://song/186016
@@ -39,6 +41,7 @@
 ### 简体中文
 
 - 增加了音乐库侧栏的「本地音乐」入口，支持批量导入音频文件并离线播放
+- 增加了本地音乐文件夹扫描，支持直接播放子文件夹中的歌曲，再次扫描可更新曲库
 - 增加了音乐源插件支持，可在通用设置中导入和管理 .meisource 插件，并在搜索页切换到 QQ 音乐或 iTunes 试听源
 - 增加了自定义歌词源，支持通过 HTTPS 地址模板获取 LRC、TTML 或 JSON 歌词，并在歌词设置中切换来源
 - 增加了 melox:// 跳转链接，可直接打开歌曲、歌单、专辑或歌手详情，例如 melox://song/186016
@@ -55,6 +58,7 @@
 ### English
 
 - Added Local Music to the library sidebar for batch audio import and offline playback
+- Added folder scanning to Local Music. Play tracks directly from subfolders and rescan to update the library
 - Added music source plugins. Import and manage .meisource files in General settings, then select QQ Music or iTunes Previews in Search
 - Added custom lyrics sources that fetch LRC, TTML, or JSON lyrics using HTTPS URL templates. Switch sources in Lyrics settings
 - Added melox:// links to open songs, playlists, albums, and artists directly, such as melox://song/186016

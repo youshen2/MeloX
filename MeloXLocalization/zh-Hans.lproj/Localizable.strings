@@ -2169,8 +2169,10 @@
 "ui.library.search.empty.title" = "没有找到收藏歌曲";
 "ui.library.search.empty.description" = "试试其他歌名、歌手或专辑名。";
 "ui.local_music.title" = "本地音乐";
+"ui.local_music.add" = "添加音乐";
+"ui.local_music.scan" = "扫描文件夹";
 "ui.local_music.import" = "导入音频文件";
-"ui.local_music.empty" = "导入音频文件，即可离线播放。";
+"ui.local_music.empty" = "扫描文件夹可直接播放其中的歌曲，也可导入音频文件以保存离线副本。";
 "ui.local_music.remove" = "从本地音乐移除";
 "ui.sources.title" = "音乐插件源";
 "ui.sources.configure" = "配置音源";
