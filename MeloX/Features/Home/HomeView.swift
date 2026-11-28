@@ -72,7 +72,7 @@ struct HomeView: View {
         case .recommended:
             HomeRecommendedView()
         case .music:
-            ExploreView(showsNavigationTitle: false)
+            MusicReleasesView()
         case .podcasts:
             PodcastHomeView(showsNavigationTitle: false)
         case .explore:

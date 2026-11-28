@@ -537,7 +537,8 @@ struct ContentView: View {
                 .navigationTitle("ui.navigation.recommended")
                 .navigationBarTitleDisplayMode(.large)
         case .music:
-            ExploreView(navigationTitle: L10n.string("ui.navigation.music"))
+            MusicReleasesView()
+                .navigationTitle("ui.navigation.music")
         case .podcasts:
             PodcastHomeView()
         case .explore:

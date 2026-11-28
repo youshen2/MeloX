@@ -23,6 +23,8 @@
 "ui.explore.featured.title" = "Top Picks for You";
 "ui.navigation.library.liked_songs" = "Liked Songs";
 "ui.navigation.library.subscribed_podcasts" = "Subscribed Podcasts";
+"ui.music.new_songs" = "New Songs";
+"ui.music.no_new_songs" = "No New Songs";
 "ui.navigation.music" = "Music";
 "ui.navigation.podcasts" = "Podcasts";
 "ui.navigation.recently_played" = "Recently Played";

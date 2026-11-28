@@ -23,6 +23,8 @@
 "ui.explore.featured.title" = "为你精选";
 "ui.navigation.library.liked_songs" = "收藏歌曲";
 "ui.navigation.library.subscribed_podcasts" = "订阅播客";
+"ui.music.new_songs" = "新歌速递";
+"ui.music.no_new_songs" = "暂无新歌";
 "ui.navigation.music" = "音乐";
 "ui.navigation.podcasts" = "播客";
 "ui.navigation.recently_played" = "最近播放";
