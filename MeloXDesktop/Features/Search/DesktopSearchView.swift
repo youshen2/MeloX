@@ -230,33 +230,15 @@ struct DesktopSearchView: View {
             isPresented: store.isSearching
         )
         .animation(.smooth(duration: 0.22), value: store.query.isEmpty)
+        .searchable(text: $store.query, placement: .toolbar, prompt: "ui.search.prompt")
+        .searchSuggestions {
+            ForEach(store.suggestions, id: \.self) { suggestion in
+                Text(verbatim: suggestion).searchCompletion(suggestion)
+            }
+        }
+        .onSubmit(of: .search) { Task { await store.search(using: model) } }
         .toolbar {
             if !model.ui.isNowPlayingPresented {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundStyle(.secondary)
-
-                        TextField("ui.search.prompt", text: $store.query)
-                            .textFieldStyle(.plain)
-                            .textInputSuggestions(store.suggestions, id: \.self) { suggestion in
-                                Label {
-                                    Text(verbatim: suggestion)
-                                } icon: {
-                                    Image(systemName: "magnifyingglass")
-                                }
-                                .textInputCompletion(suggestion)
-                            }
-                            .onSubmit {
-                                Task { await store.search(using: model) }
-                            }
-                    }
-                    .padding(.horizontal, 13)
-                    .frame(width: 332, height: 36)
-                    .background(.regularMaterial, in: .capsule)
-                    .accessibilityElement(children: .contain)
-                }
-
                 ToolbarItem(placement: .primaryAction) {
                     Picker("ui.desktop.search.scope", selection: $store.source) {
                         Text("ui.common.netease_cloud_music").tag(DesktopSearchSource.catalog)
