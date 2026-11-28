@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 在搜索页再次点按搜索标签可聚焦输入框，直接输入关键词
 - 音乐库新增本地音乐，可批量导入音频文件、读取歌曲信息并离线播放
 - 支持通过 melox://song/歌曲ID 跳转到歌曲详情，也支持 playlist、album 和 artist 链接
 - iPad 新增 Apple Music 风格的原生侧栏和完整底部播放条，优化歌单、榜单、专辑和发现页布局，采用横向信息头、整宽歌曲表及对齐的推荐卡片和网格，并适配旋转与可调整大小的窗口（感谢 @wobuhui666）
@@ -11,6 +12,7 @@
 
 ### English
 
+- Tap the Search tab again to focus the search field and type a new query
 - Import audio files into Local Music, browse their metadata, and play them offline
 - Open songs with melox://song/ID and use playlist, album, or artist links to open the corresponding detail page
 - Added an Apple Music-inspired native sidebar and full bottom playback bar on iPad, refined playlist, chart, album, and Discovery layouts with horizontal collection headers, full-width track tables, and aligned recommendation cards and grids, and improved support for rotated and resizable windows (thanks to @wobuhui666)

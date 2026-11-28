@@ -6,6 +6,8 @@ struct SearchView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettings.self) private var settings
 
+    var focusRequest = 0
+    @FocusState private var searchFocused: Bool
     @State private var query = ""
     @State private var suggestions: [String] = []
     @State private var resultCache = SearchResultCache()
@@ -35,9 +37,10 @@ struct SearchView: View {
         .navigationTitle("ui.navigation.search")
         .searchable(
             text: $query,
-            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "ui.search.prompt"
         )
+        .searchFocused($searchFocused)
+        .onChange(of: focusRequest) { searchFocused = true }
         .searchSuggestions {
             if settings.searchSuggestionsEnabled {
                 ForEach(suggestions, id: \.self) { suggestion in

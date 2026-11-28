@@ -29,6 +29,7 @@ struct ContentView: View {
     @Environment(FloatingLyricsController.self) private var floatingLyrics
 
     @State private var selectedTab: AppTab
+    @State private var searchFocusRequest = 0
     @State private var navigationPaths = Dictionary(
         uniqueKeysWithValues: AppTab.allCases.map {
             ($0, NavigationPath())
@@ -429,7 +430,16 @@ struct ContentView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: Binding(
+            get: { selectedTab },
+            set: { tab in
+                if tab == .search, selectedTab == .search {
+                    navigationPaths[.search] = NavigationPath()
+                    searchFocusRequest += 1
+                }
+                selectedTab = tab
+            }
+        )) {
             ForEach(displayedPrimaryTabs) { tab in
                 Tab(
                     tab.title,
@@ -531,7 +541,7 @@ struct ContentView: View {
         case .library:
             LibraryView()
         case .search:
-            SearchView()
+            SearchView(focusRequest: searchFocusRequest)
         case .librarySongs,
              .libraryPlaylists,
              .libraryAlbums,
