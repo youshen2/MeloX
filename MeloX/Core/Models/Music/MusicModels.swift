@@ -51,6 +51,10 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
     let avatarURL: String?
     let aliases: [String]
     let isFollowed: Bool
+    let briefDesc: String?
+    let musicSize: Int?
+    let albumSize: Int?
+    let mvSize: Int?
 
     var artworkURL: URL? {
         // 与参考项目一致，歌手头像优先使用正方形的 img1v1Url。
@@ -58,9 +62,14 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
         makeArtworkURL(from: avatarURL ?? picURL)
     }
 
+    var heroArtworkURL: URL? {
+        makeArtworkURL(from: picURL ?? avatarURL, dimension: 1_200)
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, name, alias, picUrl, img1v1Url
         case isFollowed = "followed"
+        case briefDesc, musicSize, albumSize, mvSize
     }
 
     init(
@@ -69,7 +78,11 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
         picURL: String? = nil,
         avatarURL: String? = nil,
         aliases: [String] = [],
-        isFollowed: Bool = false
+        isFollowed: Bool = false,
+        briefDesc: String? = nil,
+        musicSize: Int? = nil,
+        albumSize: Int? = nil,
+        mvSize: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -77,6 +90,10 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
         self.avatarURL = avatarURL
         self.aliases = aliases
         self.isFollowed = isFollowed
+        self.briefDesc = briefDesc
+        self.musicSize = musicSize
+        self.albumSize = albumSize
+        self.mvSize = mvSize
     }
 
     init(from decoder: Decoder) throws {
@@ -91,6 +108,10 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
             Bool.self,
             forKey: .isFollowed
         ) ?? false
+        briefDesc = try container.decodeIfPresent(String.self, forKey: .briefDesc)
+        musicSize = try container.decodeIfPresent(Int.self, forKey: .musicSize)
+        albumSize = try container.decodeIfPresent(Int.self, forKey: .albumSize)
+        mvSize = try container.decodeIfPresent(Int.self, forKey: .mvSize)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -101,6 +122,10 @@ nonisolated struct Artist: Codable, Hashable, Identifiable {
         try container.encodeIfPresent(avatarURL, forKey: .img1v1Url)
         try container.encode(aliases, forKey: .alias)
         try container.encode(isFollowed, forKey: .isFollowed)
+        try container.encodeIfPresent(briefDesc, forKey: .briefDesc)
+        try container.encodeIfPresent(musicSize, forKey: .musicSize)
+        try container.encodeIfPresent(albumSize, forKey: .albumSize)
+        try container.encodeIfPresent(mvSize, forKey: .mvSize)
     }
 }
 

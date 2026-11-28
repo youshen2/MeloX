@@ -189,11 +189,12 @@ final class NeteaseAPI {
     }
 
     func artist(id: Int) async throws -> (Artist, [Song], [Album]) {
-        let detail: ArtistDetailResponse = try await client.eapi("/api/v1/artist/\(id)")
-        let albums: ArtistAlbumsResponse = try await client.eapi(
+        async let detailTask: ArtistDetailResponse = client.eapi("/api/v1/artist/\(id)")
+        async let albumsTask: ArtistAlbumsResponse = client.eapi(
             "/api/artist/albums/\(id)",
             data: ["limit": 100, "offset": 0, "total": true]
         )
+        let (detail, albums) = try await (detailTask, albumsTask)
         return (detail.artist, detail.hotSongs, albums.hotAlbums)
     }
 

@@ -1,58 +1,27 @@
 import SwiftUI
 
-struct SongWikiContent: View {
-    let song: Song
+struct SongWikiSections: View {
     let wiki: SongWiki
 
     var body: some View {
-        List {
-            songSummary
-            memorySection
-            tagSection
-            attributeSection
+        memorySection
+        tagSection
+        attributeSection
 
-            ForEach(wiki.associationGroups) { group in
-                associationSection(group)
-            }
-
-            reviewSection
-            similarSongsSection
-            relatedPlaylistsSection
-            contributionSection
+        ForEach(wiki.associationGroups) { group in
+            associationSection(group)
         }
-        .listStyle(.insetGrouped)
-    }
 
-    private var songSummary: some View {
-        Section {
-            HStack(spacing: 12) {
-                ArtworkImage(
-                    url: song.album?.artworkURL,
-                    cornerRadius: 8
-                )
-                .frame(width: 58, height: 58)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(song.name)
-                        .font(.headline)
-                        .lineLimit(2)
-
-                    if !song.artistText.isEmpty {
-                        Text(song.artistText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-        }
+        reviewSection
+        similarSongsSection
+        relatedPlaylistsSection
+        contributionSection
     }
 
     @ViewBuilder
     private var memorySection: some View {
         if !wiki.memories.isEmpty {
-            Section("ui.song.wiki.section.memories") {
+            Section {
                 ForEach(wiki.memories) { memory in
                     LabeledContent(memory.title) {
                         Text(memory.value)
@@ -60,6 +29,8 @@ struct SongWikiContent: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.memories")
             }
         }
     }
@@ -67,20 +38,21 @@ struct SongWikiContent: View {
     @ViewBuilder
     private var tagSection: some View {
         if !wiki.tagGroups.isEmpty {
-            Section("ui.song.wiki.section.tags") {
+            Section {
                 ForEach(wiki.tagGroups) { group in
                     LabeledContent(group.title) {
                         Text(
                             L10n.joined(
                                 group.values,
-                                separatorKey:
-                                    "ui.common.compact_list_separator"
+                                separatorKey: "ui.common.compact_list_separator"
                             )
                         )
-                            .multilineTextAlignment(.trailing)
-                            .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.tags")
             }
         }
     }
@@ -88,13 +60,15 @@ struct SongWikiContent: View {
     @ViewBuilder
     private var attributeSection: some View {
         if !wiki.attributes.isEmpty {
-            Section("ui.song.wiki.section.basic_information") {
+            Section {
                 ForEach(wiki.attributes) { attribute in
                     LabeledContent(attribute.title) {
                         Text(attribute.value)
                             .multilineTextAlignment(.trailing)
                     }
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.basic_information")
             }
         }
     }
@@ -131,13 +105,15 @@ struct SongWikiContent: View {
                     Text(countText)
                 }
             }
+            .font(.headline)
+            .textCase(nil)
         }
     }
 
     @ViewBuilder
     private var reviewSection: some View {
         if !wiki.reviews.isEmpty {
-            Section("ui.song.wiki.section.featured_reviews") {
+            Section {
                 ForEach(wiki.reviews) { review in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(review.body)
@@ -150,6 +126,8 @@ struct SongWikiContent: View {
                     }
                     .padding(.vertical, 4)
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.featured_reviews")
             }
         }
     }
@@ -157,12 +135,10 @@ struct SongWikiContent: View {
     @ViewBuilder
     private var similarSongsSection: some View {
         if !wiki.similarSongs.isEmpty {
-            Section("ui.song.wiki.section.similar_songs") {
+            Section {
                 ForEach(wiki.similarSongs) { reference in
                     NavigationLink {
-                        SongWikiRelatedSongDestination(
-                            reference: reference
-                        )
+                        SongWikiRelatedSongDestination(reference: reference)
                     } label: {
                         HStack(spacing: 12) {
                             ArtworkImage(
@@ -194,6 +170,8 @@ struct SongWikiContent: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.similar_songs")
             }
         }
     }
@@ -201,11 +179,9 @@ struct SongWikiContent: View {
     @ViewBuilder
     private var relatedPlaylistsSection: some View {
         if !wiki.relatedPlaylists.isEmpty {
-            Section("ui.song.wiki.section.related_playlists") {
+            Section {
                 ForEach(wiki.relatedPlaylists) { reference in
-                    let route = MusicRoute.playlist(
-                        reference.playlist
-                    )
+                    let route = MusicRoute.playlist(reference.playlist)
                     NavigationLink(value: route) {
                         HStack(spacing: 12) {
                             ArtworkImage(
@@ -235,6 +211,8 @@ struct SongWikiContent: View {
                     }
                     .musicMatchedTransitionSource(for: route)
                 }
+            } header: {
+                sectionHeader("ui.song.wiki.section.related_playlists")
             }
         }
     }
@@ -242,15 +220,42 @@ struct SongWikiContent: View {
     @ViewBuilder
     private var contributionSection: some View {
         if let url = wiki.contributionURL {
-            Section("ui.common.more") {
+            Section {
                 Link(destination: url) {
                     Label(
                         "ui.song.wiki.contribute",
                         systemImage: "square.and.pencil"
                     )
                 }
+            } header: {
+                sectionHeader("ui.common.more")
             }
         }
+    }
+
+    private func sectionHeader(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(.headline)
+            .textCase(nil)
+    }
+}
+
+struct SongWikiContent: View {
+    let song: Song
+    let wiki: SongWiki
+
+    var body: some View {
+        List {
+            Section {
+                SongCreditsHeaderView(song: song)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+
+            SongWikiSections(wiki: wiki)
+        }
+        .listStyle(.insetGrouped)
     }
 }
 

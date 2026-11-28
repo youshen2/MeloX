@@ -142,8 +142,8 @@ struct NowPlayingSongActions: View {
                     presentedSheet = .songWiki(song)
                 } label: {
                     Label(
-                        "ui.song.wiki.title",
-                        systemImage: "book.pages"
+                        "ui.song.credits.title",
+                        systemImage: "info.circle"
                     )
                 }
                 Button {

@@ -194,7 +194,7 @@ private struct PlaylistTrackRow: View {
                     Button {
                         openMusicRoute(.song(song))
                     } label: {
-                        Label("ui.song.information", systemImage: "info.circle")
+                        Label("ui.song.credits.title", systemImage: "info.circle")
                     }
 
                     Button {
