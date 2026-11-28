@@ -2142,6 +2142,10 @@
 "ui.release_notes.entry.artwork_overflow" = "Fixed song artwork overflowing its container.";
 "ui.error.api.server_code" = "The music service returned an error (%ld).";
 
+"ui.playlists.order.library" = "Reorder Playlists";
+"ui.playlists.order.tracks" = "Reorder Tracks";
+"ui.playlists.order.saving" = "Another order is being saved. Try again in a moment.";
+"ui.playlists.order.changed" = "The list has changed. Reload it before reordering.";
 "ui.playlists.create.title" = "New Playlist";
 "ui.playlists.create.name" = "Playlist Name";
 "ui.playlists.create.private" = "Private Playlist";

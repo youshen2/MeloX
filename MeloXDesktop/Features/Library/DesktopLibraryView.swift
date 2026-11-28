@@ -7,6 +7,7 @@ struct DesktopLibraryView: View {
     let section: DesktopSection
 
     @State private var showsCreation = false
+    @State private var showsOrder = false
     @State private var pendingDeletion: Playlist?
     @State private var isDeletingPlaylist = false
     @State private var deletionError: String?
@@ -148,6 +149,9 @@ struct DesktopLibraryView: View {
                 await model.cloud.refresh()
             }
         }
+        .sheet(isPresented: $showsOrder) {
+            LibraryPlaylistOrderView(api: model.api, library: model.library)
+        }
         .sheet(isPresented: $showsCreation) {
             PlaylistCreationSheet { name, isPrivate in
                 try await model.library.createPlaylist(name: name, isPrivate: isPrivate)
@@ -223,6 +227,9 @@ struct DesktopLibraryView: View {
             }
             .disabled(model.downloads.downloadedSongs.isEmpty)
         case .playlists:
+            if model.library.favoritePlaylists.count > 1 {
+                Button("ui.playlists.order.library", systemImage: "arrow.up.arrow.down") { showsOrder = true }
+            }
             Button("ui.playlists.create.title", systemImage: "plus") { showsCreation = true }
                 .disabled(!model.library.isLoggedIn)
         case .cloud:

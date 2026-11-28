@@ -718,18 +718,7 @@ final class NeteaseAPI {
         // The reference module selects weapi for this route. NetEase returns
         // HTTP 200 with an empty body to CFNetwork weapi requests, while the
         // same original route over its supported eapi transport returns JSON.
-        let response: UserPlaylistsResponse = try await client.eapi(
-            "/api/user/playlist",
-            data: [
-                "uid": userID,
-                "limit": limit,
-                "offset": 0,
-                "includeVideo": true,
-            ],
-            authenticated: true
-        )
-        try validate(responseCode: response.code)
-        return response.playlist
+        return try await userPlaylistPage(userID: userID, limit: limit, offset: 0).playlist
     }
 
     func recentSongs(limit: Int = 100) async throws -> [Song] {

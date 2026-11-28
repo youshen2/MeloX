@@ -2142,6 +2142,10 @@
 "ui.release_notes.entry.artwork_overflow" = "修复了歌曲封面超出容器大小的问题。";
 "ui.error.api.server_code" = "音乐服务返回了错误（%ld）。";
 
+"ui.playlists.order.library" = "调整歌单顺序";
+"ui.playlists.order.tracks" = "调整歌曲顺序";
+"ui.playlists.order.saving" = "正在保存另一项排序，请稍后重试。";
+"ui.playlists.order.changed" = "列表已更改，请重新载入后再调整顺序。";
 "ui.playlists.create.title" = "新建歌单";
 "ui.playlists.create.name" = "歌单名称";
 "ui.playlists.create.private" = "私密歌单";

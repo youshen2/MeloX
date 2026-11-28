@@ -604,6 +604,17 @@ final class LibraryStore {
         }
     }
 
+    @ObservationIgnored var isSavingPlaylistOrder = false
+
+    var playlistOrderUserID: Int? {
+        guard isLoggedIn, loadedCookie == settings.cookie.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        return profile?.id
+    }
+
+    func applyPlaylistOrder(_ playlists: [Playlist]) async {
+        favoritePlaylists = playlists
+    }
+
     func canDelete(_ playlist: Playlist) -> Bool {
         guard isLoggedIn, let userID = profile?.id else { return false }
         return playlist.creator?.userID == userID && playlist.id != likedPlaylistID

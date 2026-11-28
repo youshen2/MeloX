@@ -6,6 +6,7 @@ struct DesktopPlaylistDetailView: View {
     let playlistID: Int
 
     @State private var playlist: Playlist?
+    @State private var showsOrder = false
     @State private var pendingRemoval: Song?
     @State private var isRemovingTrack = false
     @State private var removalError: String?
@@ -155,6 +156,21 @@ struct DesktopPlaylistDetailView: View {
             Text(removalError ?? "")
         }
         .navigationTitle(playlist?.name ?? L10n.string("ui.common.playlist"))
+        .toolbar {
+            if let playlist, model.library.canDelete(playlist), playlist.trackCount > 1 {
+                Button("ui.playlists.order.tracks", systemImage: "arrow.up.arrow.down") { showsOrder = true }
+                    .disabled(isLoading || isLoadingMoreTracks || songToLocate != nil)
+            }
+        }
+        .sheet(isPresented: $showsOrder) {
+            PlaylistTrackOrderView(playlistID: playlistID, api: model.api, library: model.library) { updated in
+                guard self.playlist?.id == updated.id else { return }
+                self.playlist = updated
+                songs = updated.tracks
+                loadedTrackOffset = updated.trackIDs.count
+                loadMoreTracksError = nil
+            }
+        }
         .task(id: playlistID) { await load() }
         .animation(
             reduceMotion ? nil : .smooth(duration: 0.30),
