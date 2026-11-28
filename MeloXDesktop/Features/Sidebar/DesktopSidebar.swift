@@ -22,6 +22,7 @@ struct DesktopSidebar: View {
         .albums,
         .artists,
         .podcasts,
+        .localMusic,
         .downloads,
         .cloud,
         .recent,

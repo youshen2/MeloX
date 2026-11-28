@@ -308,6 +308,7 @@ private struct DesktopSheetView: View {
 }
 
 struct DesktopSectionContentView: View {
+    @Environment(DesktopAppModel.self) private var model
     let section: DesktopSection
 
     var body: some View {
@@ -320,6 +321,8 @@ struct DesktopSectionContentView: View {
             DesktopDiscoveryView()
         case .radio:
             DesktopRadioView()
+        case .localMusic:
+            LocalMusicView(player: model.player).navigationTitle(section.title)
         case .recent,
              .songs,
              .playlists,

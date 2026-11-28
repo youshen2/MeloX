@@ -2168,3 +2168,7 @@
 "ui.library.search.loading" = "Searching all favorites…";
 "ui.library.search.empty.title" = "No favorite songs found";
 "ui.library.search.empty.description" = "Try another song, artist, or album name.";
+"ui.local_music.title" = "Local Music";
+"ui.local_music.import" = "Import Audio Files";
+"ui.local_music.empty" = "Import audio files to play them offline.";
+"ui.local_music.remove" = "Remove from Local Music";

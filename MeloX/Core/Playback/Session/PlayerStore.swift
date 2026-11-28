@@ -1165,11 +1165,16 @@ final class PlayerStore {
         }
 
         do {
-            let source = try await playbackSourceRetryingTransientFailure(
-                for: song,
-                cachedDetailedSong: cachedDetailedSong,
-                generation: generation
-            )
+            let source: PlaybackSource
+            if LocalMusicLibrary.identifiers.contains(song.id) {
+                source = try await LocalMusicLibrary.shared.source(for: song.id)
+            } else {
+                source = try await playbackSourceRetryingTransientFailure(
+                    for: song,
+                    cachedDetailedSong: cachedDetailedSong,
+                    generation: generation
+                )
+            }
             guard generation == loadGeneration, currentSong?.id == song.id else { return }
             isResolvingSource = false
             currentPlaybackSource = source
@@ -1765,7 +1770,7 @@ final class PlayerStore {
 
     private func recordCurrentPlayback(completed: Bool = false) {
         guard hasRecordedCurrentStart,
-              let currentSong,
+              let currentSong, currentSong.id > 0,
               !currentSong.isPodcastProgram else {
             return
         }
@@ -1780,7 +1785,7 @@ final class PlayerStore {
     private func recordCurrentPlaybackStartIfNeeded() {
         guard !hasRecordedCurrentStart, let currentSong else { return }
         hasRecordedCurrentStart = true
-        guard !currentSong.isPodcastProgram else { return }
+        guard currentSong.id > 0, !currentSong.isPodcastProgram else { return }
         historyRecorder.recordRecentPlayback(
             song: currentSong,
             sourceID: historySourceID
@@ -1986,6 +1991,11 @@ final class PlayerStore {
         generation: Int
     ) {
         audioAvailabilityTask?.cancel()
+        guard song.id > 0 else {
+            currentSongAudioAvailability = song.audioAvailability
+            isResolvingCurrentSongAudioAvailability = false
+            return
+        }
         if let detailedSong = detailedPlaybackSongs[song.id] {
             currentSongAudioAvailability =
                 detailedSong.audioAvailability

@@ -1065,7 +1065,9 @@ final class PlayerStore {
 
         do {
             let source: PlaybackSource
-            if let downloadedSource = downloads.localPlaybackSource(songID: song.id) {
+            if LocalMusicLibrary.identifiers.contains(song.id) {
+                source = try await LocalMusicLibrary.shared.source(for: song.id)
+            } else if let downloadedSource = downloads.localPlaybackSource(songID: song.id) {
                 source = downloadedSource
                 isUsingDownloadedSource = true
             } else if let cachedDetailedSong {
@@ -1581,7 +1583,7 @@ final class PlayerStore {
 
     private func recordCurrentPlayback(completed: Bool = false) {
         guard hasRecordedCurrentStart,
-              let currentSong,
+              let currentSong, currentSong.id > 0,
               !currentSong.isPodcastProgram else {
             return
         }
@@ -1596,7 +1598,7 @@ final class PlayerStore {
     private func recordCurrentPlaybackStartIfNeeded() {
         guard !hasRecordedCurrentStart, let currentSong else { return }
         hasRecordedCurrentStart = true
-        guard !currentSong.isPodcastProgram else { return }
+        guard currentSong.id > 0, !currentSong.isPodcastProgram else { return }
         historyRecorder.recordRecentPlayback(
             song: currentSong,
             sourceID: historySourceID
@@ -1806,6 +1808,11 @@ final class PlayerStore {
         generation: Int
     ) {
         audioAvailabilityTask?.cancel()
+        guard song.id > 0 else {
+            currentSongAudioAvailability = song.audioAvailability
+            isResolvingCurrentSongAudioAvailability = false
+            return
+        }
         if let detailedSong = detailedPlaybackSongs[song.id] {
             currentSongAudioAvailability =
                 detailedSong.audioAvailability

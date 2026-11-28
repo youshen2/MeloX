@@ -2168,3 +2168,7 @@
 "ui.library.search.loading" = "正在搜索全部收藏…";
 "ui.library.search.empty.title" = "没有找到收藏歌曲";
 "ui.library.search.empty.description" = "试试其他歌名、歌手或专辑名。";
+"ui.local_music.title" = "本地音乐";
+"ui.local_music.import" = "导入音频文件";
+"ui.local_music.empty" = "导入音频文件，即可离线播放。";
+"ui.local_music.remove" = "从本地音乐移除";

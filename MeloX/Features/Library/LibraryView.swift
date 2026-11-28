@@ -5,6 +5,8 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettings.self) private var settings
 
+    @Environment(PlayerStore.self) private var player
+
     private let fixedPage: LibraryPage?
     private let showsNavigationTitle: Bool
 
@@ -50,6 +52,8 @@ struct LibraryView: View {
                     systemImage: "rectangle.3.group",
                     description: Text("ui.library.pages_separated.message")
                 )
+            } else if section == .localMusic {
+                LocalMusicView(player: player, query: searchQuery)
             } else if section == .downloads {
                 LibraryDownloadsView(searchQuery: searchQuery)
             } else if !library.isLoggedIn {
@@ -183,6 +187,8 @@ struct LibraryView: View {
                 LibraryAlbumsView(searchQuery: searchQuery)
             case .podcasts:
                 SubscribedPodcastsView(searchQuery: searchQuery)
+            case .localMusic:
+                LocalMusicView(player: player, query: searchQuery)
             case .downloads:
                 LibraryDownloadsView(searchQuery: searchQuery)
             case .cloud:
@@ -195,11 +201,13 @@ struct LibraryView: View {
 
     private var canSearchCurrentPage: Bool {
         !availablePages.isEmpty
-            && (section == .downloads || library.isLoggedIn)
+            && (section == .localMusic || section == .downloads || library.isLoggedIn)
     }
 
     private var searchPrompt: String {
         switch section {
+        case .localMusic:
+            L10n.string("ui.library.search.songs")
         case .songs:
             L10n.string("ui.library.search.favorite_songs")
         case .playlists:

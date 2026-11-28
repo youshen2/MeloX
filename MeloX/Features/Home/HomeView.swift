@@ -85,6 +85,7 @@ struct HomeView: View {
              .libraryArtists,
              .libraryPodcasts,
              .libraryDownloads,
+             .libraryLocalMusic,
              .libraryCloud,
              .libraryHistory:
             if let page = section.libraryPage {

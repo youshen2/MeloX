@@ -538,6 +538,7 @@ struct ContentView: View {
              .libraryArtists,
              .libraryPodcasts,
              .libraryDownloads,
+             .libraryLocalMusic,
              .libraryCloud,
              .libraryHistory:
             if let page = tab.libraryPage {

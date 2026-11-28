@@ -12,6 +12,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case libraryArtists
     case libraryAlbums
     case libraryPodcasts
+    case libraryLocalMusic
     case libraryDownloads
     case libraryCloud
     case libraryHistory
@@ -32,6 +33,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .libraryArtists: L10n.string("ui.library.artists.title")
         case .libraryAlbums: L10n.string("ui.navigation.library.liked_albums")
         case .libraryPodcasts: L10n.string("ui.navigation.library.subscribed_podcasts")
+        case .libraryLocalMusic: L10n.string("ui.local_music.title")
         case .libraryDownloads: L10n.string("ui.navigation.downloads")
         case .libraryCloud: L10n.string("ui.navigation.cloud")
         case .libraryHistory: L10n.string("ui.navigation.recently_played")
@@ -52,6 +54,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .libraryArtists: "music.mic"
         case .libraryAlbums: "square.stack"
         case .libraryPodcasts: "mic"
+        case .libraryLocalMusic: "folder"
         case .libraryDownloads: "arrow.down.circle"
         case .libraryCloud: "icloud"
         case .libraryHistory: "clock"
@@ -66,6 +69,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .libraryArtists: .artists
         case .libraryAlbums: .albums
         case .libraryPodcasts: .podcasts
+        case .libraryLocalMusic: .localMusic
         case .libraryDownloads: .downloads
         case .libraryCloud: .cloud
         case .libraryHistory: .history
@@ -101,6 +105,7 @@ enum AppTab: String, CaseIterable, Identifiable {
              .music,
              .explore,
              .library,
+             .libraryLocalMusic,
              .librarySongs,
              .libraryPlaylists,
              .libraryAlbums,
@@ -137,7 +142,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         if AppFeatureAvailability.downloads {
             pages.append(.libraryDownloads)
         }
-        pages.append(contentsOf: [.libraryCloud, .libraryHistory])
+        pages.append(contentsOf: [.libraryLocalMusic, .libraryCloud, .libraryHistory])
         return pages
     }
 
@@ -157,6 +162,8 @@ enum AppTab: String, CaseIterable, Identifiable {
             self = .libraryAlbums
         case .podcasts:
             self = .libraryPodcasts
+        case .localMusic:
+            self = .libraryLocalMusic
         case .downloads:
             self = .libraryDownloads
         case .cloud:
@@ -189,6 +196,7 @@ enum LibraryPage: String, CaseIterable, Identifiable {
     case artists
     case albums
     case podcasts
+    case localMusic
     case downloads
     case cloud
     case history
@@ -208,6 +216,7 @@ enum LibraryPage: String, CaseIterable, Identifiable {
         case .artists: L10n.string("ui.library.artists.title")
         case .albums: L10n.string("ui.common.albums")
         case .podcasts: L10n.string("ui.navigation.podcasts")
+        case .localMusic: L10n.string("ui.local_music.title")
         case .downloads: L10n.string("ui.navigation.downloads")
         case .cloud: L10n.string("ui.navigation.cloud")
         case .history: L10n.string("ui.common.history")
@@ -221,6 +230,7 @@ enum LibraryPage: String, CaseIterable, Identifiable {
         case .artists: "music.mic"
         case .albums: "square.stack"
         case .podcasts: "mic"
+        case .localMusic: "folder"
         case .downloads: "arrow.down.circle"
         case .cloud: "icloud"
         case .history: "clock"
@@ -234,6 +244,7 @@ enum LibraryPage: String, CaseIterable, Identifiable {
         case .artists: L10n.string("ui.library.artists.title")
         case .albums: L10n.string("ui.settings.navigation.page.liked_albums")
         case .podcasts: L10n.string("ui.settings.navigation.page.subscribed_podcasts")
+        case .localMusic: L10n.string("ui.local_music.title")
         case .downloads: L10n.string("ui.navigation.downloads")
         case .cloud: L10n.string("ui.navigation.cloud")
         case .history: L10n.string("ui.navigation.recently_played")
@@ -243,6 +254,7 @@ enum LibraryPage: String, CaseIterable, Identifiable {
     var requiredContentFeature: ContentFeature? {
         switch self {
         case .podcasts: .podcasts
+        case .localMusic: nil
         case .downloads: .downloads
         case .cloud: .cloudMusic
         case .history: .listeningHistory
