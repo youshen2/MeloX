@@ -34,6 +34,7 @@ struct ContentView: View {
             ($0, NavigationPath())
         }
     )
+    @State private var pendingDeepLink: MusicDeepLink?
     @State private var presentedSheet: ContentSheet?
     @State private var playerPresentation: PlayerPresentation?
     @State private var neteaseSharePresentation: NeteaseSharePresentation?
@@ -63,9 +64,20 @@ struct ContentView: View {
         Group {
             if settings.hasCompletedOnboarding {
                 mainExperience
+                    .task(id: pendingDeepLink) {
+                        guard let link = pendingDeepLink else { return }
+                        pendingDeepLink = nil
+                        presentedSheet = nil
+                        neteaseSharePresentation = nil
+                        nowPlayingSharePresentation = nil
+                        openMusicRoute(link.route)
+                    }
             } else {
                 OnboardingView()
             }
+        }
+        .onOpenURL { url in
+            if let link = MusicDeepLink(url) { pendingDeepLink = link }
         }
     }
 

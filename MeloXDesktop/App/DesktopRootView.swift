@@ -95,6 +95,17 @@ struct DesktopRootView: View {
                 openWindow(id: "main")
             }
         }
+        .onOpenURL { url in
+            guard let link = MusicDeepLink(url) else { return }
+            ui.isNowPlayingPresented = false
+            if model.settings.hasCompletedOnboarding { ui.sheet = nil }
+            switch link.resource {
+            case .song: ui.navigate(to: .song(link.id))
+            case .playlist: ui.navigate(to: .playlist(link.id))
+            case .album: ui.navigate(to: .album(link.id))
+            case .artist: ui.navigate(to: .artist(link.id))
+            }
+        }
         .task { await model.bootstrap() }
         .task(id: ui.isNowPlayingPresented) {
             await updateNowPlayingLifecycle(

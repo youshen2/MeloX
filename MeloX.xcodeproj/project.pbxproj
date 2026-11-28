@@ -145,6 +145,11 @@
 			path = MeloXLocalization;
 			sourceTree = "<group>";
 		};
+		A57E00000000000000000001 /* MeloXShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MeloXShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -188,6 +193,7 @@
 		6DB1D879300F5FA000FB3AEE = {
 			isa = PBXGroup;
 			children = (
+				A57E00000000000000000001 /* MeloXShared */,
 				6DB1D884300F5FA000FB3AEE /* MeloX */,
 				D30000000000000000000003 /* MeloXDesktop */,
 				E40000000000000000000001 /* MeloXLocalization */,
@@ -256,6 +262,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				6DB1D884300F5FA000FB3AEE /* MeloX */,
+				A57E00000000000000000001 /* MeloXShared */,
 				B10000000000000000000004 /* MeloXWatchShared */,
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
 				E40000000000000000000001 /* MeloXLocalization */,
@@ -310,6 +317,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				D30000000000000000000003 /* MeloXDesktop */,
+				A57E00000000000000000001 /* MeloXShared */,
 				E40000000000000000000001 /* MeloXLocalization */,
 			);
 			name = "MeloX Desktop";
