@@ -162,6 +162,7 @@ struct DesktopPlaybackControls: View {
 }
 
 struct DesktopPlaybackProgress: View {
+    @State private var scrub = PlaybackScrub()
     @Environment(DesktopAppModel.self) private var model
     var tint: Color = .primary
     var showsTimes = true
@@ -169,20 +170,18 @@ struct DesktopPlaybackProgress: View {
     var body: some View {
         VStack(spacing: 0) {
             Slider(
-                value: Binding(
-                    get: { min(model.player.progress, max(model.player.duration, 0)) },
-                    set: { model.player.seek(to: $0) }
-                ),
-                in: 0...max(model.player.duration, 1)
+                value: scrub.binding(for: model.player, maximum: max(model.player.duration, 1)),
+                in: 0...max(model.player.duration, 1),
+                onEditingChanged: { scrub.editing($0, player: model.player) }
             )
             .tint(tint)
             .controlSize(.mini)
 
             if showsTimes {
                 HStack {
-                    Text(format(model.player.progress))
+                    Text(format(scrub.position(for: model.player)))
                     Spacer()
-                    Text("−\(format(max(model.player.duration - model.player.progress, 0)))")
+                    Text("−\(format(max(model.player.duration - scrub.position(for: model.player), 0)))")
                 }
                 .font(.system(size: 10).monospacedDigit())
                 .foregroundStyle(tint.opacity(0.60))

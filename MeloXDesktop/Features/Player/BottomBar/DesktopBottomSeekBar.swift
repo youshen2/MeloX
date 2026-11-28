@@ -4,6 +4,7 @@ import SwiftUI
 /// a 14pt interaction strip, with pressed scaling and horizontal
 /// compensation for the collapsed metadata slot scale.
 struct DesktopBottomSeekBar: View {
+    @State private var scrub = PlaybackScrub()
     private static let idleTrackHeight: CGFloat = 2
     private static let expandedTrackHeight: CGFloat = 8
 
@@ -56,16 +57,9 @@ struct DesktopBottomSeekBar: View {
 
     private var interactionSlider: some View {
         Slider(
-            value: Binding(
-                get: {
-                    min(
-                        model.player.progress,
-                        max(model.player.duration, 0)
-                    )
-                },
-                set: { model.player.seek(to: $0) }
-            ),
-            in: 0...max(model.player.duration, 1)
+            value: scrub.binding(for: model.player, maximum: max(model.player.duration, 1)),
+            in: 0...max(model.player.duration, 1),
+            onEditingChanged: { scrub.editing($0, player: model.player) }
         )
         .controlSize(.large)
         .accessibilityLabel("ui.desktop.player.playback_progress")
@@ -75,7 +69,7 @@ struct DesktopBottomSeekBar: View {
         let duration = max(model.player.duration, 0)
         guard duration > 0 else { return 0 }
         return CGFloat(
-            min(max(model.player.progress / duration, 0), 1)
+            min(max(scrub.position(for: model.player) / duration, 0), 1)
         )
     }
 

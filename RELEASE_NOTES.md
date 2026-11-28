@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 拖动播放进度条时实时预览时间，松手后定位一次，减少快速拖动造成的重复缓冲
 - 在搜索页再次点按搜索标签可聚焦输入框，直接输入关键词
 - 音乐库新增本地音乐，可批量导入音频文件、读取歌曲信息并离线播放
 - 支持通过 melox://song/歌曲ID 跳转到歌曲详情，也支持 playlist、album 和 artist 链接
@@ -12,6 +13,7 @@
 
 ### English
 
+- Preview the playback time while dragging and seek on release to avoid repeated buffering
 - Tap the Search tab again to focus the search field and type a new query
 - Import audio files into Local Music, browse their metadata, and play them offline
 - Open songs with melox://song/ID and use playlist, album, or artist links to open the corresponding detail page
@@ -22,6 +24,7 @@
 
 ### 简体中文
 
+- 拖动播放进度条时实时预览时间，松手后定位一次，减少快速拖动造成的重复缓冲
 - 搜索页改用原生工具栏搜索框，修复搜索框与听歌识曲按钮背景连成一片的问题
 - 音乐库新增本地音乐，可批量导入音频文件、读取歌曲信息并离线播放
 - 支持通过 melox://song/歌曲ID 跳转到歌曲详情，也支持 playlist、album 和 artist 链接
@@ -34,6 +37,7 @@
 
 ### English
 
+- Preview the playback time while dragging and seek on release to avoid repeated buffering
 - The Search page uses the native toolbar search field to keep it visually separate from music recognition
 - Import audio files into Local Music, browse their metadata, and play them offline
 - Open songs with melox://song/ID and use playlist, album, or artist links to open the corresponding detail page

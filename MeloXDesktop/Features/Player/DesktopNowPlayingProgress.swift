@@ -21,7 +21,7 @@ struct DesktopNowPlayingProgress: View {
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isTrackExpanded = false
-    @State private var scrubbedProgress: TimeInterval?
+    @State private var scrub = PlaybackScrub()
     @State private var inactiveProgress: TimeInterval = 0
 
     let tint: Color
@@ -110,13 +110,7 @@ struct DesktopNowPlayingProgress: View {
 
     private var interactionSlider: some View {
         Slider(
-            value: Binding(
-                get: { displayedProgress },
-                set: { value in
-                    scrubbedProgress = value
-                    model.player.seek(to: value)
-                }
-            ),
+            value: scrub.binding(for: model.player, maximum: maximumProgress),
             in: 0...maximumProgress,
             onEditingChanged: setScrubbing
         )
@@ -130,8 +124,7 @@ struct DesktopNowPlayingProgress: View {
     private var displayedProgress: TimeInterval {
         min(
             max(
-                scrubbedProgress
-                    ?? (isActive ? model.player.progress : inactiveProgress),
+                isActive ? scrub.position(for: model.player) : inactiveProgress,
                 0
             ),
             max(model.player.duration, 0)
@@ -168,21 +161,13 @@ struct DesktopNowPlayingProgress: View {
     }
 
     private var numericTextAnimation: Animation? {
-        guard !reduceMotion, scrubbedProgress != nil else { return nil }
+        guard !reduceMotion, scrub.preview != nil else { return nil }
         return .smooth(duration: 0.18)
     }
 
     private func setScrubbing(_ scrubbing: Bool) {
-        if scrubbing {
-            scrubbedProgress = displayedProgress
-            setTrackExpanded(true)
-        } else {
-            if let scrubbedProgress {
-                model.player.seek(to: scrubbedProgress)
-            }
-            scrubbedProgress = nil
-            setTrackExpanded(false)
-        }
+        scrub.editing(scrubbing, player: model.player)
+        setTrackExpanded(scrubbing)
     }
 
     private func setTrackExpanded(_ expanded: Bool) {
