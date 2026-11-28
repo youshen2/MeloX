@@ -1166,7 +1166,9 @@ final class PlayerStore {
 
         do {
             let source: PlaybackSource
-            if LocalMusicLibrary.identifiers.contains(song.id) {
+            if let ref = song.musicSource {
+                source = try await MusicSourceLibrary.shared.resolve(ref)
+            } else if LocalMusicLibrary.identifiers.contains(song.id) {
                 source = try await LocalMusicLibrary.shared.source(for: song.id)
             } else {
                 source = try await playbackSourceRetryingTransientFailure(
@@ -1860,7 +1862,7 @@ final class PlayerStore {
         guard isAutoplayEnabled,
               !isLoadingAutoplayRecommendations,
               playbackQueue.upcomingIndices(wraps: false).isEmpty,
-              let currentSong,
+              let currentSong, currentSong.id > 0,
               !currentSong.isPodcastProgram else {
             return
         }

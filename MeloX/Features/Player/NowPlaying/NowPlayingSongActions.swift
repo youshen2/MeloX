@@ -13,7 +13,7 @@ struct NowPlayingSongActions: View {
     @State private var presentedSheet: NowPlayingSongSheet?
     var body: some View {
         HStack(spacing: 10) {
-            if showsFavoriteButton, !song.isPodcastProgram {
+            if showsFavoriteButton, song.id > 0, !song.isPodcastProgram {
                 favoriteButton
             }
             songMenu
@@ -102,7 +102,7 @@ struct NowPlayingSongActions: View {
                         )
                     }
                 }
-            } else {
+            } else if song.id > 0 {
                 ControlGroup {
                     Button {
                         presentedSheet = .addToPlaylist(song)

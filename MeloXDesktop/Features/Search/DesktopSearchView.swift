@@ -19,6 +19,7 @@ private final class DesktopSearchStore {
     private var resultCache = SearchResultCache()
 
     func search(using model: DesktopAppModel, debounced: Bool = false) async {
+        if case .plugin = source { activeSearchID = nil; isSearching = false; return }
         let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !keyword.isEmpty else {
             activeSearchID = nil
@@ -165,6 +166,7 @@ private final class DesktopSearchStore {
 }
 
 private enum DesktopSearchSource: Hashable {
+    case plugin(String)
     case catalog
     case library
 }
@@ -181,48 +183,52 @@ struct DesktopSearchView: View {
         @Bindable var store = store
 
         VStack(spacing: 0) {
-            if !store.query.isEmpty {
-                Picker("ui.desktop.search.type", selection: $store.kind) {
-                    ForEach(availableSearchKinds) { kind in
-                        Text(kind.title).tag(kind)
+            if case .plugin(let id) = store.source {
+                MusicSourceSearchResults(packageID: id, query: store.query, player: model.player)
+            } else {
+                if !store.query.isEmpty {
+                    Picker("ui.desktop.search.type", selection: $store.kind) {
+                        ForEach(availableSearchKinds) { kind in
+                            Text(kind.title).tag(kind)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 520)
+                    .padding(.horizontal, 34)
+                    .padding(.top, 18)
+                    .padding(.bottom, 16)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 520)
-                .padding(.horizontal, 34)
-                .padding(.top, 18)
-                .padding(.bottom, 16)
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
 
-            Divider()
+                Divider()
 
-            ScrollView {
-                Group {
-                    if let error = store.errorMessage {
-                        ContentUnavailableView(
-                            "ui.desktop.search.failed",
-                            systemImage: "exclamationmark.magnifyingglass",
-                            description: Text(error)
-                        )
-                        .frame(maxWidth: .infinity, minHeight: 320)
-                    } else if let payload = store.payload {
-                        results(payload)
-                    } else if store.isSearching {
-                        Color.clear
+                ScrollView {
+                    Group {
+                        if let error = store.errorMessage {
+                            ContentUnavailableView(
+                                "ui.desktop.search.failed",
+                                systemImage: "exclamationmark.magnifyingglass",
+                                description: Text(error)
+                            )
                             .frame(maxWidth: .infinity, minHeight: 320)
-                    } else {
-                        ContentUnavailableView(
-                            "ui.desktop.search.empty.title",
-                            systemImage: "magnifyingglass",
-                            description: Text("ui.desktop.search.empty.message")
-                        )
-                        .frame(maxWidth: .infinity, minHeight: 320)
+                        } else if let payload = store.payload {
+                            results(payload)
+                        } else if store.isSearching {
+                            Color.clear
+                                .frame(maxWidth: .infinity, minHeight: 320)
+                        } else {
+                            ContentUnavailableView(
+                                "ui.desktop.search.empty.title",
+                                systemImage: "magnifyingglass",
+                                description: Text("ui.desktop.search.empty.message")
+                            )
+                            .frame(maxWidth: .infinity, minHeight: 320)
+                        }
                     }
+                    .padding(.horizontal, 34)
+                    .padding(.vertical, 24)
                 }
-                .padding(.horizontal, 34)
-                .padding(.vertical, 24)
             }
         }
         .desktopLoadingStatus(
@@ -243,11 +249,15 @@ struct DesktopSearchView: View {
                     Picker("ui.desktop.search.scope", selection: $store.source) {
                         Text("ui.common.netease_cloud_music").tag(DesktopSearchSource.catalog)
                         Text("ui.navigation.library").tag(DesktopSearchSource.library)
+                        ForEach(MusicSourceLibrary.shared.enabled) { Text($0.manifest.name).tag(DesktopSearchSource.plugin($0.id)) }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     .labelsHidden()
                 }
             }
+        }
+        .onChange(of: MusicSourceLibrary.shared.enabled.map(\.id)) { _, ids in
+            if case .plugin(let id) = store.source, !ids.contains(id) { store.source = .catalog }
         }
         .task(id: "\(model.settings.searchSuggestionsEnabled):\(store.source):\(store.query)") {
             await store.loadSuggestions(using: model)

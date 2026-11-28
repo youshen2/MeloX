@@ -2,6 +2,7 @@ import Foundation
 
 struct PlaybackSource: Equatable, Sendable {
     let url: URL
+    let headers: [String: String]
     let bitrate: Int?
     let format: String?
     let quality: MusicQuality?
@@ -10,8 +11,10 @@ struct PlaybackSource: Equatable, Sendable {
         url: URL,
         bitrate: Int?,
         format: String?,
-        quality: MusicQuality? = nil
+        quality: MusicQuality? = nil,
+        headers: [String: String] = [:]
     ) {
+        self.headers = headers
         self.url = url
         self.bitrate = bitrate
         self.format = format

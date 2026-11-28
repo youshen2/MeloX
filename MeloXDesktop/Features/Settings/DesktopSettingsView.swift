@@ -174,6 +174,8 @@ private struct DesktopGeneralSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            MusicSourceSettingsSection()
+
             Section("ui.desktop.settings.appearance") {
                 Picker("ui.desktop.settings.appearance", selection: $settings.appearance) {
                     ForEach(AppAppearance.allCases) { appearance in

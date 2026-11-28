@@ -39,7 +39,7 @@ final class LyricsService {
         onUpdate: @MainActor (ResolvedLyrics) -> Void
     ) async throws -> ResolvedLyrics {
         let preference = settings.lyricsSourcePreference
-        let usesAMLL = preference.usesSource(
+        let usesAMLL = song.id > 0 && preference.usesSource(
             .amll,
             enabledInAuto: settings.lyricsAMLLSourceEnabled
         )
@@ -66,7 +66,7 @@ final class LyricsService {
         if preference == .automatic {
             // Load NetEase first so lyrics appear immediately instead of
             // waiting for the slower third-party lookups.
-            if let payload = try? await api.neteaseLyrics(id: song.id) {
+            if song.id > 0, let payload = try? await api.neteaseLyrics(id: song.id) {
                 sources.netease = payload
                 publish(
                     LyricSourceMerger.resolve(sources, preference: .netease),
@@ -113,7 +113,7 @@ final class LyricsService {
         } else {
             await withTaskGroup(of: FetchEvent?.self) { group in
                 group.addTask {
-                    guard let payload = try? await api.neteaseLyrics(id: song.id) else {
+                    guard song.id > 0, let payload = try? await api.neteaseLyrics(id: song.id) else {
                         return nil
                     }
                     return .netease(payload)

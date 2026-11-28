@@ -27,7 +27,7 @@ struct DesktopNowPlayingPlayerColumn: View {
 
                 Spacer(minLength: 6 * elementScale)
 
-                favoriteButton(elementScale: elementScale)
+                if (model.player.currentSong?.id ?? 0) > 0 { favoriteButton(elementScale: elementScale) }
                 playerMenu(elementScale: elementScale)
             }
             .padding(.top, layout.metadataTopInset)
@@ -127,7 +127,7 @@ struct DesktopNowPlayingPlayerColumn: View {
                 }
 
                 Divider()
-                if model.settings.isContentFeatureEnabled(.downloads) {
+                if song.id > 0, model.settings.isContentFeatureEnabled(.downloads) {
                     Button("ui.common.download", systemImage: "arrow.down.circle") {
                         model.downloads.start(
                             song,
@@ -145,6 +145,7 @@ struct DesktopNowPlayingPlayerColumn: View {
                 Button("ui.listen_together.title", systemImage: "person.2.wave.2") {
                     model.ui.sheet = .listenTogether
                 }
+                .disabled(song.id <= 0)
                 if model.settings.beatNetDebugEnabled {
                     Divider()
                     Button(

@@ -20,7 +20,7 @@ struct DesktopPlaybackQualityMenu: View {
         } label: {
             Label(menuTitle, systemImage: "waveform")
         }
-        .disabled(model.player.currentSong == nil)
+        .disabled((model.player.currentSong?.id ?? 0) <= 0)
     }
 
     private var menuTitle: String {

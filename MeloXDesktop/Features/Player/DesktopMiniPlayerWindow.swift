@@ -536,6 +536,7 @@ struct DesktopMiniPlayerWindow: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .disabled((model.player.currentSong?.id ?? 0) <= 0)
         .help(
             model.player.currentSong.map {
                 model.library.contains(song: $0)

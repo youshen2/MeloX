@@ -2172,3 +2172,12 @@
 "ui.local_music.import" = "Import Audio Files";
 "ui.local_music.empty" = "Import audio files to play them offline.";
 "ui.local_music.remove" = "Remove from Local Music";
+"ui.sources.title" = "Music Sources";
+"ui.sources.configure" = "Configure Source";
+"ui.sources.import" = "Import .meisource File";
+"ui.sources.install" = "Install Music Source";
+"ui.sources.network" = "Network Domains";
+"ui.sources.version" = "Version";
+"ui.sources.remove" = "Remove Source";
+"ui.sources.error.auth" = "Enter a valid session in the music source settings to play this track.";
+"ui.sources.error" = "Music source error (%@)";

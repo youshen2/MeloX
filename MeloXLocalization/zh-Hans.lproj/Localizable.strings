@@ -2172,3 +2172,12 @@
 "ui.local_music.import" = "导入音频文件";
 "ui.local_music.empty" = "导入音频文件，即可离线播放。";
 "ui.local_music.remove" = "从本地音乐移除";
+"ui.sources.title" = "音乐插件源";
+"ui.sources.configure" = "配置音源";
+"ui.sources.import" = "导入 .meisource 文件";
+"ui.sources.install" = "安装音乐插件源";
+"ui.sources.network" = "网络域名";
+"ui.sources.version" = "版本";
+"ui.sources.remove" = "移除音源";
+"ui.sources.error.auth" = "此歌曲需要登录，请在音源设置中填写有效的账号会话。";
+"ui.sources.error" = "音源错误（%@）";

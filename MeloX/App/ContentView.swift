@@ -29,7 +29,7 @@ struct ContentView: View {
     @Environment(FloatingLyricsController.self) private var floatingLyrics
 
     @State private var selectedTab: AppTab
-    @State private var searchFocusRequest = 0
+    @State private var search = SearchTabState()
     @State private var navigationPaths = Dictionary(
         uniqueKeysWithValues: AppTab.allCases.map {
             ($0, NavigationPath())
@@ -435,7 +435,7 @@ struct ContentView: View {
             set: { tab in
                 if tab == .search, selectedTab == .search {
                     navigationPaths[.search] = NavigationPath()
-                    searchFocusRequest += 1
+                    search.isPresented = true
                 }
                 selectedTab = tab
             }
@@ -500,6 +500,7 @@ struct ContentView: View {
         }
         .tabBarMinimizeBehavior(usesTabletNavigation ? .never : .onScrollDown)
         .environment(\.musicUsesSidebar, usesTabletNavigation)
+        .modifier(SearchTabConfiguration(search: search))
         .environment(\.musicNavigationNamespace, musicNavigationNamespace)
     }
 
@@ -541,7 +542,7 @@ struct ContentView: View {
         case .library:
             LibraryView()
         case .search:
-            SearchView(focusRequest: searchFocusRequest)
+            SearchView(search: search)
         case .librarySongs,
              .libraryPlaylists,
              .libraryAlbums,
