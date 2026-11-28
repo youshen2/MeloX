@@ -129,6 +129,8 @@ struct DesktopLyricsContentSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                CustomLyricsSettingsSection(settings: settings)
+
                 Section("ui.settings.lyrics.content.section.performer_layout") {
                     Toggle(
                         "ui.settings.lyrics.content.duet_layout",

@@ -144,6 +144,8 @@ struct LyricsContentSettingsView: View {
                 Text("ui.settings.lyrics.content.source.footer")
             }
 
+            CustomLyricsSettingsSection(settings: settings)
+
             Section {
                 Toggle(
                     "ui.settings.lyrics.content.duet_layout",

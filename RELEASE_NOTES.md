@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 歌词设置支持添加和切换自定义 HTTPS 歌词源，按歌曲信息请求 LRC、TTML 或 JSON 歌词
 - 设置中可导入、启停和配置 .meisource 音乐插件；搜索页新增 QQ 音乐和 iTunes 试听源，支持将搜索结果加入播放队列
 - 修复歌词分享按钮在播放器深色背景下文字和图标不可见的问题
 - 拖动播放进度条时实时预览时间，松手后定位一次，减少快速拖动造成的重复缓冲
@@ -15,6 +16,7 @@
 
 ### English
 
+- Add and switch custom HTTPS lyrics sources that use track metadata to retrieve timed LRC, TTML, or JSON lyrics
 - Import, enable, and configure .meisource plugins in Settings and play search results from QQ Music and iTunes Previews
 - Restored the text and icon on the lyrics sharing button in the dark player interface
 - Preview the playback time while dragging and seek on release to avoid repeated buffering
@@ -28,6 +30,7 @@
 
 ### 简体中文
 
+- 歌词设置支持添加和切换自定义 HTTPS 歌词源，按歌曲信息请求 LRC、TTML 或 JSON 歌词
 - 设置中可导入、启停和配置 .meisource 音乐插件；搜索页新增 QQ 音乐和 iTunes 试听源，支持将搜索结果加入播放队列
 - 拖动播放进度条时实时预览时间，松手后定位一次，减少快速拖动造成的重复缓冲
 - 搜索页改用原生工具栏搜索框，修复搜索框与听歌识曲按钮背景连成一片的问题
@@ -42,6 +45,7 @@
 
 ### English
 
+- Add and switch custom HTTPS lyrics sources that use track metadata to retrieve timed LRC, TTML, or JSON lyrics
 - Import, enable, and configure .meisource plugins in Settings and play search results from QQ Music and iTunes Previews
 - Preview the playback time while dragging and seek on release to avoid repeated buffering
 - The Search page uses the native toolbar search field to keep it visually separate from music recognition

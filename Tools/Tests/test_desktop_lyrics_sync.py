@@ -18,7 +18,9 @@ struct Song {
 }
 struct LyricLine { let text: String }
 enum LyricSource { case netease, amll }
-enum LyricSourcePreference: String { case automatic, amll }
+enum LyricSourcePreference: String { case automatic, amll, custom }
+struct CustomLyricsSource: Equatable {}
+struct CustomLyricsCatalog { var selected: CustomLyricsSource? }
 struct LyricsSongMetadata {
     let id: Int
     init(song: Song) { id = song.id }
@@ -32,6 +34,7 @@ enum L10n {
 }
 
 @MainActor @Observable final class AppSettings {
+    var customLyrics = CustomLyricsCatalog()
     var lyricsSourcePreference = LyricSourcePreference.automatic
 }
 

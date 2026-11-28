@@ -24,7 +24,8 @@ final class DesktopLyricsSynchronizer {
         let request = withObservationTracking {
             Request(
                 songID: player.currentSong?.id,
-                sourcePreference: settings.lyricsSourcePreference
+                sourcePreference: settings.lyricsSourcePreference,
+                customSource: settings.lyricsSourcePreference == .custom ? settings.customLyrics.selected : nil
             )
         } onChange: { [weak self] in
             // Re-arm after the observed property has finished changing.
@@ -51,5 +52,6 @@ final class DesktopLyricsSynchronizer {
     private struct Request: Equatable {
         let songID: Int?
         let sourcePreference: LyricSourcePreference
+        let customSource: CustomLyricsSource?
     }
 }

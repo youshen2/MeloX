@@ -2181,3 +2181,10 @@
 "ui.sources.remove" = "移除音源";
 "ui.sources.error.auth" = "此歌曲需要登录，请在音源设置中填写有效的账号会话。";
 "ui.sources.error" = "音源错误（%@）";
+"ui.lyrics.source.custom" = "自定义歌词源";
+"ui.custom_lyrics.edit" = "编辑歌词源";
+"ui.custom_lyrics.add" = "添加歌词源";
+"ui.custom_lyrics.name" = "歌词源名称";
+"ui.custom_lyrics.url" = "HTTPS 地址模板";
+"ui.custom_lyrics.format" = "路径或查询参数可使用 {id}、{title}、{artist}、{album} 和 {duration}（秒）。接口可返回带时间戳的 LRC、TTML，或含 syncedLyrics、lrc、ttml 字段的 JSON。";
+"ui.custom_lyrics.remove" = "移除歌词源";

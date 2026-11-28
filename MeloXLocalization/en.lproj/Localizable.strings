@@ -2181,3 +2181,10 @@
 "ui.sources.remove" = "Remove Source";
 "ui.sources.error.auth" = "Enter a valid session in the music source settings to play this track.";
 "ui.sources.error" = "Music source error (%@)";
+"ui.lyrics.source.custom" = "Custom Lyrics Source";
+"ui.custom_lyrics.edit" = "Edit Source";
+"ui.custom_lyrics.add" = "Add Lyrics Source";
+"ui.custom_lyrics.name" = "Source Name";
+"ui.custom_lyrics.url" = "HTTPS URL Template";
+"ui.custom_lyrics.format" = "Use {id}, {title}, {artist}, {album}, or {duration} (seconds) in the path or query. Return timed LRC, TTML, or a JSON object with syncedLyrics, lrc, or ttml.";
+"ui.custom_lyrics.remove" = "Remove Lyrics Source";

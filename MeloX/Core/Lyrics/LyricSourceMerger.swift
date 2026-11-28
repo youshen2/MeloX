@@ -12,6 +12,8 @@ enum LyricSourceMerger {
         preference: LyricSourcePreference = .automatic
     ) -> ResolvedLyrics? {
         switch preference {
+        case .custom:
+            return nil
         case .automatic:
             return resolveAutomatic(sources)
         case .amll:

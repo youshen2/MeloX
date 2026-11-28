@@ -197,6 +197,7 @@ final class AppSettings {
         static let lyricsDuetLayoutEnabled = "lyricsDuetLayoutEnabled"
         static let lyricsAMLLSourceEnabled = "lyricsAMLLSourceEnabled"
         static let lyricsQQMusicSourceEnabled = "lyricsQQMusicSourceEnabled"
+        static let customLyrics = "customLyricsSources"
         static let lyricsSourcePreference = "lyricsSourcePreference"
         static let lyricsLiftMode = "lyricsLiftMode"
         static let lyricsHighlightGradientWidth =
@@ -901,6 +902,10 @@ final class AppSettings {
         }
     }
 
+    var customLyrics: CustomLyricsCatalog {
+        didSet { defaults.set(try? JSONEncoder().encode(customLyrics), forKey: Key.customLyrics) }
+    }
+
     var lyricsSourcePreference: LyricSourcePreference {
         didSet {
             defaults.set(
@@ -1560,6 +1565,9 @@ final class AppSettings {
         lyricsQQMusicSourceEnabled = defaults.object(
             forKey: Key.lyricsQQMusicSourceEnabled
         ) as? Bool ?? true
+        customLyrics = defaults.data(forKey: Key.customLyrics).flatMap {
+            try? JSONDecoder().decode(CustomLyricsCatalog.self, from: $0)
+        } ?? CustomLyricsCatalog()
         lyricsSourcePreference = LyricSourcePreference(
             rawValue: defaults.string(
                 forKey: Key.lyricsSourcePreference
@@ -2054,6 +2062,7 @@ final class AppSettings {
         lyricsDuetLayoutEnabled = true
         lyricsAMLLSourceEnabled = true
         lyricsQQMusicSourceEnabled = true
+        customLyrics = CustomLyricsCatalog()
         lyricsSourcePreference = Self.defaultLyricsSourcePreference
         lyricsLiftMode = Self.defaultLyricsLiftMode
         lyricsHighlightGradientWidth =

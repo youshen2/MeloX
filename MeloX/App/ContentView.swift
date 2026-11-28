@@ -1,6 +1,12 @@
 import SwiftUI
 import UIKit
 
+private struct LyricsLoadRequest: Equatable {
+    let songID: Int?
+    let preference: LyricSourcePreference
+    let customSource: CustomLyricsSource?
+}
+
 private enum ContentSheet: String, Identifiable {
     case settings
 
@@ -163,12 +169,10 @@ struct ContentView: View {
             ) {
                 await startHeartModeOnLaunchIfNeeded()
             }
-            .task(id: player.currentSong?.id) {
-                await synchronizeLyrics()
-            }
-            .onChange(of: settings.lyricsSourcePreference) { _, _ in
-                Task { await synchronizeLyrics() }
-            }
+            .task(id: LyricsLoadRequest(
+                songID: player.currentSong?.id, preference: settings.lyricsSourcePreference,
+                customSource: settings.lyricsSourcePreference == .custom ? settings.customLyrics.selected : nil
+            )) { await synchronizeLyrics() }
             .task {
                 await floatingLyrics.monitor()
             }

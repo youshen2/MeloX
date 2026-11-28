@@ -13,6 +13,7 @@ final class LyricsService {
         let preference: LyricSourcePreference
         let usesAMLL: Bool
         let usesQQMusic: Bool
+        let customSource: CustomLyricsSource?
     }
 
     private let api: NeteaseAPI
@@ -51,8 +52,17 @@ final class LyricsService {
             song: song,
             preference: preference,
             usesAMLL: usesAMLL,
-            usesQQMusic: usesQQMusic
+            usesQQMusic: usesQQMusic,
+            customSource: preference == .custom ? settings.customLyrics.selected : nil
         )
+        if preference == .custom {
+            guard let source = cacheKey.customSource else { throw URLError(.badURL) }
+            if let cached = cache[cacheKey] { return cached }
+            let resolved = try await CustomLyricsClient.load(source, for: song)
+            store(resolved, for: cacheKey)
+            onUpdate(resolved)
+            return resolved
+        }
         var latest = cache[cacheKey]
         if let cached = latest {
             onUpdate(cached)
@@ -217,6 +227,8 @@ private extension LyricSourcePreference {
             source == .amll
         case .netease:
             source == .netease
+        case .custom:
+            false
         case .qqMusic:
             source == .qqMusic
         }
