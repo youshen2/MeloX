@@ -4,49 +4,50 @@
 
 ### 简体中文
 
-- 增加了本地音乐，支持批量导入音频文件、按歌名、歌手或专辑查找歌曲，以及离线播放
-- 增加了本地音乐文件夹扫描，支持直接播放子文件夹中的歌曲，再次扫描可更新曲库
-- 增加了本地歌词，支持匹配扫描目录中的同名歌词、读取音频内嵌歌词或为歌曲导入歌词文件。LRC、TTML 歌词随播放同步，TXT 歌词可滚动阅读
-- 增加了音乐源插件支持，可在通用设置中导入和管理 .meisource 插件，并在搜索页切换到 QQ 音乐或 iTunes 试听源
+- 增加了「本地音乐」，可批量导入音频离线播放，也可扫描文件夹及其子目录，在原位置播放歌曲。再次扫描可更新曲库，支持按歌名、歌手或专辑搜索
+- 增加了本地歌词，可读取音频内嵌歌词或手动指定歌词文件，扫描的歌曲还会自动匹配同目录的同名歌词。LRC 随播放逐行高亮，TTML 支持逐词同步，TXT 可滚动阅读
 - 增加了自定义歌词源，支持通过 HTTPS 地址模板获取 LRC、TTML 或 JSON 歌词，并在歌词设置中切换来源
+- 增加了音乐源插件，可在通用设置中导入、配置和启用 .meisource 插件，搜索时可切换到内置的 QQ 音乐或 iTunes 试听源
 - 增加了 melox:// 跳转链接，可直接打开歌曲、歌单、专辑或歌手详情，例如 melox://song/186016
-- 增加了 iPad 原生侧栏和宽窗口底部播放条，侧栏可直接打开搜索、音乐库分类和账号页面（感谢 @wobuhui666）
+- 增加了 iPad 原生侧栏和宽窗口底部播放条。侧栏可直接访问搜索、音乐库分类和账号，播放条可直接打开歌词或队列（感谢 @wobuhui666）
 - 增加了 iPad 歌单、榜单和专辑详情页的分栏布局，封面和简介并排显示，下方展示整宽歌曲列表（感谢 @wobuhui666）
-- 增加了 iPad 发现页的横向推荐卡片，卡片数量随窗口宽度调整，并与下方歌单网格对齐（感谢 @wobuhui666）
+- 增加了适配 iPad 窗口宽度的卡片布局，首页推荐和音乐库网格随窗口调整，发现页的推荐竖卡与下方歌单网格对齐（感谢 @wobuhui666）
+- 增加了 iPad 全屏播放器对分屏和窗口旋转的适配，封面、歌词与队列随可用空间调整（感谢 @wobuhui666）
 - 增加了「一起听」的本机随机播放、单曲循环和列表循环选项（感谢 @Ranco7）
 - 增加了「混合播放」设置，开启后可同时听到音乐和其他 App 的声音（感谢 @Ranco7）
 - 修复了再次点按「搜索」标签时搜索框无法自动获得输入焦点的问题
 - 修复了快速拖动播放进度条时反复缓冲、播放卡顿的问题
 - 修复了深色播放器中歌词分享按钮的文字和图标不可见的问题
-- 修复了「一起听」切歌后进度跳回，以及歌单更新后重复执行旧播放指令的问题（感谢 @Ranco7）
+- 修复了「一起听」切歌后进度跳回、本机播放操作偶尔未同步，以及更新歌单时重复执行旧播放指令的问题（感谢 @Ranco7）
+- 修复了播放地址暂时获取失败时立即提示歌曲不可播放的问题，现在会先自动重试（感谢 @Ranco7）
 
 ### English
 
-- Added Local Music with batch audio import, search by title, artist, or album, and offline playback
-- Added folder scanning to Local Music. Play tracks directly from subfolders and rescan to update the library
-- Added local lyrics from matching files in scanned folders, embedded audio tags, or a lyrics file you choose for a track. LRC and TTML follow playback, and TXT lyrics can be scrolled
-- Added music source plugins. Import and manage .meisource files in General settings, then select QQ Music or iTunes Previews in Search
+- Added Local Music. Import audio files for offline playback or scan a folder and its subfolders to play tracks in place. Rescan to update the library, or search it by title, artist, or album
+- Added local lyrics. Scanned tracks can use a matching lyrics file, and any local track can use embedded lyrics or a file you choose. LRC highlights by line, TTML supports word timing, and plain-text lyrics can be scrolled
 - Added custom lyrics sources that fetch LRC, TTML, or JSON lyrics using HTTPS URL templates. Switch sources in Lyrics settings
+- Added music source plugins. Import, configure, and enable .meisource files in General settings, or select the built-in QQ Music or iTunes Previews source in Search
 - Added melox:// links to open songs, playlists, albums, and artists directly, such as melox://song/186016
-- Added a native iPad sidebar with shortcuts to Search, library categories, and the account page, plus a full playback bar in wide windows (thanks to @wobuhui666)
+- Added a native iPad sidebar with shortcuts to Search, library categories, and the account. The playback bar in wide windows opens lyrics or the queue directly (thanks to @wobuhui666)
 - Added a split header on iPad playlist, chart, and album pages, with artwork beside the description and a full-width track list below (thanks to @wobuhui666)
-- Added a horizontal row of portrait cards on iPad Discover. The number of cards adjusts to the window width to align with the playlist grid below (thanks to @wobuhui666)
+- Added adaptive layouts for iPad Home recommendations and library grids. Portrait recommendation cards on Discover align with the playlist grid as the window changes width (thanks to @wobuhui666)
+- Added iPad player layouts for Split View and rotation. Artwork, lyrics, and the queue resize to fit the available space (thanks to @wobuhui666)
 - Added local shuffle, repeat-one, and repeat-all options to Listen Together (thanks to @Ranco7)
 - Added a Mix playback setting to play music alongside audio from other apps (thanks to @Ranco7)
 - Fixed the search field failing to receive focus when tapping the Search tab again
 - Fixed repeated buffering and playback stutter when scrubbing quickly
 - Fixed the missing label and icon on the lyrics share button in the dark player
-- Fixed playback jumping back after a track change and old playback commands running again after a playlist update in Listen Together (thanks to @Ranco7)
+- Fixed Listen Together jumping back after a track change, occasionally missing local playback commands, and replaying old commands after playlist updates (thanks to @Ranco7)
+- Fixed songs being reported as unavailable after a temporary playback URL failure. The player now retries first (thanks to @Ranco7)
 
 ## macOS
 
 ### 简体中文
 
-- 增加了音乐库侧栏的「本地音乐」入口，支持批量导入音频文件并离线播放
-- 增加了本地音乐文件夹扫描，支持直接播放子文件夹中的歌曲，再次扫描可更新曲库
-- 增加了本地歌词，支持匹配扫描目录中的同名歌词、读取音频内嵌歌词或为歌曲导入歌词文件。LRC、TTML 歌词随播放同步，TXT 歌词可滚动阅读
-- 增加了音乐源插件支持，可在通用设置中导入和管理 .meisource 插件，并在搜索页切换到 QQ 音乐或 iTunes 试听源
+- 增加了音乐库侧栏的「本地音乐」，可批量导入音频离线播放，也可扫描文件夹及其子目录，在原位置播放歌曲。再次扫描可更新曲库
+- 增加了本地歌词，可读取音频内嵌歌词或手动指定歌词文件，扫描的歌曲还会自动匹配同目录的同名歌词。LRC 随播放逐行高亮，TTML 支持逐词同步，TXT 可滚动阅读
 - 增加了自定义歌词源，支持通过 HTTPS 地址模板获取 LRC、TTML 或 JSON 歌词，并在歌词设置中切换来源
+- 增加了音乐源插件，可在通用设置中导入、配置和启用 .meisource 插件，搜索时可切换到内置的 QQ 音乐或 iTunes 试听源
 - 增加了 melox:// 跳转链接，可直接打开歌曲、歌单、专辑或歌手详情，例如 melox://song/186016
 - 增加了收藏歌曲搜索，支持按歌名、歌手或专辑查找，并播放全部匹配歌曲（感谢 @BAOXIAOPAI）
 - 增加了歌单内每首歌曲的封面（感谢 @hellomyonly55）
@@ -60,11 +61,10 @@
 
 ### English
 
-- Added Local Music to the library sidebar for batch audio import and offline playback
-- Added folder scanning to Local Music. Play tracks directly from subfolders and rescan to update the library
-- Added local lyrics from matching files in scanned folders, embedded audio tags, or a lyrics file you choose for a track. LRC and TTML follow playback, and TXT lyrics can be scrolled
-- Added music source plugins. Import and manage .meisource files in General settings, then select QQ Music or iTunes Previews in Search
+- Added Local Music to the library sidebar. Import audio files for offline playback or scan a folder and its subfolders to play tracks in place. Rescan to update the library
+- Added local lyrics. Scanned tracks can use a matching lyrics file, and any local track can use embedded lyrics or a file you choose. LRC highlights by line, TTML supports word timing, and plain-text lyrics can be scrolled
 - Added custom lyrics sources that fetch LRC, TTML, or JSON lyrics using HTTPS URL templates. Switch sources in Lyrics settings
+- Added music source plugins. Import, configure, and enable .meisource files in General settings, or select the built-in QQ Music or iTunes Previews source in Search
 - Added melox:// links to open songs, playlists, albums, and artists directly, such as melox://song/186016
 - Added search across Liked Songs by title, artist, or album, with an option to play all matches (thanks to @BAOXIAOPAI)
 - Added artwork for individual tracks in playlists (thanks to @hellomyonly55)
