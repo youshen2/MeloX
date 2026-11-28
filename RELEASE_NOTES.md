@@ -16,6 +16,7 @@
 - 增加了「一起听」的本机随机播放、单曲循环和列表循环选项（感谢 @Ranco7）
 - 增加了「混合播放」设置，开启后可同时听到音乐和其他 App 的声音（感谢 @Ranco7）
 - 修复了再次点按「搜索」标签时搜索框无法自动获得输入焦点的问题
+- 修复了 iOS 首页多显示一个音乐搜索栏的问题
 - 修复了快速拖动播放进度条时反复缓冲、播放卡顿的问题
 - 修复了深色播放器中歌词分享按钮的文字和图标不可见的问题
 - 修复了「一起听」切歌后进度跳回、本机播放操作偶尔未同步，以及更新歌单时重复执行旧播放指令的问题（感谢 @Ranco7）
@@ -35,6 +36,7 @@
 - Added local shuffle, repeat-one, and repeat-all options to Listen Together (thanks to @Ranco7)
 - Added a Mix playback setting to play music alongside audio from other apps (thanks to @Ranco7)
 - Fixed the search field failing to receive focus when tapping the Search tab again
+- Fixed an extra music search field appearing on the iOS Home tab
 - Fixed repeated buffering and playback stutter when scrubbing quickly
 - Fixed the missing label and icon on the lyrics share button in the dark player
 - Fixed Listen Together jumping back after a track change, occasionally missing local playback commands, and replaying old commands after playlist updates (thanks to @Ranco7)

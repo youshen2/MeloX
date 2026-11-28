@@ -504,7 +504,6 @@ struct ContentView: View {
         }
         .tabBarMinimizeBehavior(usesTabletNavigation ? .never : .onScrollDown)
         .environment(\.musicUsesSidebar, usesTabletNavigation)
-        .modifier(SearchTabConfiguration(search: search))
         .environment(\.musicNavigationNamespace, musicNavigationNamespace)
     }
 
@@ -547,6 +546,7 @@ struct ContentView: View {
             LibraryView()
         case .search:
             SearchView(search: search)
+                .modifier(SearchTabConfiguration(search: search))
         case .librarySongs,
              .libraryPlaylists,
              .libraryAlbums,
