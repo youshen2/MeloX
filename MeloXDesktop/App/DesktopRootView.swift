@@ -322,7 +322,7 @@ struct DesktopSectionContentView: View {
         case .radio:
             DesktopRadioView()
         case .localMusic:
-            LocalMusicView(player: model.player).navigationTitle(section.title)
+            LocalMusicView(player: model.player, lyrics: model.lyrics).navigationTitle(section.title)
         case .recent,
              .songs,
              .playlists,

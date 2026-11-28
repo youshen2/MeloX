@@ -5,12 +5,14 @@ enum LyricSource: String, Hashable, Sendable {
     case netease
     case qqMusic
     case custom
+    case local
 
     var title: String {
         switch self {
         case .amll: L10n.string("ui.lyrics.source.amll")
         case .netease: L10n.string("ui.lyrics.source.netease")
         case .qqMusic: L10n.string("ui.lyrics.source.qq_music")
+        case .local: L10n.string("ui.lyrics.source.local")
         case .custom: L10n.string("ui.lyrics.source.custom")
         }
     }
@@ -51,6 +53,7 @@ struct ResolvedLyrics: Hashable, Sendable {
     let quality: LyricQuality
     let lines: [LyricLine]
     let isPureMusic: Bool
+    var plainText: String? = nil
 }
 
 enum LyricQuality: Int, Hashable, Sendable {
@@ -60,6 +63,7 @@ enum LyricQuality: Int, Hashable, Sendable {
     case qqMusicVerbatim
     case neteaseVerbatim
     case amllTTML
+    case localSynchronized
     case customSynchronized
 }
 

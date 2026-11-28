@@ -8,6 +8,7 @@ enum NowPlayingLyricsPresentation: Equatable {
 
 struct NowPlayingLyricsPage: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(LyricsStore.self) private var lyricsStore
     @Environment(AppSettings.self) private var settings
 
     let song: Song
@@ -63,9 +64,19 @@ struct NowPlayingLyricsPage: View {
                 songHeader
             }
 
-            lyricsStyleContent
-                .id(settings.lyricsStyle)
-                .transition(.opacity)
+            if lyricsStore.songID == song.id, let text = lyricsStore.plainText {
+                ScrollView {
+                    Text(verbatim: text)
+                        .font(.title2.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                }
+                .onAppear { onInitialFocusPrepared?() }
+            } else {
+                lyricsStyleContent
+                    .id(settings.lyricsStyle)
+                    .transition(.opacity)
+            }
         }
         .padding(.top, sharedSongHeaderInset)
         .padding(.bottom, portraitContentBottomInset)

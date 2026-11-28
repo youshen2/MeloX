@@ -2171,6 +2171,8 @@
 "ui.local_music.title" = "Local Music";
 "ui.local_music.add" = "Add Music";
 "ui.local_music.scan" = "Scan Folder";
+"ui.local_music.import_lyrics" = "Import Lyrics…";
+"ui.lyrics.source.local" = "Local Lyrics";
 "ui.local_music.import" = "Import Audio Files";
 "ui.local_music.empty" = "Scan a folder to play music in place, or import audio files for an offline copy.";
 "ui.local_music.remove" = "Remove from Local Music";

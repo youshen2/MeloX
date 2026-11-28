@@ -5,6 +5,7 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettings.self) private var settings
 
+    @Environment(LyricsStore.self) private var lyrics
     @Environment(PlayerStore.self) private var player
 
     private let fixedPage: LibraryPage?
@@ -53,7 +54,7 @@ struct LibraryView: View {
                     description: Text("ui.library.pages_separated.message")
                 )
             } else if section == .localMusic {
-                LocalMusicView(player: player, query: searchQuery)
+                LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
             } else if section == .downloads {
                 LibraryDownloadsView(searchQuery: searchQuery)
             } else if !library.isLoggedIn {
@@ -188,7 +189,7 @@ struct LibraryView: View {
             case .podcasts:
                 SubscribedPodcastsView(searchQuery: searchQuery)
             case .localMusic:
-                LocalMusicView(player: player, query: searchQuery)
+                LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)
             case .downloads:
                 LibraryDownloadsView(searchQuery: searchQuery)
             case .cloud:

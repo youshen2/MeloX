@@ -407,7 +407,15 @@ struct DesktopLyricsScrollView: View {
             Group {
                 // A published NetEase result is usable while automatic
                 // source ranking continues in the background, just like iOS.
-                if !model.lyrics.lyrics.isEmpty {
+                if let text = model.lyrics.plainText {
+                    ScrollView {
+                        Text(verbatim: text)
+                            .font(compact ? .body : .title2.weight(.semibold))
+                            .foregroundStyle(foregroundColor)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                    }
+                } else if !model.lyrics.lyrics.isEmpty {
                     lyricsScrollView(viewportSize: geometry.size)
                 } else if model.lyrics.isLoading {
                     Color.clear

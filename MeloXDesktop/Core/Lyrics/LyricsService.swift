@@ -39,6 +39,14 @@ final class LyricsService {
         for song: LyricsSongMetadata,
         onUpdate: @MainActor (ResolvedLyrics) -> Void
     ) async throws -> ResolvedLyrics {
+        if LocalMusicLibrary.identifiers.contains(song.id) {
+            let local = try? await LocalMusicLibrary.shared.localLyrics(for: song.id)
+            try Task.checkCancellation()
+            if let local {
+                onUpdate(local)
+                return local
+            }
+        }
         let preference = settings.lyricsSourcePreference
         let usesAMLL = song.id > 0 && preference.usesSource(
             .amll,

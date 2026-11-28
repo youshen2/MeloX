@@ -6,6 +6,7 @@ import Observation
 final class LyricsStore {
     private(set) var songID: Int?
     private(set) var lyrics: [LyricLine] = []
+    private(set) var plainText: String?
     private(set) var source: LyricSource?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
@@ -26,6 +27,7 @@ final class LyricsStore {
 
         songID = song?.id
         lyrics = []
+        plainText = nil
         source = nil
         errorMessage = nil
         isLoading = song != nil
@@ -48,6 +50,7 @@ final class LyricsStore {
                     return
                 }
                 self.lyrics = update.lines
+                self.plainText = update.plainText
                 self.source = update.source
                 self.errorMessage = nil
                 self.isLoading = false
@@ -56,8 +59,9 @@ final class LyricsStore {
             guard generation == loadGeneration else { return }
 
             lyrics = loaded.lines
+            plainText = loaded.plainText
             source = loaded.source
-            errorMessage = loaded.lines.isEmpty
+            errorMessage = loaded.lines.isEmpty && loaded.plainText == nil
                 ? L10n.string("ui.error.lyrics.unavailable")
                 : nil
             isLoading = false

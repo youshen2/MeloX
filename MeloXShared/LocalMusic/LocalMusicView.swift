@@ -2,18 +2,21 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LocalMusicView: View {
-    private enum ImportSelection {
+    private enum ImportSelection: Equatable {
         case audio, folder
+        case lyrics(Int)
 
         var types: [UTType] {
             switch self {
             case .audio: [.audio]
             case .folder: [.folder]
+            case .lyrics: LocalLyricsDocument.contentTypes
             }
         }
     }
 
     let player: PlayerStore
+    let lyrics: LyricsStore
     var query = ""
     @State private var tracks: [LocalMusicTrack] = []
     @State private var selection = ImportSelection.audio
@@ -43,6 +46,10 @@ struct LocalMusicView: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
+                Button("ui.local_music.import_lyrics", systemImage: "text.bubble") {
+                    select(.lyrics(song.id))
+                }
+                .disabled(busy)
                 Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
                     Task {
                         do { try await LocalMusicLibrary.shared.remove(song.id) }
@@ -89,12 +96,27 @@ struct LocalMusicView: View {
                 do {
                     switch selection {
                     case .audio: try await LocalMusicLibrary.shared.importFile(url)
-                    case .folder: try await LocalMusicLibrary.shared.scan(url)
+                    case .folder:
+                        try await LocalMusicLibrary.shared.scan(url)
+                        if let id = player.currentSong?.id, LocalMusicLibrary.identifiers.contains(id) {
+                            await refreshLyrics(for: id)
+                        }
+                    case .lyrics(let id):
+                        try await LocalMusicLibrary.shared.importLyrics(url, for: id)
+                        await refreshLyrics(for: id)
                     }
                 } catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
             }
         } catch { errorMessage = error.localizedDescription }
         await reload()
+    }
+
+    private func refreshLyrics(for id: Int) async {
+        guard let song = player.currentSong, song.id == id else { return }
+        await lyrics.load(for: song)
+        if player.currentSong?.id == id, lyrics.songID == id {
+            player.setNowPlayingLyrics(lyrics.lyrics, for: id)
+        }
     }
 
     private func reload() async {
