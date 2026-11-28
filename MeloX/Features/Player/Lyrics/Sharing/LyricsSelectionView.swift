@@ -144,8 +144,11 @@ struct LyricsSelectionView: View {
                 "ui.lyrics.share.title",
                 systemImage: "square.and.arrow.up"
             )
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
         }
+        .tint(.blue)
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
