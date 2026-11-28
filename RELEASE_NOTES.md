@@ -17,6 +17,7 @@
 - 增加了「一起听」的本机随机播放、单曲循环和列表循环选项（感谢 @Ranco7）
 - 增加了「混合播放」设置，开启后可同时听到音乐和其他 App 的声音（感谢 @Ranco7）
 - 增加了「搜索」标签的快捷输入功能，再次点按即可直接输入关键词
+- 修改了制作团队与歌手详情页的 UI，使其更贴合 Apple Music
 - 修复了快速拖动播放进度条时反复缓冲、播放卡顿的问题
 - 修复了 iOS「音乐」与「发现」内容重复的问题。「音乐」提供新歌与新碟，「发现」保留分类歌单和排行榜
 - 修复了深色播放器中歌词分享按钮的文字和图标不可见的问题
@@ -38,6 +39,7 @@
 - Added local shuffle, repeat-one, and repeat-all options to Listen Together (thanks to @Ranco7)
 - Added a Mix playback setting to play music alongside audio from other apps (thanks to @Ranco7)
 - Added a shortcut to start typing by tapping the Search tab again
+- Updated the song credits and artist pages to more closely match the design of Apple Music
 - Fixed repeated buffering and playback stutter when scrubbing quickly
 - Fixed Music and Discover showing the same content on iOS. Music now features new songs and albums, while Discover offers playlists by category and charts
 - Fixed the missing label and icon on the lyrics share button in the dark player
