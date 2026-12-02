@@ -55,7 +55,7 @@ MeloX 使用现有 EAPI 客户端及当前登录状态查询网易云动态封�
 - 已按 Apple 文档核对动画封面、视频写入及视频合成 API，并静态检查 actor 隔离、任务取消和缓存文件生命周期。
 - [GitHub Actions 验证](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46780499539)已使用 Xcode 27.1 完成 iOS Release 真机目标构建，生成包含 Watch App 的未签名 IPA。验证分支 `6391236` 与功能提交 `a5d7a85` 的应用源码一致，仅多出独立验证工作流。
 - iOS 日志未报告本次变更文件的编译警告。构建仍报告现有二维码依赖、Watch 捕获、其他文件的 actor 隔离、旧音频 API、扩展版本号不一致及 AppIntents 元数据提示；不能将该结果描述为整个工程零警告。
-- macOS 首次任务因 GitHub 托管 Runner 容量不足未分配机器，尚未开始编译，已单独重试。Apple 平台单元测试、Debug/模拟器构建及真机运行尚未执行。
+- 同次 GitHub Actions 验证已完成 macOS Release 构建和未签名 DMG 打包，iOS 与 macOS 两个任务均成功。Apple 平台单元测试、Debug/模拟器构建及真机运行尚未执行。
 - 未登录直接查询动态封面接口返回 301。登录用户的实际动态素材响应、下载与播放仍需真机验证。
 
 ## Xcode 与真机验证清单
@@ -86,6 +86,7 @@ iOS 产物为未签名 IPA，必须使用有效开发或分发签名后才能安
 ### 完整验证
 
 - [x] GitHub Actions 使用 Xcode 27.1 完成 iOS Release 真机目标构建及未签名 IPA 打包。
+- [x] GitHub Actions 完成 macOS Release 构建及未签名 DMG 打包。
 - [ ] 使用项目要求的 Xcode 27.1+，构建 MeloX 的 Debug、Release 和 iOS 模拟器版本；检查新 Swift 文件自动加入 Target，且没有新增编译警告。
 - [ ] 构建 MeloX Desktop，确认新增 UIKit/MediaPlayer 能力没有进入 macOS Target。
 - [ ] 在 iOS 26 真机检查默认关闭、打开、关闭、重启持久化、恢复默认设置，以及中英文文本。
