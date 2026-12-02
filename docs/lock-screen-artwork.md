@@ -18,9 +18,9 @@
 ## 验证
 
 - iPhone 16 Pro：用户确认全屏静态封面、高清画质和《See You Again》（网易云歌曲 ID `1404596131`）动态锁屏播放成功。具体系统小版本未记录。
-- [GitHub Actions](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46798364121)：Xcode 27.1 的 iOS Release IPA 与 macOS Release DMG 构建通过。
-- 同次 CI 在 iOS 27 模拟器运行实际素材准备代码：真实 896 × 896、24 fps、4 秒 MP4 下载、转码为 1440 × 1920、动态帧差异检查通过；静态视频生成和帧解码通过。动态素材准备约 18 秒。
-- 上述 CI 验证的应用源码对应 `5da7a63`，之后清理诊断功能的最终提交需重新构建；原构建仍有工程既有警告。
+- [GitHub Actions](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46808618420)：Xcode 27.1 的 iOS Release IPA 与 macOS Release DMG 构建通过。
+- 同次 CI 在 iOS 模拟器运行最终应用的素材准备代码：真实 4 秒 MP4 下载、转码为 1440 × 1920、动态帧差异检查通过；静态视频生成和帧解码通过。
+- CI 提交 `bb10ce177aa56a9d8eb4fd6753431c28af4c6377` 的应用源码与功能提交 `95e5b87` 一致，包含诊断功能清理结果。构建仍有工程既有警告。
 - 本地完成变更 Swift 语法解析、本地化键校验和 Git 差异检查。
 
 尚未覆盖：完整 Debug/模拟器应用构建、CarPlay、Instruments 能耗分析，以及断网、磁盘不足、缓存超限、快速切歌和系统辅助功能组合的完整真机回归。
@@ -42,7 +42,7 @@
 
 ### 验证与限制
 
-iOS/macOS Release 构建、模拟器真实素材运行验证通过；iPhone 16 Pro 已确认高清全屏与动态锁屏播放。清理后的最终源码构建结果另行补充。低电量和辅助功能等系统条件可能使用静态预览；网易云动态素材依赖当前登录会话和服务端接口。
+最终应用源码的 [iOS/macOS Release 构建与模拟器真实素材运行验证](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46808618420)通过；iPhone 16 Pro 已确认高清全屏与动态锁屏播放。低电量和辅助功能等系统条件可能使用静态预览；网易云动态素材依赖当前登录会话和服务端接口。
 
 ### 提交范围
 
