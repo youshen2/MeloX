@@ -242,9 +242,17 @@ final class NowPlayingSession {
 
     private func loadArtwork(from url: URL?, songID: Int) {
         guard let url else { return }
-        artworkTask = Task { [weak self] in
+        var requestURL = url
+        #if os(iOS)
+        if settings.lockScreenFullScreenArtworkEnabled,
+           url.host?.hasSuffix(".music.126.net") == true,
+           let highResolutionURL = makeArtworkURL(from: url.absoluteString, dimension: 2_048) {
+            requestURL = highResolutionURL
+        }
+        #endif
+        artworkTask = Task { [weak self, requestURL] in
             do {
-                let (data, _) = try await URLSession.shared.data(from: url)
+                let (data, _) = try await URLSession.shared.data(from: requestURL)
                 try Task.checkCancellation()
                 guard let image = UIImage(data: data),
                       let self,
@@ -269,7 +277,14 @@ final class NowPlayingSession {
     @available(iOS 26.0, *)
     func applyLockScreenArtworkPreference() {
         removeAnimatedArtwork()
-        if !animatedArtworkStopped { prepareAnimatedArtwork() }
+        if !animatedArtworkStopped {
+            if settings.lockScreenFullScreenArtworkEnabled, let song = representedSong {
+                artworkTask?.cancel()
+                loadArtwork(from: song.album?.artworkURL, songID: song.id)
+            } else {
+                prepareAnimatedArtwork()
+            }
+        }
     }
 
     @available(iOS 26.0, *)
@@ -307,6 +322,7 @@ final class NowPlayingSession {
               let data = artworkData else { return }
         let requestID = UUID()
         animatedArtworkRequestID = requestID
+        Self.logger.notice("Preparing artwork for song \(song.id, privacy: .public), request \(requestID, privacy: .public)")
         animatedArtworkTask = Task { [weak self, api, settings] in
             do {
                 var videoURL: URL?
@@ -315,7 +331,7 @@ final class NowPlayingSession {
                         videoURL = try await api.animatedArtworkVideoURL(for: song)
                     } catch {
                         try Task.checkCancellation()
-                        Self.logger.error("Failed to resolve dynamic artwork: \(error.localizedDescription, privacy: .public)")
+                        Self.logger.error("Failed to resolve dynamic artwork for song \(song.id, privacy: .public): \(String(describing: error), privacy: .public)")
                     }
                 }
                 let preview = try await AnimatedArtworkStore.shared.previewData(from: data)

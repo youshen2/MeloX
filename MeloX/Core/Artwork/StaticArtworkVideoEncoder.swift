@@ -5,12 +5,13 @@ import CoreImage
 import CoreMedia
 import CoreVideo
 import Foundation
-import ImageIO
+import OSLog
 
 @available(iOS 26.0, *)
 actor StaticArtworkVideoEncoder {
     private let context = CIContext(options: [.cacheIntermediates: false])
-    private let size = CGSize(width: 600, height: 800)
+    private let size = CGSize(width: 1_440, height: 1_920)
+    private static let logger = Logger(subsystem: "moye.MeloX", category: "AnimatedArtwork")
 
     func previewData(from data: Data) throws -> Data {
         try Task.checkCancellation()
@@ -18,18 +19,15 @@ actor StaticArtworkVideoEncoder {
             data: data,
             options: [.applyOrientationProperty: true]
         ), let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-              let jpeg = context.jpegRepresentation(
+              let preview = context.pngRepresentation(
                 of: cropped(image),
+                format: .RGBA8,
                 colorSpace: colorSpace,
-                options: [
-                    CIImageRepresentationOption(rawValue:
-                        kCGImageDestinationLossyCompressionQuality as String
-                    ): 0.85
-                ]
+                options: [:]
               ) else {
             throw URLError(.cannotDecodeContentData)
         }
-        return jpeg
+        return preview
     }
 
     func encode(previewData: Data, to url: URL) async throws {
@@ -48,7 +46,8 @@ actor StaticArtworkVideoEncoder {
                 AVVideoWidthKey: Int(size.width),
                 AVVideoHeightKey: Int(size.height),
                 AVVideoCompressionPropertiesKey: [
-                    AVVideoAverageBitRateKey: 160_000,
+                    AVVideoAverageBitRateKey: 4_000_000,
+                    AVVideoExpectedSourceFrameRateKey: 2,
                     AVVideoMaxKeyFrameIntervalKey: 2,
                 ],
             ]
@@ -86,15 +85,23 @@ actor StaticArtworkVideoEncoder {
         let duration = try await asset.load(.duration)
         let naturalSize = try await track.load(.naturalSize)
         let preferredTransform = try await track.load(.preferredTransform)
+        let frameRate = try await track.load(.nominalFrameRate)
+        Self.logger.notice("Dynamic artwork source: \(naturalSize.width, privacy: .public)x\(naturalSize.height, privacy: .public), \(duration.seconds, privacy: .public) seconds, \(frameRate, privacy: .public) fps")
         guard duration.seconds.isFinite,
               duration.seconds > 0,
-              duration.seconds <= 30,
               naturalSize.width > 0,
               naturalSize.height > 0 else {
             throw URLError(.cannotDecodeContentData)
         }
         let bounds = CGRect(origin: .zero, size: naturalSize)
             .applying(preferredTransform)
+        // 已符合系统要求的素材保留原始画质，同时避免转码延迟。
+        if abs(bounds.width / bounds.height - 0.75) < 0.001,
+           frameRate <= 60 {
+            try FileManager.default.copyItem(at: source, to: destination)
+            try Task.checkCancellation()
+            return
+        }
         let scale = max(size.width / bounds.width, size.height / bounds.height)
         let transform = preferredTransform
             .concatenating(CGAffineTransform(
@@ -118,7 +125,7 @@ actor StaticArtworkVideoEncoder {
         ))
         guard let exporter = AVAssetExportSession(
             asset: asset,
-            presetName: AVAssetExportPresetMediumQuality
+            presetName: AVAssetExportPresetHighestQuality
         ) else { throw URLError(.cannotCreateFile) }
         exporter.videoComposition = composition
         try await exporter.export(to: destination, as: .mp4)

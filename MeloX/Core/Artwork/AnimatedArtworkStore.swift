@@ -7,7 +7,7 @@ import OSLog
 actor AnimatedArtworkStore {
     static let shared = AnimatedArtworkStore()
     private static let maximumBytes = 100 * 1_024 * 1_024
-    private static let maximumDownloadBytes = 20 * 1_024 * 1_024
+    private static let maximumDownloadBytes = 50 * 1_024 * 1_024
     private static let logger = Logger(
         subsystem: "moye.MeloX",
         category: "AnimatedArtwork"
@@ -23,7 +23,7 @@ actor AnimatedArtworkStore {
     }
 
     nonisolated static func identifier(data: Data, videoURL: URL?) -> String {
-        var identity = Data("3x4-h264-v1".utf8)
+        var identity = Data("3x4-1440x1920-h264-v2".utf8)
         identity.append(data)
         identity.append(Data((videoURL?.absoluteString ?? "static").utf8))
         return SHA256.hash(data: identity)
@@ -80,11 +80,13 @@ actor AnimatedArtworkStore {
         if let videoURL {
             do {
                 try await download(videoURL, to: source)
+                Self.logger.notice("Dynamic artwork downloaded for request \(requestID, privacy: .public)")
                 try await encoder.normalizeVideo(from: source, to: partial)
+                Self.logger.notice("Dynamic artwork video ready for request \(requestID, privacy: .public)")
             } catch {
                 try Task.checkCancellation()
                 guard activeRequest == requestID else { throw CancellationError() }
-                Self.logger.error("Dynamic artwork unavailable: \(error.localizedDescription, privacy: .public)")
+                Self.logger.error("Dynamic artwork unavailable for request \(requestID, privacy: .public): \(String(describing: error), privacy: .public)")
                 removeIfPresent(partial)
                 return try await prepare(data: data, videoURL: nil, requestID: requestID)
             }
