@@ -324,7 +324,7 @@
 "ui.settings.catalog.system_lyrics.section" = "系统与扩展歌词";
 "ui.settings.catalog.system_lyrics.title" = "系统歌词显示";
 "ui.settings.catalog.system_lyrics.subtitle" = "播放信息、通知横幅、锁定屏幕与灵动岛歌词";
-"ui.settings.catalog.system_lyrics.keywords" = "控制中心|系统歌词|通知歌词|静音通知|横幅|Notification|Live Activity|标题格式|副标题|封面|播放进度";
+"ui.settings.catalog.system_lyrics.keywords" = "控制中心|系统歌词|通知歌词|静音通知|横幅|Notification|Live Activity|标题格式|副标题|封面|播放进度|锁屏全屏封面|动态封面";
 "ui.settings.catalog.skyline.title" = "全屏天际歌词";
 "ui.settings.catalog.skyline.subtitle" = "横屏布局、背景文字与动态效果";
 "ui.settings.catalog.skyline.keywords" = "横屏|字号|漂移|倾斜|背景歌词";
@@ -444,6 +444,8 @@
 "ui.settings.system_lyrics.subtitle_format" = "副标题格式";
 "ui.settings.system_lyrics.now_playing.section" = "系统播放信息";
 "ui.settings.system_lyrics.now_playing.footer" = "控制中心和锁定屏幕会使用当前歌词更新播放信息；关闭后恢复标准歌名与作者。";
+"ui.settings.lock_screen_artwork.enabled" = "锁屏全屏封面";
+"ui.settings.lock_screen_artwork.footer" = "在支持的锁定屏幕上显示全屏封面。优先使用歌曲动态封面，没有动态素材时显示静态封面。视频会下载并缓存，最多占用 100 MB。实际展示由系统及辅助功能设置决定。";
 "ui.settings.lyrics_format.section" = "格式说明";
 "ui.settings.lyrics_format.footer" = "文字格式支持 {歌词}、{歌名}、{作者} 占位符；留空时会自动使用默认格式。";
 

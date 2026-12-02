@@ -280,7 +280,7 @@ final class PlayerStore {
             engine: engine,
             analyzer: beatAnalyzer
         )
-        nowPlayingSession = NowPlayingSession()
+        nowPlayingSession = NowPlayingSession(settings: settings, api: api)
         lyricsLiveActivityController = LyricsLiveActivityController()
         self.lyricsNotificationController =
             lyricsNotificationController
@@ -784,6 +784,14 @@ final class PlayerStore {
 
     func applySystemNowPlayingLyricsPreference() {
         updateNowPlayingLyricMetadata(force: true)
+    }
+
+    func applyLockScreenArtworkPreference() {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            nowPlayingSession.applyLockScreenArtworkPreference()
+        }
+        #endif
     }
 
     func applyLyricsLiveActivityPreference() {
@@ -1305,6 +1313,12 @@ final class PlayerStore {
         isPlaying = false
         updateNowPlayingState()
 
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            nowPlayingSession.stopAnimatedArtwork()
+        }
+        #endif
+
         if let playbackError = error as? AudioPlaybackError,
            case .itemFailed = playbackError {
             engine.unload()
@@ -1324,6 +1338,11 @@ final class PlayerStore {
         currentLoadShouldAutoplay = false
         onListenTogetherTransport?(.pause, currentSong?.id)
         updateNowPlayingState()
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            nowPlayingSession.stopAnimatedArtwork()
+        }
+        #endif
         persistSnapshot()
     }
 

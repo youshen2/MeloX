@@ -1,5 +1,6 @@
 import AVFoundation
 import MediaPlayer
+import OSLog
 import UIKit
 
 @MainActor
@@ -14,6 +15,19 @@ final class NowPlayingSession {
     private var nowPlayingInfo: [String: Any] = [:]
     private var artworkTask: Task<Void, Never>?
     private var representedSongID: Int?
+    private let settings: AppSettings
+    private let api: NeteaseAPI
+    private var representedSong: Song?
+    private var artworkData: Data?
+    private var animatedArtworkTask: Task<Void, Never>?
+    private var animatedArtworkRequestID: UUID?
+    private var animatedArtworkRequest: AnimatedArtworkRequest?
+    private var preparedAnimatedArtwork: Any?
+    private var animatedArtworkStopped = false
+    private static let logger = Logger(
+        subsystem: "moye.MeloX",
+        category: "NowPlayingArtwork"
+    )
 
     private var nowPlayingCenter: MPNowPlayingInfoCenter {
         .default()
@@ -23,12 +37,21 @@ final class NowPlayingSession {
         .shared()
     }
 
-    init() {
+    init(settings: AppSettings, api: NeteaseAPI) {
+        self.settings = settings
+        self.api = api
         installRemoteCommands()
     }
 
     deinit {
         artworkTask?.cancel()
+        animatedArtworkTask?.cancel()
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            let request = animatedArtworkRequest
+            Task { @MainActor in request?.cancel() }
+        }
+        #endif
         for (command, target) in commandTargets {
             command.removeTarget(target)
         }
@@ -41,8 +64,22 @@ final class NowPlayingSession {
         queueCount: Int,
         lyricsDisplaySettings: NowPlayingLyricsDisplaySettings
     ) {
+        let artworkChanged = representedSongID != song.id
+            || representedSong?.album?.artworkURL != song.album?.artworkURL
+        let previousArtwork = artworkChanged ? nil : nowPlayingInfo[MPMediaItemPropertyArtwork]
+        let previousInfo = nowPlayingInfo
         representedSongID = song.id
-        artworkTask?.cancel()
+        representedSong = song
+        if artworkChanged {
+            artworkTask?.cancel()
+            artworkData = nil
+            #if os(iOS)
+            if #available(iOS 26.0, *) {
+                removeAnimatedArtwork()
+                animatedArtworkStopped = false
+            }
+            #endif
+        }
         let metadata = NowPlayingLyricsFormatter.metadata(
             songTitle: song.name,
             songArtist: song.artistText,
@@ -68,6 +105,13 @@ final class NowPlayingSession {
             MPNowPlayingInfoPropertyPlaybackQueueIndex: max(queueIndex, 0),
             MPNowPlayingInfoPropertyPlaybackQueueCount: max(queueCount, 1),
         ]
+        nowPlayingInfo[MPMediaItemPropertyArtwork] = previousArtwork
+        #if os(iOS)
+        if #available(iOS 26.0, *), !artworkChanged {
+            nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] =
+                previousInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork]
+        }
+        #endif
         if let podcast = song.podcastMetadata {
             nowPlayingInfo[MPMediaItemPropertyPodcastTitle] =
                 podcast.radioName
@@ -77,7 +121,9 @@ final class NowPlayingSession {
             nowPlayingInfo[MPNowPlayingInfoCollectionIdentifier] = "netease:album:\(albumID)"
         }
         nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
-        loadArtwork(from: song.album?.artworkURL, songID: song.id)
+        if artworkChanged {
+            loadArtwork(from: song.album?.artworkURL, songID: song.id)
+        }
     }
 
     func updateCurrentLyric(
@@ -111,6 +157,13 @@ final class NowPlayingSession {
         isPlaying: Bool
     ) {
         guard representedSongID != nil else { return }
+        #if os(iOS)
+        if #available(iOS 26.0, *), isPlaying, animatedArtworkStopped {
+            animatedArtworkStopped = false
+            animatedArtworkRequest?.resume()
+            nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] = preparedAnimatedArtwork
+        }
+        #endif
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = max(duration, 0)
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(position, 0)
         nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
@@ -122,7 +175,14 @@ final class NowPlayingSession {
     }
 
     func clear() {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            removeAnimatedArtwork()
+        }
+        #endif
         representedSongID = nil
+        representedSong = nil
+        artworkData = nil
         artworkTask?.cancel()
         artworkTask = nil
         nowPlayingInfo = [:]
@@ -188,13 +248,105 @@ final class NowPlayingSession {
                 try Task.checkCancellation()
                 guard let image = UIImage(data: data),
                       let self,
-                      self.representedSongID == songID else { return }
+                      self.representedSongID == songID,
+                      self.representedSong?.album?.artworkURL == url else { return }
+                self.artworkData = data
                 let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
                 self.nowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
                 self.nowPlayingCenter.nowPlayingInfo = self.nowPlayingInfo
+                #if os(iOS)
+                if #available(iOS 26.0, *) {
+                    self.prepareAnimatedArtwork()
+                }
+                #endif
             } catch {
                 // Artwork is optional; metadata and controls remain usable without it.
             }
         }
     }
+
+    #if os(iOS)
+    @available(iOS 26.0, *)
+    func applyLockScreenArtworkPreference() {
+        removeAnimatedArtwork()
+        if !animatedArtworkStopped { prepareAnimatedArtwork() }
+    }
+
+    @available(iOS 26.0, *)
+    func stopAnimatedArtwork() {
+        animatedArtworkStopped = true
+        animatedArtworkTask?.cancel()
+        animatedArtworkTask = nil
+        animatedArtworkRequest?.suspend()
+        nowPlayingInfo.removeValue(forKey: MPNowPlayingInfoProperty3x4AnimatedArtwork)
+        nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
+    }
+
+    @available(iOS 26.0, *)
+    private func removeAnimatedArtwork() {
+        animatedArtworkTask?.cancel()
+        animatedArtworkTask = nil
+        animatedArtworkRequest?.cancel()
+        animatedArtworkRequest = nil
+        preparedAnimatedArtwork = nil
+        nowPlayingInfo.removeValue(forKey: MPNowPlayingInfoProperty3x4AnimatedArtwork)
+        animatedArtworkRequestID = nil
+        if representedSongID != nil {
+            nowPlayingCenter.nowPlayingInfo = nowPlayingInfo
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func prepareAnimatedArtwork() {
+        guard settings.lockScreenFullScreenArtworkEnabled,
+              !animatedArtworkStopped,
+              MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys.contains(
+                MPNowPlayingInfoProperty3x4AnimatedArtwork
+              ),
+              let song = representedSong,
+              let data = artworkData else { return }
+        let requestID = UUID()
+        animatedArtworkRequestID = requestID
+        animatedArtworkTask = Task { [weak self, api, settings] in
+            do {
+                var videoURL: URL?
+                if !settings.cookie.isEmpty {
+                    do {
+                        videoURL = try await api.animatedArtworkVideoURL(for: song)
+                    } catch {
+                        try Task.checkCancellation()
+                        Self.logger.error("Failed to resolve dynamic artwork: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
+                let preview = try await AnimatedArtworkStore.shared.previewData(from: data)
+                try Task.checkCancellation()
+                guard let self,
+                      self.animatedArtworkRequestID == requestID,
+                      self.settings.lockScreenFullScreenArtworkEnabled,
+                      !self.animatedArtworkStopped,
+                      let image = UIImage(data: preview) else { return }
+                let request = AnimatedArtworkRequest(
+                    id: requestID,
+                    data: data,
+                    videoURL: videoURL
+                )
+                let artworkHash = AnimatedArtworkStore.identifier(data: data, videoURL: videoURL)
+                let artwork = MPMediaItemAnimatedArtwork(
+                    artworkID: "\(song.id)-\(artworkHash)",
+                    previewImageRequestHandler: { _ in image },
+                    videoAssetFileURLRequestHandler: { _ in await request.fileURL() }
+                )
+                self.animatedArtworkRequest = request
+                self.preparedAnimatedArtwork = artwork
+                self.nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] = artwork
+                self.nowPlayingCenter.nowPlayingInfo = self.nowPlayingInfo
+                self.animatedArtworkTask = nil
+            } catch is CancellationError {
+                // 切歌和关闭功能会主动取消素材准备。
+            } catch {
+                Self.logger.error("Failed to prepare Lock Screen artwork: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+    #endif
 }
