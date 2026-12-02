@@ -53,7 +53,8 @@ actor AnimatedArtworkStore {
                 at: directory,
                 includingPropertiesForKeys: nil
             )
-            for url in leftovers where ["partial", "download"].contains(url.pathExtension) {
+            for url in leftovers where ["partial", "download"].contains(url.pathExtension)
+                || url.lastPathComponent.hasSuffix(".download.mp4") {
                 removeIfPresent(url)
             }
         }
@@ -74,6 +75,7 @@ actor AnimatedArtworkStore {
             .appendingPathExtension("partial")
         let source = directory.appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("download")
+            .appendingPathExtension("mp4")
         defer {
             removeIfPresent(partial)
             removeIfPresent(source)
@@ -134,6 +136,7 @@ actor AnimatedArtworkStore {
             throw URLError(.badServerResponse)
         }
         let size = try temporaryURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        await AnimatedArtworkDiagnostics.shared.record("Downloaded bytes=\(size), MIME=\(response.mimeType ?? "unknown")")
         guard size > 0, size <= Self.maximumDownloadBytes else {
             throw URLError(.dataLengthExceedsMaximum)
         }
@@ -151,7 +154,9 @@ actor AnimatedArtworkStore {
         let files = try FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]
-        ).filter { $0.pathExtension == "mp4" }
+        ).filter {
+            $0.pathExtension == "mp4" && !$0.lastPathComponent.hasSuffix(".download.mp4")
+        }
         let entries = try files.map { url in
             let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
             return (url: url, size: values.fileSize ?? 0, date: values.contentModificationDate ?? .distantPast)
