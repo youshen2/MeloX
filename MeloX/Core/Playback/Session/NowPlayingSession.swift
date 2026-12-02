@@ -325,14 +325,12 @@ final class NowPlayingSession {
         Self.logger.notice("Preparing artwork for song \(song.id, privacy: .public), request \(requestID, privacy: .public)")
         animatedArtworkTask = Task { [weak self, api, settings] in
             do {
-                await AnimatedArtworkDiagnostics.shared.record("Song \(song.id), request \(requestID): preparing; signedIn=\(!settings.cookie.isEmpty)")
                 var videoURL: URL?
                 if !settings.cookie.isEmpty {
                     do {
                         videoURL = try await api.animatedArtworkVideoURL(for: song)
                     } catch {
                         try Task.checkCancellation()
-                        await AnimatedArtworkDiagnostics.shared.record("Song \(song.id): lookup failed: \(AnimatedArtworkDiagnostics.failure(error))")
                         Self.logger.error("Failed to resolve dynamic artwork for song \(song.id, privacy: .public): \(String(describing: error), privacy: .public)")
                     }
                 }
@@ -351,25 +349,17 @@ final class NowPlayingSession {
                 let artworkHash = AnimatedArtworkStore.identifier(data: data, videoURL: videoURL)
                 let artwork = MPMediaItemAnimatedArtwork(
                     artworkID: "\(song.id)-\(artworkHash)",
-                    previewImageRequestHandler: { dimensions in
-                        await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): system requested preview, dimensions=\(dimensions)")
-                        return image
-                    },
-                    videoAssetFileURLRequestHandler: { dimensions in
-                        await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): system requested video, dimensions=\(dimensions)")
-                        return await request.fileURL()
-                    }
+                    previewImageRequestHandler: { _ in image },
+                    videoAssetFileURLRequestHandler: { _ in await request.fileURL() }
                 )
                 self.animatedArtworkRequest = request
                 self.preparedAnimatedArtwork = artwork
                 self.nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] = artwork
                 self.nowPlayingCenter.nowPlayingInfo = self.nowPlayingInfo
                 self.animatedArtworkTask = nil
-                await AnimatedArtworkDiagnostics.shared.record("Song \(song.id), request \(requestID): published; dynamicSource=\(videoURL != nil)")
             } catch is CancellationError {
                 // 切歌和关闭功能会主动取消素材准备。
             } catch {
-                await AnimatedArtworkDiagnostics.shared.record("Song \(song.id): publication failed: \(AnimatedArtworkDiagnostics.failure(error))")
                 Self.logger.error("Failed to prepare Lock Screen artwork: \(error.localizedDescription, privacy: .public)")
             }
         }

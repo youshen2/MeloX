@@ -397,9 +397,6 @@
 "ui.settings.content_features.section" = "可选功能";
 "ui.settings.content_features.footer" = "关闭后会隐藏相关入口并停止主动载入对应内容，不会删除收藏、下载、云盘歌曲或播放记录。";
 "ui.settings.developer.beatnet_panel" = "BeatNet 实时调试面板";
-"ui.settings.developer.artwork.export" = "导出封面诊断";
-"ui.settings.developer.artwork.export_failed" = "无法导出封面诊断";
-"ui.settings.developer.artwork.footer" = "播放出现问题的歌曲并查看锁屏后，在本次运行内导出诊断。报告记录最近 200 条封面事件，不包含账号信息、Cookie 或素材链接。";
 "ui.settings.developer.entry" = "入口";
 "ui.settings.developer.entry.value" = "播放器“…”菜单";
 "ui.settings.developer.debug.section" = "调试";

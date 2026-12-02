@@ -58,18 +58,11 @@ final class NeteaseDirectClient {
     @available(iOS 26.0, *)
     func dynamicArtwork<Response: Decodable>(songID: Int) async throws -> Response {
         // 保留网页登录的完整会话 Cookie，使用已验证的原始素材接口。
-        do {
-            return try await send(
-                url: URL(string: "https://music.163.com/api/songplay/dynamic-cover")!,
-                form: ["songId": String(songID)],
-                referer: "https://music.163.com"
-            )
-        } catch {
-            if case APIError.server(let code, _) = error {
-                await AnimatedArtworkDiagnostics.shared.record("Song \(songID): API transport or decoding failure, code=\(code)")
-            }
-            throw error
-        }
+        try await send(
+            url: URL(string: "https://music.163.com/api/songplay/dynamic-cover")!,
+            form: ["songId": String(songID)],
+            referer: "https://music.163.com"
+        )
     }
     #endif
 
