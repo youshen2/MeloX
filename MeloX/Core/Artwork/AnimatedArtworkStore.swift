@@ -64,6 +64,7 @@ actor AnimatedArtworkStore {
         guard activeRequest == requestID else { throw CancellationError() }
         activeFileURL = output
         if FileManager.default.fileExists(atPath: output.path) {
+            await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): cache hit; dynamicSource=\(videoURL != nil)")
             try touch(output)
             try trim(directory: directory)
             return output
@@ -80,22 +81,27 @@ actor AnimatedArtworkStore {
         if let videoURL {
             do {
                 try await download(videoURL, to: source)
+                await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): dynamic download complete; starting conversion")
                 Self.logger.notice("Dynamic artwork downloaded for request \(requestID, privacy: .public)")
                 try await encoder.normalizeVideo(from: source, to: partial)
+                await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): dynamic conversion complete")
                 Self.logger.notice("Dynamic artwork video ready for request \(requestID, privacy: .public)")
             } catch {
                 try Task.checkCancellation()
                 guard activeRequest == requestID else { throw CancellationError() }
+                await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): dynamic failed; using still video: \(AnimatedArtworkDiagnostics.failure(error))")
                 Self.logger.error("Dynamic artwork unavailable for request \(requestID, privacy: .public): \(String(describing: error), privacy: .public)")
                 removeIfPresent(partial)
                 return try await prepare(data: data, videoURL: nil, requestID: requestID)
             }
         } else {
+            await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): generating still video")
             try await encoder.encode(previewData: preview, to: partial)
         }
         try Task.checkCancellation()
         guard activeRequest == requestID else { throw CancellationError() }
         let size = try partial.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): output size=\(size) bytes")
         guard size > 0, size <= Self.maximumDownloadBytes else {
             throw URLError(.dataLengthExceedsMaximum)
         }
@@ -120,8 +126,11 @@ actor AnimatedArtworkStore {
         let (temporaryURL, response) = try await URLSession.shared.download(for: request)
         defer { removeIfPresent(temporaryURL) }
         try Task.checkCancellation()
-        guard let response = response as? HTTPURLResponse,
-              (200..<300).contains(response.statusCode) else {
+        guard let response = response as? HTTPURLResponse else {
+            throw URLError(.badServerResponse)
+        }
+        await AnimatedArtworkDiagnostics.shared.record("Download HTTP status=\(response.statusCode)")
+        guard (200..<300).contains(response.statusCode) else {
             throw URLError(.badServerResponse)
         }
         let size = try temporaryURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0

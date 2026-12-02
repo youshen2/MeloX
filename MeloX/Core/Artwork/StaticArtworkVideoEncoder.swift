@@ -86,6 +86,7 @@ actor StaticArtworkVideoEncoder {
         let naturalSize = try await track.load(.naturalSize)
         let preferredTransform = try await track.load(.preferredTransform)
         let frameRate = try await track.load(.nominalFrameRate)
+        await AnimatedArtworkDiagnostics.shared.record("Video source: \(naturalSize.width)x\(naturalSize.height), duration=\(duration.seconds), fps=\(frameRate)")
         Self.logger.notice("Dynamic artwork source: \(naturalSize.width, privacy: .public)x\(naturalSize.height, privacy: .public), \(duration.seconds, privacy: .public) seconds, \(frameRate, privacy: .public) fps")
         guard duration.seconds.isFinite,
               duration.seconds > 0,

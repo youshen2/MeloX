@@ -397,6 +397,9 @@
 "ui.settings.content_features.section" = "Optional Features";
 "ui.settings.content_features.footer" = "Turning a feature off hides its entry points and stops proactively loading its content. Favorites, downloads, cloud songs, and playback history are not deleted.";
 "ui.settings.developer.beatnet_panel" = "BeatNet Live Debug Panel";
+"ui.settings.developer.artwork.export" = "Export Artwork Diagnostics";
+"ui.settings.developer.artwork.export_failed" = "Unable to Export Artwork Diagnostics";
+"ui.settings.developer.artwork.footer" = "Play the affected song and view the Lock Screen, then export during the same app session. The report contains up to 200 recent artwork events, without account information, cookies, or asset URLs.";
 "ui.settings.developer.entry" = "Entry Point";
 "ui.settings.developer.entry.value" = "Player More (…) Menu";
 "ui.settings.developer.debug.section" = "Debugging";

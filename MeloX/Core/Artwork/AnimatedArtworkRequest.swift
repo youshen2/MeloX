@@ -23,7 +23,10 @@ final class AnimatedArtworkRequest {
 
     @available(iOS 26.0, *)
     func fileURL() async -> URL? {
-        guard !isCancelled, !isSuspended else { return nil }
+        guard !isCancelled, !isSuspended else {
+            await AnimatedArtworkDiagnostics.shared.record("Request \(id): video rejected; cancelled=\(isCancelled), suspended=\(isSuspended)")
+            return nil
+        }
         if task == nil {
             let requestID = id
             task = Task { [data, videoURL] in
@@ -47,8 +50,10 @@ final class AnimatedArtworkRequest {
                         return url
                     }
                     try Task.checkCancellation()
+                    await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): returning local video")
                     return url
                 } catch {
+                    await AnimatedArtworkDiagnostics.shared.record("Request \(requestID): video preparation failed: \(AnimatedArtworkDiagnostics.failure(error)); cancelled=\(Task.isCancelled)")
                     if !Task.isCancelled {
                         Self.logger.error("Failed to prepare artwork video: \(error.localizedDescription, privacy: .public)")
                     }

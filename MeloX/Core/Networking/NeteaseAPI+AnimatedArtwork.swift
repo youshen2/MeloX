@@ -7,9 +7,13 @@ extension NeteaseAPI {
     func animatedArtworkVideoURL(for song: Song) async throws -> URL? {
         guard song.id > 0,
               song.musicSource == nil,
-              !song.isPodcastProgram else { return nil }
+              !song.isPodcastProgram else {
+            await AnimatedArtworkDiagnostics.shared.record("Song \(song.id): dynamic lookup skipped; externalSource=\(song.musicSource != nil), podcast=\(song.isPodcastProgram)")
+            return nil
+        }
 
         let response: DynamicArtworkResponse = try await client.dynamicArtwork(songID: song.id)
+        await AnimatedArtworkDiagnostics.shared.record("Song \(song.id): API code=\(response.code), videoAvailable=\(response.data?.videoPlayUrl?.isEmpty == false)")
         guard response.code == 200 else {
             throw APIError.server(
                 statusCode: response.code,
