@@ -53,11 +53,11 @@ MeloX 使用现有网络客户端，通过 `/api/songplay/dynamic-cover` 携带�
 
 - Windows 环境完成变更 Swift 文件的 Tree-sitter 语法解析、本地化新增键校验、工作流 YAML 解析及 Git 差异检查。
 - 已按 Apple 文档核对动画封面、视频写入及视频合成 API，并静态检查 actor 隔离、任务取消和缓存文件生命周期。
-- [GitHub Actions 验证](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46780499539)已使用 Xcode 27.1 完成 iOS Release 真机目标构建，生成包含 Watch App 的未签名 IPA。验证分支 `6391236` 与功能提交 `a5d7a85` 的应用源码一致，仅多出独立验证工作流。
+- [GitHub Actions 验证](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46789151241)已使用 Xcode 27.1 完成高清封面调整后的 iOS Release 真机目标构建，生成包含 Watch App 的未签名 IPA。验证提交 `112b237394c7041f587da8035c160b6636773307` 与功能提交 `6586c8a` 的应用源码一致。
 - iOS 日志未报告本次变更文件的编译警告。构建仍报告现有二维码依赖、Watch 捕获、其他文件的 actor 隔离、旧音频 API、扩展版本号不一致及 AppIntents 元数据提示；不能将该结果描述为整个工程零警告。
-- 同次 GitHub Actions 验证已完成 macOS Release 构建和未签名 DMG 打包，iOS 与 macOS 两个任务均成功。Apple 平台单元测试、Debug/模拟器构建及真机运行尚未执行。
-- 未登录直接查询动态封面接口返回 301。登录用户的实际动态素材响应、下载与播放仍需真机验证。
-- 用户已在 iPhone 16 Pro 确认首版可以显示全屏封面，但清晰度不足，且歌曲 `1404596131` 未播放动态封面。本机登录浏览器实测该歌曲的普通 API 与 EAPI 均返回 200 和视频地址；下载原片经 ffprobe 确认为 H.264、896 × 896、24 fps、4 秒、567655 字节。该结果确认素材存在，尚不能证明手机端失败发生在哪个阶段。高清编码和完整会话请求调整后的构建与真机结果单独记录。
+- 同次 GitHub Actions 验证已完成 macOS Release 构建和未签名 DMG 打包，iOS 与 macOS 两个任务均成功。Apple 平台单元测试、Debug/模拟器构建及新版真机运行尚未执行。
+- 未登录直接查询动态封面接口返回 301。登录会话的接口响应与原片下载已在本机验证，应用内下载、转码与锁屏动态播放仍需真机验证。
+- 用户已在 iPhone 16 Pro 确认首版可以显示全屏封面，但清晰度不足，且歌曲 `1404596131` 未播放动态封面。本机登录浏览器实测该歌曲的普通 API 与 EAPI 均返回 200 和视频地址；下载原片经 ffprobe 确认为 H.264、896 × 896、24 fps、4 秒、567655 字节；2048 尺寸的封面请求实际返回 2048 × 2048 图片。该结果确认素材存在，尚不能证明手机端失败发生在哪个阶段。高清编码和完整会话请求调整后的双端构建已通过，新版清晰度和动态播放等待真机反馈。
 
 ## Xcode 与真机验证清单
 
@@ -69,9 +69,9 @@ MeloX 使用现有网络客户端，通过 `/api/songplay/dynamic-cover` 携带�
 
 iOS 产物为未签名 IPA，必须使用有效开发或分发签名后才能安装到 iPhone。编译成功不能替代真机锁屏验证。
 
-本次 [iOS 构建产物](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46780499539/artifacts/15556787464)名称为 `artwork-ios-unsigned`。其中 `MeloX-iOS-unsigned.ipa` 的 SHA-256：
+本次 [iOS 构建产物](https://github.com/Hurt-In-Dream/MeloX/actions/runs/46789151241/artifacts/15561967589)名称为 `artwork-ios-unsigned`。其中 `MeloX-iOS-unsigned.ipa` 的 SHA-256：
 
-`e03ef959cf7bb65aec5d574ddc856101c087fdbcb47f046b01d0378a89ced7d8`
+`41b35027075361d967c9b8672176b46975fb3d51ad74dbaf7e99e9e2fa72a1e0`
 
 ### iPhone 16 Pro 首轮验证
 
