@@ -81,71 +81,79 @@ struct DesktopArtistDetailView: View {
     }
 
     private func releasesAndSongs(for artist: Artist) -> some View {
+        HStack(alignment: .top, spacing: 36) {
+            albumSection(for: artist)
+            songSection(for: artist)
+        }
+    }
+
+    private func albumSection(for artist: Artist) -> some View {
         let visibleAlbums = isSearching
             ? albums.items.filter { $0.matchesArtistCatalogSearch(keyword) }
             : Array(albums.items.prefix(8))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            DesktopSectionHeader(
+                title: isSearching ? DesktopArtistCatalogKind.albums.title
+                    : L10n.string("ui.desktop.artist.latest_releases"),
+                trailingTitle: L10n.string("ui.common.view_all")
+            ) {
+                model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .albums))
+            }
+            if isSearching {
+                DesktopArtistSearchStatus(
+                    hasMore: albums.hasMore, errorMessage: albums.errorMessage,
+                    isEmpty: visibleAlbums.isEmpty, retry: { albumRetry += 1 }
+                )
+            } else if albums.nextOffset == 0 && albums.hasMore {
+                DesktopCollectionPaginationFooter(
+                    isLoading: true, failureMessage: albums.errorMessage,
+                    loadingTitle: L10n.string("ui.common.loading"),
+                    action: { albumRetry += 1 }
+                )
+            }
+            LazyVGrid(columns: columns, spacing: 22) {
+                ForEach(visibleAlbums) { album in
+                    DesktopMediaCard(
+                        title: album.name,
+                        creditArtists: album.artists,
+                        artworkURL: album.artworkURL,
+                        action: { model.ui.navigate(to: .album(album.id)) },
+                        playAction: { play(album) }
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func songSection(for artist: Artist) -> some View {
         let visibleSongs = isSearching
             ? catalogSongs.items.filter { $0.matchesArtistCatalogSearch(keyword) }
             : Array(songs.prefix(12))
 
-        return HStack(alignment: .top, spacing: 36) {
-            VStack(alignment: .leading, spacing: 12) {
-                DesktopSectionHeader(
-                    title: isSearching ? DesktopArtistCatalogKind.albums.title
-                        : L10n.string("ui.desktop.artist.latest_releases"),
-                    trailingTitle: L10n.string("ui.common.view_all")
-                ) {
-                    model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .albums))
-                }
-                if isSearching {
-                    DesktopArtistSearchStatus(
-                        hasMore: albums.hasMore, errorMessage: albums.errorMessage,
-                        isEmpty: visibleAlbums.isEmpty, retry: { albumRetry += 1 }
-                    )
-                } else if albums.nextOffset == 0 && albums.hasMore {
-                    DesktopCollectionPaginationFooter(
-                        isLoading: true, failureMessage: albums.errorMessage,
-                        loadingTitle: L10n.string("ui.common.loading"),
-                        action: { albumRetry += 1 }
-                    )
-                }
-                LazyVGrid(columns: columns, spacing: 22) {
-                    ForEach(visibleAlbums) { album in
-                        DesktopMediaCard(
-                            title: album.name,
-                            creditArtists: album.artists,
-                            artworkURL: album.artworkURL,
-                            action: { model.ui.navigate(to: .album(album.id)) },
-                            playAction: { play(album) }
-                        )
-                    }
-                }
+        return VStack(alignment: .leading, spacing: 12) {
+            DesktopSectionHeader(
+                title: isSearching ? DesktopArtistCatalogKind.songs.title
+                    : L10n.string("ui.artist.popular_songs"),
+                trailingTitle: L10n.string("ui.common.view_all")
+            ) {
+                model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .songs))
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-
-            VStack(alignment: .leading, spacing: 12) {
-                DesktopSectionHeader(
-                    title: isSearching ? DesktopArtistCatalogKind.songs.title
-                        : L10n.string("ui.artist.popular_songs"),
-                    trailingTitle: L10n.string("ui.common.view_all")
-                ) {
-                    model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .songs))
-                }
-                if isSearching {
-                    DesktopArtistSearchStatus(
-                        hasMore: catalogSongs.hasMore, errorMessage: catalogSongs.errorMessage,
-                        isEmpty: visibleSongs.isEmpty, retry: { songRetry += 1 }
-                    )
-                }
-                DesktopCollectionTrackList(
-                    songs: visibleSongs, sourceID: artist.id,
-                    onPlaySong: isSearching ? { song in
-                        await model.player.play(song, in: visibleSongs, sourceID: artist.id, inListedOrder: true)
-                    } : nil
+            if isSearching {
+                DesktopArtistSearchStatus(
+                    hasMore: catalogSongs.hasMore, errorMessage: catalogSongs.errorMessage,
+                    isEmpty: visibleSongs.isEmpty, retry: { songRetry += 1 }
                 )
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            DesktopCollectionTrackList(
+                songs: visibleSongs, sourceID: artist.id,
+                onPlaySong: { song in
+                    await model.player.play(song, in: visibleSongs, sourceID: artist.id, inListedOrder: isSearching)
+                }
+            )
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func artistHero(_ artist: Artist) -> some View {

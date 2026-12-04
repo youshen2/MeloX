@@ -11,6 +11,13 @@ enum DesktopArtistCatalogKind: Hashable {
         }
     }
 
+    var searchPrompt: String {
+        switch self {
+        case .albums: L10n.string("ui.desktop.artist.search_albums")
+        case .songs: L10n.string("ui.desktop.artist.search_songs")
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .albums: "square.stack"
@@ -40,83 +47,84 @@ struct DesktopArtistCatalogView: View {
     private var hasMore: Bool { kind == .albums ? albums.hasMore : songs.hasMore }
     private var isLoading: Bool { kind == .albums ? albums.isLoading : songs.isLoading }
     private var errorMessage: String? { kind == .albums ? albums.errorMessage : songs.errorMessage }
+
     var body: some View {
-        let keyword = keyword
-        let visibleAlbums = albums.items.filter { $0.matchesArtistCatalogSearch(keyword) }
-        let visibleSongs = songs.items.filter { $0.matchesArtistCatalogSearch(keyword) }
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(kind.title)
-                        .font(.largeTitle.bold())
-                    Text(artistName)
-                        .foregroundStyle(.secondary)
-                }
-
-                if isSearching {
-                    DesktopArtistSearchStatus(
-                        hasMore: hasMore, errorMessage: errorMessage,
-                        isEmpty: visibleAlbums.isEmpty && visibleSongs.isEmpty,
-                        retry: requestNextPage
-                    )
-                }
-
-                switch kind {
-                case .albums:
-                    LazyVGrid(columns: columns, spacing: 22) {
-                        ForEach(visibleAlbums) { album in
-                            DesktopMediaCard(
-                                title: album.name,
-                                creditArtists: album.artists,
-                                artworkURL: album.artworkURL,
-                                action: { model.ui.navigate(to: .album(album.id)) },
-                                playAction: { play(album) }
-                            )
-                        }
-                    }
-                case .songs:
-                    DesktopCollectionTrackList(
-                        songs: visibleSongs, sourceID: artistID, showsArtwork: true,
-                        onPlaySong: isSearching ? { song in
-                            await model.player.play(song, in: visibleSongs, sourceID: artistID, inListedOrder: true)
-                        } : nil
-                    )
-                }
-
-                if !isSearching && hasMore {
-                    DesktopCollectionPaginationFooter(
-                        isLoading: isLoading || nextOffset == 0,
-                        failureMessage: errorMessage,
-                        loadingTitle: L10n.string("ui.common.loading_more"),
-                        action: { requestNextPage() }
-                    )
-                    .onScrollVisibilityChange { isVisible in
-                        guard isVisible, nextOffset > 0, errorMessage == nil else { return }
-                        requestNextPage()
-                    }
-                    .id(nextOffset)
-                } else if !isSearching, albums.items.isEmpty, songs.items.isEmpty {
-                    ContentUnavailableView(
-                        L10n.string("ui.desktop.artist.catalog_empty"),
-                        systemImage: kind.systemImage
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.horizontal, 34)
-            .padding(.vertical, 30)
+        ScrollView(.vertical) {
+            catalogContent
         }
         .contentMargins(.bottom, 48, for: .scrollContent)
         .navigationTitle(kind.title)
-        .searchable(
-            text: $searchQuery, placement: .toolbar,
-            prompt: Text(kind == .albums ? "ui.desktop.artist.search_albums" : "ui.desktop.artist.search_songs")
-        )
+        .searchable(text: $searchQuery, placement: .toolbar, prompt: Text(kind.searchPrompt))
         .task(id: LoadRequest(isSearching: isSearching, pageRequest: pageRequest)) {
             guard isSearching || nextOffset == requestedOffset else { return }
             await loadPages(all: isSearching)
         }
+    }
+
+    private var catalogContent: some View {
+        let visibleAlbums = albums.items.filter { $0.matchesArtistCatalogSearch(keyword) }
+        let visibleSongs = songs.items.filter { $0.matchesArtistCatalogSearch(keyword) }
+
+        return VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(kind.title)
+                    .font(.largeTitle.bold())
+                Text(artistName)
+                    .foregroundStyle(.secondary)
+            }
+
+            if isSearching {
+                DesktopArtistSearchStatus(
+                    hasMore: hasMore, errorMessage: errorMessage,
+                    isEmpty: visibleAlbums.isEmpty && visibleSongs.isEmpty,
+                    retry: requestNextPage
+                )
+            }
+
+            switch kind {
+            case .albums:
+                LazyVGrid(columns: columns, spacing: 22) {
+                    ForEach(visibleAlbums) { album in
+                        DesktopMediaCard(
+                            title: album.name,
+                            creditArtists: album.artists,
+                            artworkURL: album.artworkURL,
+                            action: { model.ui.navigate(to: .album(album.id)) },
+                            playAction: { play(album) }
+                        )
+                    }
+                }
+            case .songs:
+                DesktopCollectionTrackList(
+                    songs: visibleSongs, sourceID: artistID, showsArtwork: true,
+                    onPlaySong: { song in
+                        await model.player.play(song, in: visibleSongs, sourceID: artistID, inListedOrder: isSearching)
+                    }
+                )
+            }
+
+            if !isSearching && hasMore {
+                DesktopCollectionPaginationFooter(
+                    isLoading: isLoading || nextOffset == 0,
+                    failureMessage: errorMessage,
+                    loadingTitle: L10n.string("ui.common.loading_more"),
+                    action: { requestNextPage() }
+                )
+                .onScrollVisibilityChange { isVisible in
+                    guard isVisible, nextOffset > 0, errorMessage == nil else { return }
+                    requestNextPage()
+                }
+                .id(nextOffset)
+            } else if !isSearching, albums.items.isEmpty, songs.items.isEmpty {
+                ContentUnavailableView(
+                    L10n.string("ui.desktop.artist.catalog_empty"),
+                    systemImage: kind.systemImage
+                )
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 34)
+        .padding(.vertical, 30)
     }
 
     private func requestNextPage() {
