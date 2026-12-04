@@ -9,6 +9,10 @@ struct DesktopRouteView: View {
             DesktopAlbumDetailView(albumID: id)
         case .artist(let id):
             DesktopArtistDetailView(artistID: id)
+                .id(id)
+        case .artistCatalog(let id, let name, let kind):
+            DesktopArtistCatalogView(artistID: id, artistName: name, kind: kind)
+                .id(route)
         case .dailySongs:
             DesktopPersonalizedPlaylistView(kind: .dailySongs)
         case .privateRoaming:
@@ -43,7 +47,10 @@ struct DesktopCollectionHeader: View {
     let artworkURL: URL?
     let kind: String
     let title: String
-    let subtitle: String?
+    var subtitle: String? = nil
+    var artists: [Artist] = []
+    var album: Album? = nil
+    var linksEnabled = true
     let metadata: String?
     let description: String?
     let songs: [Song]
@@ -113,7 +120,11 @@ struct DesktopCollectionHeader: View {
             Text(title)
                 .font(.system(size: 32, weight: .bold))
                 .lineLimit(2)
-            if let subtitle, !subtitle.isEmpty {
+            if !artists.isEmpty || album != nil {
+                DesktopMusicCredits(artists: artists, album: album, linksEnabled: linksEnabled)
+                    .font(.system(size: 22, weight: .semibold))
+                    .lineLimit(2)
+            } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.red)

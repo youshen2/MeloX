@@ -264,18 +264,7 @@ struct DesktopMiniPlayerWindow: View {
                     Text(model.player.currentSong?.name ?? L10n.string("ui.desktop.player.not_playing"))
                         .font(.system(size: 16, weight: .semibold))
                         .lineLimit(1)
-                    Text(
-                        [
-                            model.player.currentSong?.artistText,
-                            model.player.currentSong?.album?.name,
-                        ]
-                        .compactMap { $0 }
-                        .joined(
-                            separator: L10n.string(
-                                "ui.common.title_detail_separator"
-                            )
-                        )
-                    )
+                    DesktopMusicCredits(song: model.player.currentSong, opensMainWindow: true)
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -484,18 +473,7 @@ struct DesktopMiniPlayerWindow: View {
                 Text(model.player.currentSong?.name ?? L10n.string("ui.desktop.player.not_playing"))
                     .font(.system(size: 17, weight: .bold))
                     .lineLimit(1)
-                Text(
-                    [
-                        model.player.currentSong?.artistText,
-                        model.player.currentSong?.album?.name,
-                    ]
-                    .compactMap { $0 }
-                    .joined(
-                        separator: L10n.string(
-                            "ui.common.title_detail_separator"
-                        )
-                    )
-                )
+                DesktopMusicCredits(song: model.player.currentSong, opensMainWindow: true)
                 .font(.system(size: 14.5, weight: .medium))
                 .foregroundStyle(.white.opacity(0.88))
                 .lineLimit(1)

@@ -11,30 +11,26 @@ struct DesktopQueueRow: View {
 
     var body: some View {
         HStack(spacing: metrics.rowOuterSpacing) {
-            Button(action: playEntry) {
-                HStack(spacing: metrics.rowContentSpacing) {
-                    DesktopArtworkView(
-                        url: entry.song.album?.artworkURL,
-                        cornerRadius: 5
-                    )
-                    .frame(
-                        width: metrics.artworkSize,
-                        height: metrics.artworkSize
-                    )
+            HStack(spacing: metrics.rowContentSpacing) {
+                Button(action: playEntry) {
+                    DesktopArtworkView(url: entry.song.album?.artworkURL, cornerRadius: 5)
+                        .frame(width: metrics.artworkSize, height: metrics.artworkSize)
+                }
+                .accessibilityLabel(L10n.format("ui.common.play_named", entry.song.name))
 
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Button(action: playEntry) {
                         Text(entry.song.name)
                             .font(metrics.rowTitleFont)
                             .lineLimit(1)
-                        Text(metadataText)
-                            .font(metrics.rowSubtitleFont)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
                     }
-
-                    Spacer(minLength: 0)
+                    DesktopMusicCredits(song: entry.song, opensMainWindow: presentation == .miniPlayer)
+                        .font(metrics.rowSubtitleFont)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .contentShape(.rect)
             }
             .buttonStyle(.plain)
 
@@ -69,16 +65,6 @@ struct DesktopQueueRow: View {
             .tint(menuColor)
         }
         .onHover { isHovered = $0 }
-    }
-
-    private var metadataText: String {
-        [entry.song.artistText, entry.song.album?.name]
-            .compactMap { $0 }
-            .joined(
-                separator: L10n.string(
-                    "ui.common.title_detail_separator"
-                )
-            )
     }
 
     private var menuColor: Color {

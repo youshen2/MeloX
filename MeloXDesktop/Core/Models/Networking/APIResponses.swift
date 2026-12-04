@@ -97,6 +97,15 @@ struct ArtistDetailResponse: Decodable {
 
 struct ArtistAlbumsResponse: Decodable {
     let hotAlbums: [Album]
+    let more: Bool?
+    let code: Int?
+}
+
+struct ArtistSongsResponse: Decodable {
+    let songs: [Song]
+    let more: Bool?
+    let total: Int?
+    let code: Int
 }
 
 struct SubscribedArtistsResponse: Decodable {

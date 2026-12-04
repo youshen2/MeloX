@@ -187,13 +187,42 @@ final class NeteaseAPI {
         return response.albums
     }
 
-    func artist(id: Int) async throws -> (Artist, [Song], [Album]) {
+    func artist(id: Int) async throws -> (artist: Artist, hotSongs: [Song]) {
         let detail: ArtistDetailResponse = try await client.eapi("/api/v1/artist/\(id)")
-        let albums: ArtistAlbumsResponse = try await client.eapi(
-            "/api/artist/albums/\(id)",
-            data: ["limit": 100, "offset": 0, "total": true]
-        )
-        return (detail.artist, detail.hotSongs, albums.hotAlbums)
+        return (detail.artist, detail.hotSongs)
+    }
+
+    func artistAlbums(id: Int, offset: Int, limit: Int) async throws -> (items: [Album], hasMore: Bool) {
+        let path = "/api/artist/albums/\(id)"
+        let data: [String: Any] = ["limit": limit, "offset": offset, "total": true]
+        let response: ArtistAlbumsResponse
+        do {
+            response = try await client.eapi(path, data: data)
+        } catch APIError.emptyResponse {
+            response = try await client.weapi(path, data: data)
+        }
+        try validate(responseCode: response.code ?? 200)
+        return (response.hotAlbums, response.more ?? (response.hotAlbums.count == limit))
+    }
+
+    func artistSongs(id: Int, offset: Int, limit: Int) async throws -> (items: [Song], hasMore: Bool) {
+        let path = "/api/v1/artist/songs"
+        let data: [String: Any] = [
+            "id": id,
+            "order": "hot",
+            "work_type": 1,
+            "offset": offset,
+            "limit": limit,
+        ]
+        let response: ArtistSongsResponse
+        do {
+            response = try await client.eapi(path, data: data)
+        } catch APIError.emptyResponse {
+            response = try await client.weapi(path, data: data)
+        }
+        try validate(responseCode: response.code)
+        let hasMore = response.more ?? response.total.map { offset + response.songs.count < $0 }
+        return (response.songs, hasMore ?? (response.songs.count == limit))
     }
 
     func subscribedArtists(limit: Int = 2_000) async throws -> [Artist] {

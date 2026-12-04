@@ -84,6 +84,7 @@ enum DesktopSection: String, CaseIterable, Identifiable, Hashable {
 enum DesktopRoute: Hashable {
     case album(Int)
     case artist(Int)
+    case artistCatalog(id: Int, name: String, kind: DesktopArtistCatalogKind)
     case dailySongs
     case privateRoaming
     case playlist(Int)

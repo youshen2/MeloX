@@ -252,7 +252,7 @@ struct DesktopHomeView: View {
             ) { album in
                 DesktopMediaCard(
                     title: album.name,
-                    subtitle: album.artistText,
+                    creditArtists: album.artists,
                     artworkURL: album.artworkURL,
                     action: { model.ui.navigate(to: .album(album.id)) },
                     playAction: { play(album) }
