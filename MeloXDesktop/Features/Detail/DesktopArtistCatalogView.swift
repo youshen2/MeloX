@@ -33,8 +33,10 @@ struct DesktopArtistCatalogView: View {
     let artistName: String
     let kind: DesktopArtistCatalogKind
 
-    @State private var albums = DesktopArtistCatalogPages<Album>()
-    @State private var songs = DesktopArtistCatalogPages<Song>()
+    @State private var albums: [Album] = []
+    @State private var albumPages = DesktopArtistCatalogPages()
+    @State private var songs: [Song] = []
+    @State private var songPages = DesktopArtistCatalogPages()
     @State private var searchQuery = ""
     @State private var pageRequest = 0
     @State private var requestedOffset = 0
@@ -43,10 +45,10 @@ struct DesktopArtistCatalogView: View {
 
     private var keyword: String { searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isSearching: Bool { !keyword.isEmpty }
-    private var nextOffset: Int { kind == .albums ? albums.nextOffset : songs.nextOffset }
-    private var hasMore: Bool { kind == .albums ? albums.hasMore : songs.hasMore }
-    private var isLoading: Bool { kind == .albums ? albums.isLoading : songs.isLoading }
-    private var errorMessage: String? { kind == .albums ? albums.errorMessage : songs.errorMessage }
+    private var nextOffset: Int { kind == .albums ? albumPages.nextOffset : songPages.nextOffset }
+    private var hasMore: Bool { kind == .albums ? albumPages.hasMore : songPages.hasMore }
+    private var isLoading: Bool { kind == .albums ? albumPages.isLoading : songPages.isLoading }
+    private var errorMessage: String? { kind == .albums ? albumPages.errorMessage : songPages.errorMessage }
 
     var body: some View {
         ScrollView(.vertical) {
@@ -62,8 +64,8 @@ struct DesktopArtistCatalogView: View {
     }
 
     private var catalogContent: some View {
-        let visibleAlbums = albums.items.filter { $0.matchesArtistCatalogSearch(keyword) }
-        let visibleSongs = songs.items.filter { $0.matchesArtistCatalogSearch(keyword) }
+        let visibleAlbums = albums.filter { $0.matchesArtistCatalogSearch(keyword) }
+        let visibleSongs = songs.filter { $0.matchesArtistCatalogSearch(keyword) }
 
         return VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 4) {
@@ -115,7 +117,7 @@ struct DesktopArtistCatalogView: View {
                     requestNextPage()
                 }
                 .id(nextOffset)
-            } else if !isSearching, albums.items.isEmpty, songs.items.isEmpty {
+            } else if !isSearching, albums.isEmpty, songs.isEmpty {
                 ContentUnavailableView(
                     L10n.string("ui.desktop.artist.catalog_empty"),
                     systemImage: kind.systemImage
@@ -136,11 +138,11 @@ struct DesktopArtistCatalogView: View {
     private func loadPages(all: Bool) async {
         switch kind {
         case .albums:
-            await albums.load(all: all) { offset, limit in
+            await albumPages.load(all: all, append: { albums.append(contentsOf: $0) }) { offset, limit in
                 try await model.api.artistAlbums(id: artistID, offset: offset, limit: limit)
             }
         case .songs:
-            await songs.load(all: all) { offset, limit in
+            await songPages.load(all: all, append: { songs.append(contentsOf: $0) }) { offset, limit in
                 try await model.api.artistSongs(id: artistID, offset: offset, limit: limit)
             }
         }

@@ -17,19 +17,21 @@ enum APIError: Error { case invalidResponse }
 
 @main struct CatalogTests {
     @MainActor static func main() async {
-        let pages = DesktopArtistCatalogPages<Row>()
-        await pages.load(all: true) { offset, limit in
+        let pages = DesktopArtistCatalogPages()
+        var items: [Row] = []
+        let append: ([Row]) -> Void = { items.append(contentsOf: $0) }
+        await pages.load(all: true, append: append) { offset, limit in
             precondition(limit == 50)
             if offset == 50 { throw APIError.invalidResponse }
             precondition(offset == 0)
             return ((0..<limit).map(Row.init), true)
         }
-        precondition(pages.items.count == 50 && pages.errorMessage != nil)
+        precondition(items.count == 50 && pages.errorMessage != nil)
 
         // Both an empty intermediate response and an entirely repeated page
         // must remain retryable, without replacing the successful first page.
         for items in [[], [Row(id: 49)]] {
-            await pages.load(all: true) { offset, _ in
+            await pages.load(all: true, append: append) { offset, _ in
                 precondition(offset == 50)
                 return (items, true)
             }
@@ -38,7 +40,7 @@ enum APIError: Error { case invalidResponse }
 
         var pending: CheckedContinuation<Void, Never>?
         let stale = Task {
-            await pages.load(all: true) { _, _ in
+            await pages.load(all: true, append: append) { _, _ in
                 await withCheckedContinuation { pending = $0 }
                 return ([Row(id: 1234)], false)
             }
@@ -46,7 +48,7 @@ enum APIError: Error { case invalidResponse }
         while pending == nil { await Task.yield() }
         // Simulate clearing search while a non-cooperative request is pending.
         stale.cancel()
-        await pages.load(all: true) { offset, _ in
+        await pages.load(all: true, append: append) { offset, _ in
             switch offset {
             case 50: return ([Row(id: 49), Row(id: 50)], true)
             case 52: return ([Row(id: 51)], false)
@@ -55,9 +57,9 @@ enum APIError: Error { case invalidResponse }
         }
         pending?.resume()
         await stale.value
-        precondition(pages.items.map(\.id) == Array(0...51))
+        precondition(items.map(\.id) == Array(0...51))
         precondition(!pages.hasMore && !pages.isLoading && pages.errorMessage == nil)
-        await pages.load(all: true) { _, _ in fatalError("refetched a complete catalog") }
+        await pages.load(all: true, append: append) { _, _ in fatalError("refetched a complete catalog") }
     }
 }
 """

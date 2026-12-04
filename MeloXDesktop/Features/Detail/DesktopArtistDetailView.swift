@@ -7,8 +7,10 @@ struct DesktopArtistDetailView: View {
 
     @State private var artist: Artist?
     @State private var songs: [Song] = []
-    @State private var albums = DesktopArtistCatalogPages<Album>()
-    @State private var catalogSongs = DesktopArtistCatalogPages<Song>()
+    @State private var albums: [Album] = []
+    @State private var albumPages = DesktopArtistCatalogPages()
+    @State private var catalogSongs: [Song] = []
+    @State private var songPages = DesktopArtistCatalogPages()
     @State private var isFollowed = false
     @State private var isChangingFollowState = false
     @State private var isLoading = true
@@ -52,14 +54,14 @@ struct DesktopArtistDetailView: View {
             if artist == nil { await load() }
         }
         .task(id: CatalogRequest(isSearching: isSearching, retry: albumRetry)) {
-            guard isSearching || albums.nextOffset == 0 else { return }
-            await albums.load(all: isSearching) { offset, limit in
+            guard isSearching || albumPages.nextOffset == 0 else { return }
+            await albumPages.load(all: isSearching, append: { albums.append(contentsOf: $0) }) { offset, limit in
                 try await model.api.artistAlbums(id: artistID, offset: offset, limit: limit)
             }
         }
         .task(id: CatalogRequest(isSearching: isSearching, retry: songRetry)) {
             guard isSearching else { return }
-            await catalogSongs.load(all: true) { offset, limit in
+            await songPages.load(all: true, append: { catalogSongs.append(contentsOf: $0) }) { offset, limit in
                 try await model.api.artistSongs(id: artistID, offset: offset, limit: limit)
             }
         }
@@ -89,8 +91,8 @@ struct DesktopArtistDetailView: View {
 
     private func albumSection(for artist: Artist) -> some View {
         let visibleAlbums = isSearching
-            ? albums.items.filter { $0.matchesArtistCatalogSearch(keyword) }
-            : Array(albums.items.prefix(8))
+            ? albums.filter { $0.matchesArtistCatalogSearch(keyword) }
+            : Array(albums.prefix(8))
 
         return VStack(alignment: .leading, spacing: 12) {
             DesktopSectionHeader(
@@ -102,12 +104,12 @@ struct DesktopArtistDetailView: View {
             }
             if isSearching {
                 DesktopArtistSearchStatus(
-                    hasMore: albums.hasMore, errorMessage: albums.errorMessage,
+                    hasMore: albumPages.hasMore, errorMessage: albumPages.errorMessage,
                     isEmpty: visibleAlbums.isEmpty, retry: { albumRetry += 1 }
                 )
-            } else if albums.nextOffset == 0 && albums.hasMore {
+            } else if albumPages.nextOffset == 0 && albumPages.hasMore {
                 DesktopCollectionPaginationFooter(
-                    isLoading: true, failureMessage: albums.errorMessage,
+                    isLoading: true, failureMessage: albumPages.errorMessage,
                     loadingTitle: L10n.string("ui.common.loading"),
                     action: { albumRetry += 1 }
                 )
@@ -129,7 +131,7 @@ struct DesktopArtistDetailView: View {
 
     private func songSection(for artist: Artist) -> some View {
         let visibleSongs = isSearching
-            ? catalogSongs.items.filter { $0.matchesArtistCatalogSearch(keyword) }
+            ? catalogSongs.filter { $0.matchesArtistCatalogSearch(keyword) }
             : Array(songs.prefix(12))
 
         return VStack(alignment: .leading, spacing: 12) {
@@ -142,7 +144,7 @@ struct DesktopArtistDetailView: View {
             }
             if isSearching {
                 DesktopArtistSearchStatus(
-                    hasMore: catalogSongs.hasMore, errorMessage: catalogSongs.errorMessage,
+                    hasMore: songPages.hasMore, errorMessage: songPages.errorMessage,
                     isEmpty: visibleSongs.isEmpty, retry: { songRetry += 1 }
                 )
             }

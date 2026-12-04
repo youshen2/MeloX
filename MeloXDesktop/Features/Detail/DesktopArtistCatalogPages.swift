@@ -3,20 +3,20 @@ import Observation
 
 @MainActor
 @Observable
-final class DesktopArtistCatalogPages<Item: Identifiable> {
-    private(set) var items: [Item] = []
+final class DesktopArtistCatalogPages {
     private(set) var nextOffset = 0
     private(set) var hasMore = true
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
-    @ObservationIgnored private var seenIDs: Set<Item.ID> = []
+    @ObservationIgnored private var seenIDs: Set<Int> = []
     @ObservationIgnored private var requestID: UUID?
 
-    func load(
+    func load<Item: Identifiable>(
         all: Bool,
+        append: ([Item]) -> Void,
         fetch: (Int, Int) async throws -> (items: [Item], hasMore: Bool)
-    ) async {
+    ) async where Item.ID == Int {
         guard hasMore, !Task.isCancelled else { return }
         let requestID = UUID()
         self.requestID = requestID
@@ -39,7 +39,7 @@ final class DesktopArtistCatalogPages<Item: Identifiable> {
                     // The endpoint promised more results without making progress. Keep the offset for a retry.
                     throw APIError.invalidResponse
                 }
-                items.append(contentsOf: newItems)
+                append(newItems)
                 nextOffset += page.items.count
                 hasMore = page.hasMore
             } while all && hasMore
