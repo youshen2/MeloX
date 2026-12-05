@@ -195,6 +195,14 @@ open class AudioPlayer {
     }
 
     deinit {
+        // The source queue can release the last owner after stop() returns.
+        // Quiesce the output unit before releasing the provider or its buffers.
+        let output = player.auAudioUnit
+        output.stopHardware()
+        if output.renderResourcesAllocated { output.deallocateRenderResources() }
+        output.outputProvider = nil
+        audioEngine.stop()
+        playerRenderProcessor.renderBlock = nil
         playerContext.audioPlayingEntry?.close()
         clearQueue()
         rendererContext.clean()
@@ -634,8 +642,8 @@ open class AudioPlayer {
     ///
     /// - parameter reason: A value of `AudioPlayerStopReason` indicating the reason the engine stopped.
     private func stopEngine(reason: AudioPlayerStopReason) {
-        audioEngine.stop()
         player.auAudioUnit.stopHardware()
+        audioEngine.stop()
         rendererContext.resetBuffers()
         playerContext.setInternalState(to: .stopped)
         playerContext.stopReason.write { $0 = reason }
