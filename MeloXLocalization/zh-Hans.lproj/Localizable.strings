@@ -726,6 +726,7 @@
 "ui.common.from_top_percent" = "距顶部 %ld%%";
 "ui.common.character_widths" = "%.1f 个字宽";
 "ui.settings.lyrics.appearance.style" = "歌词样式";
+"ui.settings.lyrics.appearance.melisma.description" = "使用 MelismaKit 显示同步歌词。支持逐字高亮，点按歌词可跳到对应位置。";
 "ui.settings.lyrics.appearance.motion_preset" = "呈现方案";
 "ui.settings.lyrics.appearance.section.style" = "样式";
 "ui.settings.lyrics.appearance.body_font_size" = "正文字号";

@@ -823,24 +823,10 @@ struct AppleMusicLyricsView: View {
                 }
             }
             .mask {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(
-                            color: .black,
-                            location: context.maskTopOpaque
-                        ),
-                        .init(
-                            color: .black,
-                            location: context.maskBottomOpaque
-                        ),
-                        .init(
-                            color: .clear,
-                            location: context.maskBottomClear
-                        ),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
+                Self.viewportMask(
+                    topOpaque: context.maskTopOpaque,
+                    bottomOpaque: context.maskBottomOpaque,
+                    bottomClear: context.maskBottomClear
                 )
                 .frame(
                     width:
@@ -1514,6 +1500,19 @@ struct AppleMusicLyricsView: View {
         isInterfaceHidden
             ? viewportHeight
             : referenceLyricsViewportHeight(for: viewportHeight)
+    }
+
+    static func viewportMask(topOpaque: CGFloat = 0.08, bottomOpaque: CGFloat, bottomClear: CGFloat = 1) -> LinearGradient {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: topOpaque),
+                .init(color: .black, location: bottomOpaque),
+                .init(color: .clear, location: bottomClear),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 
     private func lyricsMaskLocations(

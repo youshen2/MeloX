@@ -994,9 +994,9 @@ final class GroupLayers {
     func unbakeBlur() {
         cancelPendingBlurBake()
         guard isBlurBaked else { return }
-        if root.superlayer != nil {
-            root.add(Self.bakeTransition(), forKey: "melismakit.blurBake")
-        }
+        // The live glyphs already carry the current highlight. A fade here
+        // would keep the old bitmap visible over them after a focus change.
+        root.removeAnimation(forKey: "melismakit.blurBake")
         bakedBlurHidden.forEach { $0.isHidden = false }
         bakedBlurHidden.removeAll(keepingCapacity: false)
         root.contents = nil

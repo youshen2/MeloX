@@ -14,17 +14,23 @@ struct MelismaLyricsSurface {
     let settings: AppSettings
     let active: Bool
     let foreground: Color
+    var allowsBlur = true
 
     final class Coordinator {
         var lines: [LyricLine] = []
         var hasWordTiming = false
         var duration: TimeInterval = 0
         var seekRevision: Int?
+        var lyricTapRevision: Int?
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     @MainActor private func update(_ view: RendererView, state: Coordinator) {
+        let becameVisible = active && !view.automaticDisplayUpdates
+        if active != view.automaticDisplayUpdates { view.automaticDisplayUpdates = active }
+        guard active else { return }
+
         let color = foreground.resolve(in: environment)
         func ink(_ alpha: Double) -> RendererColor {
             RendererColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
@@ -36,7 +42,11 @@ struct MelismaLyricsSurface {
         config.lineTimingOnly = !settings.lyricsWordByWord
         config.spring = !reduceMotion
         config.scale = !reduceMotion
-        config.blur = settings.lyricsBlurIntensity > 0 && !reduceMotion
+        let profile = settings.appleMusicLyricsMotionProfile
+        config.motion.blurRadius = profile?.nonFocusedBlurRadius ?? settings.lyricsBlurIntensity
+        config.motion.maximumBlurRadius = profile?.maximumNonFocusedBlurRadius ?? (2 * settings.lyricsBlurIntensity)
+        config.motion.blurTransition = profile?.focusBlurTransitionDuration ?? 0.12
+        config.blur = allowsBlur && !reduceMotion && config.motion.blurRadius > 0
         config.glow = settings.lyricsGlowEnabled && !reduceMotion
         config.translationFontSize = config.fontSize * settings.lyricsTranslationFontScale
         config.palette.mainActive = ink(1)
@@ -48,22 +58,29 @@ struct MelismaLyricsSurface {
         config.palette.backgroundInactive = ink(0.55)
         config.palette.backgroundKaraoke = ink(0.9)
         if view.configuration != config { view.configuration = config }
-        view.onSeek = settings.lyricsTapToSeek ? { player.seek(to: $0) } : nil
+        view.onSeek = settings.lyricsTapToSeek ? {
+            player.seek(to: $0)
+            state.lyricTapRevision = player.seekRevision
+        } : nil
         // The renderer interpolates between the player's published clock samples.
         _ = player.progress
         let changed = state.lines != lines
         if changed { state.hasWordTiming = lines.contains(where: \.isSyllableSynced) }
         let advance = settings.effectiveLyricsAdvanceTime(hasSyllableSyncedLyrics: state.hasWordTiming)
         let time = max(0, player.estimatedProgress() + advance)
-        let playing = active && player.isPlaying
+        let playing = player.isPlaying
         let duration = Double(player.currentSong?.durationMS ?? 0) / 1000
         if changed || state.duration != duration {
             state.lines = lines
             state.duration = duration
             view.install(document: RendererDocument(lines: lines, duration: duration), time: time, playing: playing)
         } else {
-            let seek = state.seekRevision != player.seekRevision
-            _ = view.synchronize(time: time, playing: playing, seek: seek, motion: reduceMotion ? .immediate : .cascade)
+            let seek = becameVisible || state.seekRevision != player.seekRevision
+            let lyricTap = !becameVisible && seek && state.lyricTapRevision == player.seekRevision
+            _ = view.synchronize(time: time, playing: playing, seek: seek, motion: lyricTap && !reduceMotion ? .cascade : .immediate)
+            if seek && !playing && !view.bounds.isEmpty {
+                view.render(at: CACurrentMediaTime())
+            }
         }
         state.seekRevision = player.seekRevision
     }

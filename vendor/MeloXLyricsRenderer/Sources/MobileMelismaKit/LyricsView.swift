@@ -299,7 +299,10 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
         self.document = document
         groups.forEach { $0.teardown() }; groups.removeAll()
         rebuildTimeline(); interaction.resume(); gapIdentity = nil; gapLastMedia = -Double.infinity; lastFocus = -1
-        pendingEntryAnimation = .load
+        // A paused document must have a readable first frame, even when its
+        // host is still laying out or fading in the lyric surface.
+        pendingEntryAnimation = playing ? .load : nil
+        pendingSeekMotion = .immediate
         runningEntryAnimation = nil
         entryAnimationHandoffUntil = 0
         clock.synchronize(time:time,playing:playing,host:hostTime,force:true)
@@ -374,7 +377,7 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
     /// performing its one-time entrance, so that lifecycle transitions cannot
     /// restart that animation halfway through.
     public func prepareWakeEntryAnimation() {
-        guard document != nil, !groups.isEmpty, lastFrame != nil,
+        guard clock.isPlaying, document != nil, !groups.isEmpty, lastFrame != nil,
               pendingEntryAnimation == nil, runningEntryAnimation == nil,
               CACurrentMediaTime() >= entryAnimationHandoffUntil
         else { return }
@@ -407,7 +410,15 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
         timeline = LyricsTimeline(bounds:prepared.map(\.range),profile:configuration.profile,preserveParallelHighlight:configuration.preserveCompletedHighlight)
         seekPending = true; layoutDirty = true
     }
-    public override func layoutSubviews() { super.layoutSubviews(); if bounds.size != lastSize { layoutDirty = true; wake() } }
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != lastSize else { return }
+        layoutDirty = true
+        if document != nil, groups.isEmpty, !bounds.isEmpty {
+            render(at: CACurrentMediaTime())
+        }
+        wake()
+    }
     public override func didMoveToWindow() {
         super.didMoveToWindow()
         setPointerInside(false, hostTime: CACurrentMediaTime())
@@ -444,14 +455,16 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
     private var isHiddenOrHasHiddenAncestor: Bool {
         var view: UIView? = self
         while let current = view {
-            if current.isHidden || current.alpha <= 0.001 { return true }
+            // The host controls page visibility with automaticDisplayUpdates.
+            // Its fade-in can start at zero alpha without another clock sample.
+            if current.isHidden { return true }
             view = current.superview
         }
         return false
     }
     private func stopDisplayLink() { displayLink?.invalidate(); displayLink = nil }
     private func wake() {
-        guard automaticDisplayUpdates, document != nil, let window, !isHiddenOrHasHiddenAncestor,
+        guard automaticDisplayUpdates, document != nil, !bounds.isEmpty, let window, !isHiddenOrHasHiddenAncestor,
               window.windowScene?.activationState != .background else { stopDisplayLink(); return }
         if let link = displayLink {
             configureDisplayLink(link)
@@ -475,6 +488,7 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
     }
     fileprivate func displayTick() {
         let now = CACurrentMediaTime()
+        let wasSeeking = seekPending
         advanceFling(now)
         render(at:now)
         if !clock.isPlaying
@@ -484,6 +498,9 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             && runningEntryAnimation == nil
             && now >= entryAnimationHandoffUntil
             && now >= clearUntil
+            // Seeking renders live glyphs for one frame. Keep servicing the
+            // one-row bake budget until the other visible rows have caught up.
+            && !wasSeeking && !hasPendingBlurBake
             && groups.allSatisfy({ $0.settled(now) })
         {
             stopDisplayLink()
@@ -805,9 +822,8 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             let blurTarget = configuration.blur && !clear && !isFocus && !highlightHold
                 ? min(configuration.motion.maximumBlurRadius,configuration.motion.blurRadius+distance*0.45)
                 : 0
-            if seekPreview || highlightHold {
-                // Scrub previews and exit catch-up must remain readable without
-                // spending frames fading old blur away.
+            if isFocus || seekPreview || highlightHold {
+                // A highlighted row must be sharp from its first active frame.
                 group.blur.snap(0)
             } else {
                 group.blur.set(blurTarget,at:now,duration:configuration.motion.blurTransition)
@@ -1096,11 +1112,7 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
         case .load:
             // Groups are created below the viewport. A small initial scale
             // gives the spring rise a little depth without affecting the
-            // authored text layout. Do not gate this on clock.isPlaying: a
-            // real track change can install its lyric document during the
-            // transport's short paused/loading handoff. Cancelling here turns
-            // the whole entrance into the hard seek snap seen on true track
-            // changes, while same-track replay happens to keep playing=true.
+            // authored text layout.
             let initialScale = configuration.scale ? 0.94 : 1
             // Re-arm the position track explicitly. A document can be
             // reloaded while the previous frame is still visible, so relying

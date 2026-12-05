@@ -101,6 +101,7 @@ struct NowPlayingLyricsPage: View {
         switch settings.lyricsStyle {
         case .appleMusic where settings.usesMelismaRenderer && !lyrics.isEmpty:
             MelismaLyricsSurface(lines: lyrics, player: player, settings: settings, active: isActive, foreground: .white)
+                .mask(AppleMusicLyricsView.viewportMask(bottomOpaque: isInterfaceHidden ? 0.92 : 0.84))
                 .padding(.bottom, isInterfaceHidden ? 0 : appleMusicBottomOverlayHeight)
                 .onAppear { onInitialFocusPrepared?() }
                 .simultaneousGesture(TapGesture().onEnded { onInterfaceInteraction?() })
