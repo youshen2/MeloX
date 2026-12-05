@@ -10,6 +10,7 @@ APP_NAME="MeloX"
 DERIVED_DATA="$BUILD/DerivedData-iOS"
 STAGING="$BUILD/IPA"
 IPA_PATH="$BUILD/MeloX-iOS-unsigned.ipa"
+NO_WATCH_IPA_PATH="$BUILD/MeloX-iOS-no-watch-unsigned.ipa"
 RELEASE_NOTES_PATH="$BUILD/ReleaseNotes.json"
 RELEASE_NOTES_MARKDOWN_PATH="$BUILD/ReleaseNotes.md"
 TEMPORARY_PROJECT=""
@@ -27,7 +28,7 @@ cleanup_temporary_build_inputs() {
 trap cleanup_temporary_build_inputs EXIT INT TERM
 
 rm -rf "$DERIVED_DATA" "$STAGING"
-rm -f "$IPA_PATH" "$RELEASE_NOTES_PATH" "$RELEASE_NOTES_MARKDOWN_PATH"
+rm -f "$IPA_PATH" "$NO_WATCH_IPA_PATH" "$RELEASE_NOTES_PATH" "$RELEASE_NOTES_MARKDOWN_PATH"
 mkdir -p "$BUILD"
 
 case "$BUILD_VARIANT" in
@@ -158,13 +159,10 @@ echo "========== Create unsigned IPA / 生成未签名 IPA =========="
 mkdir -p "$STAGING/Payload"
 ditto --norsrc "$APP_PATH" "$STAGING/Payload/$APP_NAME.app"
 ditto -c -k --norsrc --keepParent "$STAGING/Payload" "$IPA_PATH"
+# Copy the compressed entries directly so both variants use the same iOS build.
+zip -qd "$IPA_PATH" "Payload/$APP_NAME.app/Watch/*" --out "$NO_WATCH_IPA_PATH"
 
-if [[ ! -f "$IPA_PATH" ]]; then
-  echo "Failed to create unsigned IPA / 生成未签名 IPA 失败"
-  exit 1
-fi
-
-unzip -tq "$IPA_PATH"
-ls -lh "$IPA_PATH"
-
-echo "Generated / 已生成：$IPA_PATH"
+for ipa in "$IPA_PATH" "$NO_WATCH_IPA_PATH"; do
+  unzip -tq "$ipa"
+  ls -lh "$ipa"
+done

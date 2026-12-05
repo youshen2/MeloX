@@ -152,6 +152,7 @@ jobs:
             ios)
               echo "build_script=build_ios_unsigned.sh" >> "${GITHUB_OUTPUT}"
               echo "asset_path=build/MeloX-iOS-unsigned.ipa" >> "${GITHUB_OUTPUT}"
+              echo "no_watch_ipa_path=build/MeloX-iOS-no-watch-unsigned.ipa" >> "${GITHUB_OUTPUT}"
               ;;
             macos)
               echo "build_script=build_macos_dmg.sh" >> "${GITHUB_OUTPUT}"
@@ -202,6 +203,7 @@ jobs:
           name: MeloX-${{ matrix.platform }}-${{ github.run_number }}
           path: |
             ${{ steps.target.outputs.asset_path }}
+            ${{ steps.target.outputs.no_watch_ipa_path }}
             build/ReleaseNotes.json
             build/ReleaseNotes.md
           if-no-files-found: error
@@ -247,12 +249,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${PLATFORM}" == "macos" ]]; then
-            echo "is_macos=true" >> "${GITHUB_OUTPUT}"
             echo "project=MeloX macOS" >> "${GITHUB_OUTPUT}"
             echo "build_job=Build macos artifact / 构建 macos 产物" >> "${GITHUB_OUTPUT}"
           else
-            echo "is_macos=false" >> "${GITHUB_OUTPUT}"
-            echo "filename=MeloX-iOS-unsigned.ipa" >> "${GITHUB_OUTPUT}"
             echo "project=MeloX iOS + Apple Watch" >> "${GITHUB_OUTPUT}"
             echo "build_job=Build ios artifact / 构建 ios 产物" >> "${GITHUB_OUTPUT}"
           fi
@@ -285,65 +284,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          set -euo pipefail
-
-          if [[ -z "${TELEGRAM_BOT_TOKEN}" || -z "${TELEGRAM_CHAT_ID}" ]]; then
-            echo "::error::Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID / 缺少 Telegram 配置"
-            exit 1
-          fi
-
-          CAPTION_PATH="${RUNNER_TEMP}/telegram-caption.txt"
-          if [[ ! -f "${CAPTION_PATH}" ]]; then
-            echo "::error::Telegram caption was not generated / 找不到 Telegram Caption"
-            exit 1
-          fi
-
-          CAPTION="$(< "${CAPTION_PATH}")"
-          if [[ "${{ steps.target.outputs.is_macos }}" == "true" ]]; then
-            APPLE_SILICON_PATH="telegram-assets/MeloX-macOS-Apple-Silicon.dmg"
-            INTEL_PATH="telegram-assets/MeloX-macOS-Intel.dmg"
-            if [[ ! -f "${APPLE_SILICON_PATH}" || ! -f "${INTEL_PATH}" ]]; then
-              echo "::error::Apple Silicon or Intel DMG is missing / 找不到对应 DMG"
-              exit 1
-            fi
-            MEDIA="$(
-              jq -cn --arg caption "${CAPTION}" '[
-                {type: "document", media: "attach://apple_silicon", caption: $caption},
-                {type: "document", media: "attach://intel"}
-              ]'
-            )"
-            curl \
-              --fail-with-body \
-              --silent \
-              --show-error \
-              --connect-timeout 15 \
-              --max-time 600 \
-              --request POST \
-              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup" \
-              --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-              --form-string "media=${MEDIA}" \
-              --form "apple_silicon=@${APPLE_SILICON_PATH};type=application/octet-stream" \
-              --form "intel=@${INTEL_PATH};type=application/octet-stream" \
-              > /dev/null
-          else
-            ASSET_PATH="telegram-assets/${{ steps.target.outputs.filename }}"
-            if [[ ! -f "${ASSET_PATH}" ]]; then
-              echo "::error::iOS build artifact is missing / 找不到 iOS 构建产物"
-              exit 1
-            fi
-            curl \
-              --fail-with-body \
-              --silent \
-              --show-error \
-              --connect-timeout 15 \
-              --max-time 600 \
-              --request POST \
-              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-              --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-              --form "document=@${ASSET_PATH};type=application/octet-stream" \
-              --form-string "caption=${CAPTION}" \
-              > /dev/null
-          fi
+          bash .github/scripts/send_telegram_artifacts.sh "${{ matrix.platform }}" "${RUNNER_TEMP}/telegram-caption.txt" > /dev/null
 
   release:
     name: Create ${{ matrix.platform }} GitHub Release / 创建 GitHub 发版
@@ -386,6 +327,7 @@ jobs:
             echo "make_latest=false" >> "${GITHUB_OUTPUT}"
           else
             echo "filename=MeloX-iOS-unsigned.ipa" >> "${GITHUB_OUTPUT}"
+            echo "no_watch_ipa_path=release-assets/MeloX-iOS-no-watch-unsigned.ipa" >> "${GITHUB_OUTPUT}"
             echo "release_name=MeloX iOS + Apple Watch ${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
             echo "make_latest=true" >> "${GITHUB_OUTPUT}"
           fi
@@ -499,13 +441,14 @@ jobs:
 
           Visit the [MeloX website](${MELOX_WEBSITE_URL}) for project information and the latest news.
 
-          ### Download
+          ### Downloads
 
           - \`MeloX-iOS-unsigned.ipa\`: unsigned iOS package containing the Apple Watch app
+          - \`MeloX-iOS-no-watch-unsigned.ipa\`: unsigned package for iPhone and iPad only
 
           ### Installation
 
-          The IPA is unsigned and must be signed before installation.
+          Sign the IPA you choose before installing it.
 
           ### Build Information
 
@@ -524,10 +467,11 @@ jobs:
           ### 下载说明
 
           - \`MeloX-iOS-unsigned.ipa\`：包含 Apple Watch App 的 iOS 未签名安装包
+          - \`MeloX-iOS-no-watch-unsigned.ipa\`：仅供 iPhone 和 iPad 使用的未签名安装包
 
           ### 安装说明
 
-          该 IPA 未签名，需要自行签名后安装。
+          请选择所需的 IPA，签名后安装。
 
           ### 版本信息
 
@@ -551,7 +495,9 @@ jobs:
           prerelease: false
           make_latest: ${{ steps.target.outputs.make_latest }}
           fail_on_unmatched_files: true
-          files: release-assets/${{ steps.target.outputs.filename }}
+          files: |
+            release-assets/${{ steps.target.outputs.filename }}
+            ${{ steps.target.outputs.no_watch_ipa_path }}
 
       - name: Upload release metadata / 上传发版元数据
         uses: actions/upload-artifact@v7
@@ -603,20 +549,17 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${PLATFORM}" == "macos" ]]; then
-            echo "is_macos=true" >> "${GITHUB_OUTPUT}"
             echo "project=MeloX macOS" >> "${GITHUB_OUTPUT}"
             echo "install_note_zh=若提示应用已损坏或无法验证开发者，请运行：xattr -dr com.apple.quarantine '/Applications/MeloX Desktop.app'" >> "${GITHUB_OUTPUT}"
             echo "install_note_en=If macOS reports that the app is damaged or cannot verify its developer, run: xattr -dr com.apple.quarantine '/Applications/MeloX Desktop.app'" >> "${GITHUB_OUTPUT}"
             echo "distribution_note_zh=附件包含 Apple 芯片与 Intel 两份未签名 DMG；已签名并经 Apple 公证的版本请前往官网获取。" >> "${GITHUB_OUTPUT}"
             echo "distribution_note_en=The attachments contain separate unsigned DMGs for Apple silicon and Intel. Signed and notarized builds are available from the website." >> "${GITHUB_OUTPUT}"
           else
-            echo "is_macos=false" >> "${GITHUB_OUTPUT}"
-            echo "filename=MeloX-iOS-unsigned.ipa" >> "${GITHUB_OUTPUT}"
             echo "project=MeloX iOS + Apple Watch" >> "${GITHUB_OUTPUT}"
             echo "install_note_zh=该 IPA 未签名，需要自行签名后安装。" >> "${GITHUB_OUTPUT}"
             echo "install_note_en=The IPA is unsigned and must be signed before installation." >> "${GITHUB_OUTPUT}"
-            echo "distribution_note_zh=" >> "${GITHUB_OUTPUT}"
-            echo "distribution_note_en=" >> "${GITHUB_OUTPUT}"
+            echo "distribution_note_zh=附件提供含 Apple Watch 应用的版本和仅供 iPhone、iPad 使用的版本。" >> "${GITHUB_OUTPUT}"
+            echo "distribution_note_en=Choose the IPA with the Apple Watch app or the iPhone and iPad only IPA." >> "${GITHUB_OUTPUT}"
           fi
 
       - name: Generate Telegram release caption / 生成 Telegram 发版文案
@@ -647,68 +590,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -z "${TELEGRAM_BOT_TOKEN}" || -z "${TELEGRAM_CHAT_ID}" ]]; then
-            echo "::error::Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID / 缺少 Telegram 配置"
-            exit 1
-          fi
-
-          CAPTION="$(< "${RUNNER_TEMP}/telegram-release-caption.txt")"
-          RESPONSE_FILE="${RUNNER_TEMP}/telegram-release-response.json"
-          if [[ "${{ steps.target.outputs.is_macos }}" == "true" ]]; then
-            APPLE_SILICON_PATH="telegram-assets/MeloX-macOS-Apple-Silicon.dmg"
-            INTEL_PATH="telegram-assets/MeloX-macOS-Intel.dmg"
-            if [[ ! -f "${APPLE_SILICON_PATH}" || ! -f "${INTEL_PATH}" ]]; then
-              echo "::error::Apple Silicon or Intel DMG is missing / 找不到对应 DMG"
-              exit 1
-            fi
-            MEDIA="$(
-              jq -cn --arg caption "${CAPTION}" '[
-                {type: "document", media: "attach://apple_silicon", caption: $caption},
-                {type: "document", media: "attach://intel"}
-              ]'
-            )"
-            if ! curl \
-                --fail-with-body \
-                --silent \
-                --show-error \
-                --connect-timeout 15 \
-                --max-time 600 \
-                --request POST \
-                "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup" \
-                --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-                --form-string "disable_notification=false" \
-                --form-string "media=${MEDIA}" \
-                --form "apple_silicon=@${APPLE_SILICON_PATH};type=application/octet-stream" \
-                --form "intel=@${INTEL_PATH};type=application/octet-stream" \
-                --output "${RESPONSE_FILE}"; then
-              echo "::error::Failed to send the macOS Telegram release / 发送 macOS Telegram 发版失败"
-              exit 1
-            fi
-            MESSAGE_ID="$(jq -er '.result[0].message_id' "${RESPONSE_FILE}")"
-          else
-            ASSET_PATH="telegram-assets/${{ steps.target.outputs.filename }}"
-            if [[ ! -f "${ASSET_PATH}" ]]; then
-              echo "::error::iOS release artifact is missing / 找不到 iOS 发版产物"
-              exit 1
-            fi
-            if ! curl \
-                --fail-with-body \
-                --silent \
-                --show-error \
-                --connect-timeout 15 \
-                --max-time 600 \
-                --request POST \
-                "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-                --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
-                --form-string "disable_notification=false" \
-                --form "document=@${ASSET_PATH};type=application/octet-stream" \
-                --form-string "caption=${CAPTION}" \
-                --output "${RESPONSE_FILE}"; then
-              echo "::error::Failed to send the iOS Telegram release / 发送 iOS Telegram 发版失败"
-              exit 1
-            fi
-            MESSAGE_ID="$(jq -er '.result.message_id' "${RESPONSE_FILE}")"
-          fi
+          MESSAGE_ID="$(bash .github/scripts/send_telegram_artifacts.sh "${{ matrix.platform }}" "${RUNNER_TEMP}/telegram-release-caption.txt")"
           curl \
             --fail-with-body \
             --silent \
