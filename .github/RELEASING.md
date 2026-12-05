@@ -22,7 +22,7 @@ The build generates a schema-version-3 `ReleaseNotes.json` containing `localized
 - iOS + Apple Watch: `v<major>.<minor>.<patch>`, for example `v1.2.0`.
 - macOS: `v<major>.<minor>.<patch>_mac`, for example `v0.1.0_mac`.
 
-To release both platforms together, point both tags at the same commit and push them together. Each tag creates an independent GitHub Release and an independent bilingual Telegram release message.
+To release both platforms together, point both tags at the same commit and push them together. Each tag creates an independent GitHub Release. On Telegram, CI and Release send the iOS IPAs as two messages. The first carries the build or release notes and the IPA with the Apple Watch app. The second carries the iPhone and iPad IPA. Release pins the first message after both uploads succeed.
 
 The macOS Release does not replace the repository's Latest release. Latest remains assigned to mobile for compatibility with older iOS clients that still request `/releases/latest`.
 
@@ -50,7 +50,7 @@ macOS DMGs distributed through the cloud drive are built locally with `Tools/Mac
 - iOS + Apple Watch：`v<major>.<minor>.<patch>`，例如 `v1.2.0`。
 - macOS：`v<major>.<minor>.<patch>_mac`，例如 `v0.1.0_mac`。
 
-两端同时发版时，将两个标签指向同一个 Commit 并一起推送。每个标签会独立创建 GitHub Release，并独立发送一条双语 Telegram 发版消息。
+两端同时发版时，将两个标签指向同一个 Commit 并一起推送。每个标签会独立创建 GitHub Release。CI 和 Release 均通过两条 Telegram 消息发送 iOS 安装包。第一条附上构建或发版说明以及含 Apple Watch 应用的 IPA，第二条发送仅供 iPhone 和 iPad 使用的 IPA。Release 在两个包都发送成功后置顶第一条消息。
 
 macOS Release 不会替换仓库的 Latest；Latest 始终保留给移动端，以兼容仍请求 `/releases/latest` 的旧版 iOS 客户端。
 

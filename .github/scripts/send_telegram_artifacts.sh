@@ -26,15 +26,31 @@ for path in "$first" "$second" "$caption_file"; do
   fi
 done
 
-media="$(jq -cn --arg caption "$(< "$caption_file")" '[
+telegram_post() {
+  local method="$1"
+  shift
+  curl --fail-with-body --silent --show-error --connect-timeout 15 --max-time 600 \
+    --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN:?}/$method" \
+    --form-string "chat_id=${TELEGRAM_CHAT_ID:?}" "$@"
+}
+
+caption="$(< "$caption_file")"
+if [[ "$platform" == "ios" ]]; then
+  first_message_id="$(telegram_post sendDocument \
+    --form "document=@$first;type=application/octet-stream" \
+    --form-string "caption=$caption" | jq -er '.result.message_id')"
+  telegram_post sendDocument \
+    --form "document=@$second;type=application/octet-stream" | jq -er '.result.message_id' > /dev/null
+  printf '%s\n' "$first_message_id"
+  exit 0
+fi
+
+media="$(jq -cn --arg caption "$caption" '[
   {type: "document", media: "attach://first", caption: $caption},
   {type: "document", media: "attach://second"}
 ]')"
 
-# Return the captioned message ID so the release job can pin it.
-curl --fail-with-body --silent --show-error --connect-timeout 15 --max-time 600 \
-  --request POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN:?}/sendMediaGroup" \
-  --form-string "chat_id=${TELEGRAM_CHAT_ID:?}" \
+telegram_post sendMediaGroup \
   --form-string "media=$media" \
   --form "first=@$first;type=application/octet-stream" \
   --form "second=@$second;type=application/octet-stream" |

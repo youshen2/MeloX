@@ -558,8 +558,8 @@ jobs:
             echo "project=MeloX iOS + Apple Watch" >> "${GITHUB_OUTPUT}"
             echo "install_note_zh=该 IPA 未签名，需要自行签名后安装。" >> "${GITHUB_OUTPUT}"
             echo "install_note_en=The IPA is unsigned and must be signed before installation." >> "${GITHUB_OUTPUT}"
-            echo "distribution_note_zh=附件提供含 Apple Watch 应用的版本和仅供 iPhone、iPad 使用的版本。" >> "${GITHUB_OUTPUT}"
-            echo "distribution_note_en=Choose the IPA with the Apple Watch app or the iPhone and iPad only IPA." >> "${GITHUB_OUTPUT}"
+            echo "distribution_note_zh=此包包含 Apple Watch 应用。仅供 iPhone 和 iPad 使用的 IPA 见下一条消息。" >> "${GITHUB_OUTPUT}"
+            echo "distribution_note_en=This IPA includes the Apple Watch app. The next message has the IPA for iPhone and iPad only." >> "${GITHUB_OUTPUT}"
           fi
 
       - name: Generate Telegram release caption / 生成 Telegram 发版文案
