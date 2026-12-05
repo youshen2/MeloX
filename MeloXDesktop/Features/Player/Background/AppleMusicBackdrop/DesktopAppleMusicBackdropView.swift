@@ -2,9 +2,11 @@ import Combine
 import Foundation
 import SwiftUI
 
-/// Uses one shader pass over a cached, blurred artwork texture.
-/// Mesh inversion is prepared off the main actor; each display frame samples
-/// that field and three rotating artwork layers into a bounded pixel surface.
+/// Renders the Apple Music backdrop in a single GPU-resident Metal shader pass
+/// over a cached, pre-blurred artwork texture and a GPU-cached 16-bit inverse
+/// warp texture. Bounded quality tiers render into an opaque `.drawingGroup`
+/// surface and rely on Core Animation hardware bilinear upscaling instead of
+/// copying frames back through `CIContext`/`CGImage`.
 struct DesktopAppleMusicBackdropView: View {
     @Environment(\.accessibilityReduceMotion)
     private var accessibilityReduceMotion
@@ -33,44 +35,51 @@ struct DesktopAppleMusicBackdropView: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let renderSize = renderSize(for: size)
+            let surfaceSize = renderPointSize(for: size)
+            let isDownscaled = surfaceSize.width < size.width - 0.5
+                || surfaceSize.height < size.height - 0.5
+            let warpTimeScale = meshWarpTimeScale(for: size.width)
+            let blackScrimAlpha = scrimAlpha(for: size.width)
+            let usesDarkAppearance = colorScheme == .dark
+
             DesktopAppleMusicBackdropArtwork(
                 artworkURL: artworkURL,
                 blurRadius: bakedBlurRadius(for: size)
             ) { image in
-                Group {
-                    if renderQuality == .high {
-                        TimelineView(
-                            .animation(minimumInterval: frameInterval, paused: !isClockRunning)
-                        ) { context in
-                            Color.white.colorEffect(
-                                DesktopAppleMusicBackdropShader.backdrop(
-                                    artwork: Image(nsImage: image),
-                                    size: size,
-                                    time: clock.elapsed(at: context.date),
-                                    motionIntensity: motionIntensity,
-                                    meshWarpTimeScale: meshWarpTimeScale(for: size.width),
-                                    blackScrimAlpha: scrimAlpha(for: size.width),
-                                    usesDarkAppearance: colorScheme == .dark,
-                                    warpField: warpField
-                                )
+                TimelineView(
+                    .animation(
+                        minimumInterval: frameInterval,
+                        paused: !isClockRunning
+                    )
+                ) { context in
+                    let shader = DesktopAppleMusicBackdropShader.backdrop(
+                        artwork: Image(nsImage: image),
+                        size: surfaceSize,
+                        time: clock.elapsed(at: context.date),
+                        motionIntensity: motionIntensity,
+                        meshWarpTimeScale: warpTimeScale,
+                        blackScrimAlpha: blackScrimAlpha,
+                        usesDarkAppearance: usesDarkAppearance,
+                        warpField: warpField
+                    )
+
+                    if isDownscaled {
+                        Color.white
+                            .frame(
+                                width: surfaceSize.width,
+                                height: surfaceSize.height
                             )
-                        }
+                            .colorEffect(shader)
+                            .drawingGroup(opaque: true)
+                            .scaleEffect(
+                                x: size.width / surfaceSize.width,
+                                y: size.height / surfaceSize.height
+                            )
+                            .frame(width: size.width, height: size.height)
                     } else {
-                        DesktopAppleMusicBackdropSurface(
-                            artwork: image,
-                            warpField: warpField,
-                            configuration: .init(
-                                size: renderSize,
-                                motionIntensity: motionIntensity,
-                                meshWarpTimeScale: meshWarpTimeScale(for: size.width),
-                                blackScrimAlpha: scrimAlpha(for: size.width),
-                                usesDarkAppearance: colorScheme == .dark,
-                                clock: clock,
-                                isRunning: isClockRunning,
-                                frameInterval: frameInterval
-                            )
-                        )
+                        Color.white
+                            .frame(width: size.width, height: size.height)
+                            .colorEffect(shader)
                     }
                 }
                 .frame(width: size.width, height: size.height)
@@ -121,33 +130,36 @@ struct DesktopAppleMusicBackdropView: View {
     }
 
     private var frameInterval: TimeInterval {
-        if isLowPowerModeEnabled {
-            return 1.0 / 30.0
+        if thermalState == .critical {
+            return 0.85 / 15.0
         }
-        switch thermalState {
-        case .serious:
-            return 1.0 / 30.0
-        case .critical:
-            return 1.0 / 20.0
-        case .nominal, .fair:
-            return 1.0 / 60.0
-        @unknown default:
-            return 1.0 / 60.0
+        if isLowPowerModeEnabled || renderQuality == .low || thermalState == .serious {
+            return 0.85 / 20.0
         }
+        if renderQuality == .high {
+            return 0.85 / 60.0
+        }
+        return 0.85 / 30.0
     }
 
-    private func renderSize(for size: CGSize) -> CGSize {
+    private func renderPointSize(for size: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else {
+            return CGSize(width: 1, height: 1)
+        }
         guard let renderDimension = resolvedRenderDimension else {
             return size
         }
-        let pixelWidth = size.width * displayScale
-        let pixelHeight = size.height * displayScale
+        let scale = max(displayScale, 1)
+        let pixelWidth = size.width * scale
+        let pixelHeight = size.height * scale
         let maximumDimension = max(pixelWidth, pixelHeight)
-        guard maximumDimension > 0 else { return .zero }
-        let downscale = min(renderDimension / maximumDimension, 1)
+        guard maximumDimension > renderDimension else {
+            return size
+        }
+        let downscale = renderDimension / maximumDimension
         return CGSize(
-            width: max((pixelWidth * downscale).rounded(.down), 1),
-            height: max((pixelHeight * downscale).rounded(.down), 1)
+            width: max((size.width * downscale).rounded(.up), 1),
+            height: max((size.height * downscale).rounded(.up), 1)
         )
     }
 
@@ -183,15 +195,16 @@ struct DesktopAppleMusicBackdropView: View {
         return min(max(sigma, 4), 2_000)
     }
 
-    /// Blur in source pixels, independent of the window's backing scale.
-    /// All quality levels share the baked source; quality controls the final
-    /// render resolution, including native resolution for the high setting.
+    /// Quantized blur radius in source pixels so minor window resizes do not
+    /// re-bake the artwork texture or trigger spurious crossfades.
     private func bakedBlurRadius(for renderSize: CGSize) -> Double {
         let sourcePixels = isLowPowerModeEnabled
             ? DesktopArtworkBackdropRenderer.lowPowerPixelSize
             : DesktopArtworkBackdropRenderer.standardPixelSize
         let artworkSide = max(renderSize.width, renderSize.height, 1)
-        return (Double(blurSigma(for: renderSize)) * Double(sourcePixels)
-            / artworkSide).rounded()
+        let rawRadius = Double(blurSigma(for: renderSize))
+            * Double(sourcePixels)
+            / artworkSide
+        return max((rawRadius / 4).rounded() * 4, 4)
     }
 }

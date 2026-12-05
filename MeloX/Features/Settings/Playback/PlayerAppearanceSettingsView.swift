@@ -27,6 +27,19 @@ struct PlayerAppearanceSettingsView: View {
                 )
 
                 if settings.playerBackgroundStyle != .blurredArtwork {
+                    Picker(
+                        "ui.settings.player_appearance.render_quality",
+                        selection: $settings.playerBackgroundRenderQuality
+                    ) {
+                        ForEach(PlayerBackgroundRenderQuality.allCases) { quality in
+                            Text(quality.title).tag(quality)
+                        }
+                    }
+
+                    Text(settings.playerBackgroundRenderQuality.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
                     valueSlider(
                         title: L10n.string("ui.settings.player_appearance.motion_speed"),
                         value:

@@ -28,6 +28,9 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     #if os(iOS)
     private let spectrum = SharedPlaybackAudioSpectrum()
     var spectrumSnapshot: PlaybackAudioSpectrumSnapshot { spectrum.snapshot() }
+    func setSpectrumAnalysisEnabled(_ isEnabled: Bool) {
+        spectrum.setEnabled(isEnabled)
+    }
     #endif
 
     init(equalizerConfiguration: AudioEqualizerConfiguration) {

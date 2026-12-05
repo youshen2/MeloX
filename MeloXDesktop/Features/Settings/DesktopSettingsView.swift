@@ -337,7 +337,7 @@ private struct DesktopPlaybackSettingsView: View {
                         isOn: $settings.playerBackgroundBeatEffectsEnabled
                     )
                 }
-                if settings.playerBackgroundStyle == .appleMusicBackdrop {
+                if settings.playerBackgroundStyle != .blurredArtwork {
                     Picker(
                         "ui.desktop.settings.background_quality",
                         selection: $settings.playerBackgroundRenderQuality
@@ -351,6 +351,8 @@ private struct DesktopPlaybackSettingsView: View {
                         .foregroundStyle(.secondary)
                     .frame(maxWidth: 420, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                }
+                if settings.playerBackgroundStyle == .appleMusicBackdrop {
                     Text(
                         "ui.desktop.settings.apple_music_backdrop.footer"
                     )

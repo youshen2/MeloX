@@ -52,6 +52,7 @@ enum StorageMaintenance {
     static func clearNetworkAndArtworkCaches() async {
         URLCache.shared.removeAllCachedResponses()
         ArtworkAccentColorProvider.clearCache()
+        ArtworkBackdropRenderer.clearCache()
         await PageContentCache.clear()
     }
 

@@ -1,65 +1,118 @@
+import Combine
 import SwiftUI
 
 struct NowPlayingFlowingLightBackground: View {
+    private static let standardRenderDimension: CGFloat = 420
+    private static let lowPowerRenderDimension: CGFloat = 280
+
     @Environment(PlayerStore.self) private var player
     @Environment(\.accessibilityDimFlashingLights)
     private var accessibilityDimFlashingLights
     @Environment(\.accessibilityReduceMotion)
     private var accessibilityReduceMotion
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.isLuminanceReduced)
     private var isLuminanceReduced
     @Environment(\.scenePhase) private var scenePhase
 
+    let size: CGSize
     let palette: ArtworkFlowingLightPalette
     let beatTimeline: PlaybackBeatTimeline?
     let motionIntensity: Double
     let saturation: Double
     let beatEffectsEnabled: Bool
+    let renderQuality: PlayerBackgroundRenderQuality
+
+    @State private var motionField = FlowingLightMotionField(songID: 0)
+    @State private var isLowPowerModeEnabled =
+        ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var thermalState =
+        ProcessInfo.processInfo.thermalState
 
     var body: some View {
         let colors = meshColors
-        let luminousColor = color(
-            from: palette.luminousRGB
-        )
+        let luminousColor = color(from: palette.luminousRGB)
+        let currentSongID = player.currentSong?.id ?? 0
+        let activeMotionField = motionField.songID == currentSongID
+            ? motionField
+            : FlowingLightMotionField(songID: currentSongID)
+        let surfaceSize = renderPointSize(for: size)
+        let isDownscaled = surfaceSize.width < size.width - 0.5
+            || surfaceSize.height < size.height - 0.5
 
         TimelineView(
             .animation(
-                minimumInterval: 1.0 / 20.0,
+                minimumInterval: frameInterval,
                 paused: pausesAnimation
             )
         ) { context in
             let playbackTime = accessibilityReduceMotion
                 ? 0
                 : player.estimatedProgress(at: context.date)
-            let vignettePulse = vignettePulse(
-                at: playbackTime
-            )
-
-            ZStack {
+            let vignettePulse = vignettePulse(at: playbackTime)
+            let composedLayers = ZStack {
                 MeshGradient(
                     width: ArtworkFlowingLightPalette.gridDimension,
                     height: ArtworkFlowingLightPalette.gridDimension,
                     points: meshPoints(
-                        at: playbackTime
+                        at: playbackTime,
+                        motion: activeMotionField
                     ),
                     colors: colors
                 )
-                .saturation(
-                    max(saturation, 0)
-                )
+                .saturation(max(saturation, 0))
                 .contrast(1.02)
                 .scaleEffect(1.03)
 
                 flowingLightFields(
+                    size: surfaceSize,
                     at: playbackTime,
+                    motion: activeMotionField,
                     luminousColor: luminousColor,
                     secondaryColor: colors[5]
                 )
 
                 NowPlayingRhythmicVignette(
+                    size: surfaceSize,
                     pulse: vignettePulse
                 )
             }
+            .frame(width: surfaceSize.width, height: surfaceSize.height)
+            .clipped()
+
+            if isDownscaled {
+                composedLayers
+                    .drawingGroup(opaque: true)
+                    .scaleEffect(
+                        x: size.width / surfaceSize.width,
+                        y: size.height / surfaceSize.height
+                    )
+                    .frame(width: size.width, height: size.height)
+            } else {
+                composedLayers
+                    .drawingGroup(opaque: true)
+            }
+        }
+        .onChange(of: player.currentSong?.id, initial: true) { _, newSongID in
+            let id = newSongID ?? 0
+            if motionField.songID != id {
+                motionField = FlowingLightMotionField(songID: id)
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: Notification.Name.NSProcessInfoPowerStateDidChange
+            )
+        ) { _ in
+            isLowPowerModeEnabled =
+                ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: ProcessInfo.thermalStateDidChangeNotification
+            )
+        ) { _ in
+            thermalState = ProcessInfo.processInfo.thermalState
         }
     }
 
@@ -77,6 +130,54 @@ struct NowPlayingFlowingLightBackground: View {
             && !accessibilityDimFlashingLights
             && !isLuminanceReduced
             && scenePhase == .active
+    }
+
+    private var frameInterval: TimeInterval {
+        if thermalState == .critical {
+            return 0.85 / 12.0
+        }
+        if isLowPowerModeEnabled || renderQuality == .low || thermalState == .serious {
+            return 0.85 / 15.0
+        }
+        if allowsBeatEffects || renderQuality == .high {
+            return 0.85 / 30.0
+        }
+        return 0.85 / 20.0
+    }
+
+    private var resolvedRenderPixelLimit: CGFloat? {
+        switch renderQuality {
+        case .automatic:
+            if isLowPowerModeEnabled || thermalState == .critical {
+                return Self.lowPowerRenderDimension
+            }
+            return Self.standardRenderDimension
+        case .high:
+            return nil
+        case .standard:
+            return Self.standardRenderDimension
+        case .low:
+            return Self.lowPowerRenderDimension
+        }
+    }
+
+    private func renderPointSize(for size: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else {
+            return CGSize(width: 1, height: 1)
+        }
+        guard let pixelLimit = resolvedRenderPixelLimit else {
+            return size
+        }
+        let scale = max(displayScale, 1)
+        let longestPixelEdge = max(size.width * scale, size.height * scale)
+        guard longestPixelEdge > pixelLimit else {
+            return size
+        }
+        let downscale = pixelLimit / longestPixelEdge
+        return CGSize(
+            width: max((size.width * downscale).rounded(.up), 1),
+            height: max((size.height * downscale).rounded(.up), 1)
+        )
     }
 
     private var meshColors: [Color] {
@@ -106,73 +207,35 @@ struct NowPlayingFlowingLightBackground: View {
     }
 
     private func meshPoints(
-        at playbackTime: TimeInterval
+        at playbackTime: TimeInterval,
+        motion: FlowingLightMotionField
     ) -> [SIMD2<Float>] {
         let intensity = min(
             max(motionIntensity, 0),
             1.6
         )
         let travel = min(intensity * 1.25, 1.75)
-        let motion = FlowingLightMotionField(
-            songID: player.currentSong?.id ?? 0
-        )
         let phase =
             playbackTime
                 * (0.40 + intensity * 0.15)
 
         let topX = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 0
-                )
-                    * 0.14
-                    * travel
+            0.5 + motion.value(at: phase, channel: 0) * 0.14 * travel
         )
         let leftY = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 1
-                )
-                    * 0.13
-                    * travel
+            0.5 + motion.value(at: phase, channel: 1) * 0.13 * travel
         )
         let centerX = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 2
-                )
-                    * 0.18
-                    * travel
+            0.5 + motion.value(at: phase, channel: 2) * 0.18 * travel
         )
         let centerY = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 3
-                )
-                    * 0.18
-                    * travel
+            0.5 + motion.value(at: phase, channel: 3) * 0.18 * travel
         )
         let rightY = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 4
-                )
-                    * 0.14
-                    * travel
+            0.5 + motion.value(at: phase, channel: 4) * 0.14 * travel
         )
         let bottomX = boundedPoint(
-            0.5
-                + motion.value(
-                    at: phase,
-                    channel: 5
-                )
-                    * 0.15
-                    * travel
+            0.5 + motion.value(at: phase, channel: 5) * 0.15 * travel
         )
 
         return [
@@ -193,7 +256,9 @@ struct NowPlayingFlowingLightBackground: View {
     }
 
     private func flowingLightFields(
+        size: CGSize,
         at playbackTime: TimeInterval,
+        motion: FlowingLightMotionField,
         luminousColor: Color,
         secondaryColor: Color
     ) -> some View {
@@ -202,74 +267,26 @@ struct NowPlayingFlowingLightBackground: View {
             1.6
         )
         let travel = min(intensity * 2, 2.4)
-        let motion = FlowingLightMotionField(
-            songID: player.currentSong?.id ?? 0
-        )
         let phase =
             playbackTime
                 * (0.36 + intensity * 0.12)
         let primaryCenter = unitPoint(
-            x:
-                0.50
-                    + motion.value(
-                        at: phase,
-                        channel: 6
-                    )
-                        * 0.30
-                        * travel,
-            y:
-                0.38
-                    + motion.value(
-                        at: phase,
-                        channel: 7
-                    )
-                        * 0.22
-                        * travel
+            x: 0.50 + motion.value(at: phase, channel: 6) * 0.30 * travel,
+            y: 0.38 + motion.value(at: phase, channel: 7) * 0.22 * travel
         )
         let secondaryCenter = unitPoint(
-            x:
-                0.50
-                    + motion.value(
-                        at: phase,
-                        channel: 8
-                    )
-                        * 0.31
-                        * travel,
-            y:
-                0.62
-                    + motion.value(
-                        at: phase,
-                        channel: 9
-                    )
-                        * 0.23
-                        * travel
+            x: 0.50 + motion.value(at: phase, channel: 8) * 0.31 * travel,
+            y: 0.62 + motion.value(at: phase, channel: 9) * 0.23 * travel
         )
         let shadowCenter = unitPoint(
-            x:
-                0.50
-                    + motion.value(
-                        at: phase,
-                        channel: 10
-                    )
-                        * 0.34
-                        * travel,
-            y:
-                0.52
-                    + motion.value(
-                        at: phase,
-                        channel: 11
-                    )
-                        * 0.27
-                        * travel
+            x: 0.50 + motion.value(at: phase, channel: 10) * 0.34 * travel,
+            y: 0.52 + motion.value(at: phase, channel: 11) * 0.27 * travel
         )
         let breathing =
-            1
-                + motion.value(
-                    at: phase,
-                    channel: 12
-                ) * 0.10
+            1 + motion.value(at: phase, channel: 12) * 0.10
 
         return NowPlayingFlowingLightFields(
+            size: size,
             primaryCenter: primaryCenter,
             secondaryCenter: secondaryCenter,
             shadowCenter: shadowCenter,

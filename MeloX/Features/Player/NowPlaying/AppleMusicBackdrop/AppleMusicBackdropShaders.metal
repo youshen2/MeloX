@@ -303,134 +303,11 @@ constant float2 wideMeshPoints[810] = {
 };
 
 
-static float2 rotateAroundOrigin(float2 point, float angle) {
-    float sine = sin(angle);
-    float cosine = cos(angle);
+static float2 rotateWithCosSin(float2 point, float2 cs) {
     return float2(
-        cosine * point.x - sine * point.y,
-        sine * point.x + cosine * point.y
+        cs.x * point.x - cs.y * point.y,
+        cs.y * point.x + cs.x * point.y
     );
-}
-
-static bool sourceCoordinates(
-    float2 destination,
-    float2 size,
-    float time,
-    float4 spectrum,
-    float motionIntensity,
-    int instance,
-    thread float2 &source
-) {
-    float2 point = destination / size;
-    point = float2(point.x * 2.0f - 1.0f, 1.0f - point.y * 2.0f);
-
-    if (size.y > size.x) {
-        point.x /= size.y / size.x;
-    } else {
-        point.y /= size.x / size.y;
-    }
-
-    float effectiveTime = time * max(motionIntensity, 0.0f);
-    if (instance == 2) {
-        point = rotateAroundOrigin(
-            point,
-            -effectiveTime * (2.0f * M_PI_F / 120.0f)
-        );
-    }
-
-    float audioScale =
-        1.0f
-        + pow(mix(spectrum.x, spectrum.y, 0.1f), 2.0f)
-            * 0.33f;
-    point /= audioScale;
-
-    float modelScale;
-    float2 translation;
-    float timeScale;
-    if (instance == 0) {
-        modelScale = 1.4f;
-        translation = float2(0.0f);
-        timeScale = 120.0f;
-    } else if (instance == 1) {
-        modelScale = 0.7f;
-        translation = float2(-0.175f, 0.105f);
-        timeScale = 70.0f;
-    } else {
-        modelScale = 0.7f;
-        translation = float2(0.49f, 0.49f);
-        timeScale = 90.0f;
-    }
-
-    point = (point - translation) / modelScale;
-    point = rotateAroundOrigin(
-        point,
-        -effectiveTime * (2.0f * M_PI_F / timeScale)
-    );
-
-    source = float2(
-        point.x * 0.5f + 0.5f,
-        0.5f - point.y * 0.5f
-    ) * size;
-    float2 unitSource = source / size;
-    return all(unitSource >= 0.0f) && all(unitSource <= 1.0f);
-}
-
-[[ stitchable ]]
-half4 appleMusicBackdropRotation(
-    float2 position,
-    SwiftUI::Layer layer,
-    float2 size,
-    float time,
-    float4 spectrum,
-    float saturation,
-    float blackScrimAlpha,
-    float motionIntensity
-) {
-    half3 color = half3(0.3h);
-    int selectedInstance = 0;
-
-    for (int instance = 2; instance >= 0; --instance) {
-        float2 source;
-        if (sourceCoordinates(
-            position,
-            size,
-            time,
-            spectrum,
-            motionIntensity,
-            instance,
-            source
-        )) {
-            color = layer.sample(source).rgb;
-            selectedInstance = instance;
-            break;
-        }
-    }
-
-    float blackMix = clamp(
-        blackScrimAlpha + float(selectedInstance) * 0.0075f,
-        0.0f,
-        1.0f
-    );
-    color = mix(color, half3(0.0h), half(blackMix));
-
-    float contrast =
-        1.0f
-        + spectrum.x * 0.076f;
-    color = (color - half3(0.5h)) * half(contrast) + half3(0.5h);
-
-    float effectiveSaturation =
-        saturation
-        + spectrum.z * 0.166f;
-    half luminance = dot(
-        color,
-        half3(0.2126h, 0.7152h, 0.0722h)
-    );
-    color = mix(
-        half3(luminance),
-        color,
-        half(effectiveSaturation)
-    );
-    return half4(color, 1.0h);
 }
 
 static float2 meshPoint(
@@ -507,40 +384,112 @@ static float2 meshTextureCoordinates(
         + (1.0f - local.x) * (coordinates01 - coordinates11);
 }
 
+// Single-pass backdrop shader: fuses optional pinch warp, three rotating
+// pre-blurred artwork layers with feathered edges, scrim/contrast/saturation
+// grading, highlight veil, and bottom legibility gradient with zero per-pixel
+// trigonometry and zero per-frame blur passes.
 [[ stitchable ]]
-half4 appleMusicBackdropPinch(
+half4 appleMusicBackdropCombined(
     float2 position,
-    SwiftUI::Layer layer,
+    half4 sourceColor,
     float2 size,
-    float time,
-    float pinchMix,
-    float meshIndex
+    texture2d<half> artwork,
+    float4 rotation01,
+    float2 rotation2,
+    float4 motionParams,
+    float4 styleParams
 ) {
-    float2 destination = position / size;
-    bool usesWideMesh = size.x > size.y;
-    uint meshPair = min(uint(max(meshIndex, 0.0f)), 4u);
-    float2 firstCoordinates = meshTextureCoordinates(
-        destination,
-        usesWideMesh,
-        meshPair,
-        false
+    constexpr sampler artworkSampler(
+        coord::normalized,
+        address::clamp_to_edge,
+        filter::linear
     );
-    float2 secondCoordinates = meshTextureCoordinates(
-        destination,
-        usesWideMesh,
-        meshPair,
-        true
+
+    float2 destination = position / max(size, float2(1.0f));
+    float blackScrimAlpha = styleParams.x;
+    float pinchMix = clamp(styleParams.y, 0.0f, 1.0f);
+    float meshIndex = styleParams.z;
+    float inverseAudioScale = motionParams.x;
+    float contrast = motionParams.y;
+    float effectiveSaturation = motionParams.z;
+    float warpMix = motionParams.w;
+
+    float2 warped = destination;
+    if (pinchMix > 0.0001f) {
+        bool usesWideMesh = size.x > size.y;
+        uint meshPair = min(uint(max(meshIndex, 0.0f)), 4u);
+        float2 firstCoordinates = meshTextureCoordinates(
+            destination,
+            usesWideMesh,
+            meshPair,
+            false
+        );
+        float2 secondCoordinates = meshTextureCoordinates(
+            destination,
+            usesWideMesh,
+            meshPair,
+            true
+        );
+        float2 pinchedSource = mix(
+            firstCoordinates,
+            secondCoordinates,
+            warpMix
+        );
+        warped = clamp(mix(destination, pinchedSource, pinchMix), 0.0f, 1.0f);
+    }
+
+    float2 point = float2(warped.x * 2.0f - 1.0f, 1.0f - warped.y * 2.0f);
+    if (size.y > size.x) {
+        point.x /= size.y / size.x;
+    } else {
+        point.y /= size.x / size.y;
+    }
+    point *= inverseAudioScale;
+
+    // Base layer fills the diagonal across every aspect ratio and rotation.
+    float2 basePoint = rotateWithCosSin(point / 1.45f, rotation01.xy);
+    float2 baseUV = float2(basePoint.x * 0.5f + 0.5f, 0.5f - basePoint.y * 0.5f);
+    half3 color = artwork.sample(artworkSampler, baseUV).rgb;
+    float scrimBonus = 0.0f;
+
+    // Upper rotating layer 1 (period 70s, soft feathered border).
+    float2 p1 = rotateWithCosSin(
+        (point - float2(-0.175f, 0.105f)) / 0.7f,
+        rotation01.zw
     );
-    float warpMix = (sin(time / 3.5f) + 1.0f) * 0.5f;
-    float2 pinchedSource = mix(
-        firstCoordinates,
-        secondCoordinates,
-        warpMix
+    float2 uv1 = float2(p1.x * 0.5f + 0.5f, 0.5f - p1.y * 0.5f);
+    float edge1 = min(min(uv1.x, uv1.y), min(1.0f - uv1.x, 1.0f - uv1.y));
+    if (edge1 > 0.0f) {
+        half alpha1 = half(smoothstep(0.0f, 0.24f, edge1));
+        color = mix(color, artwork.sample(artworkSampler, uv1).rgb, alpha1);
+        scrimBonus = mix(scrimBonus, 0.0075f, float(alpha1));
+    }
+
+    // Upper rotating layer 2 (orbital 120s + inner 90s, soft feathered border).
+    float2 orbit = rotateWithCosSin(point, rotation01.xy);
+    float2 p2 = rotateWithCosSin(
+        (orbit - float2(0.49f, 0.49f)) / 0.7f,
+        rotation2
     );
-    float2 source = mix(
-        destination,
-        pinchedSource,
-        clamp(pinchMix, 0.0f, 1.0f)
-    );
-    return layer.sample(clamp(source, 0.0f, 1.0f) * size);
+    float2 uv2 = float2(p2.x * 0.5f + 0.5f, 0.5f - p2.y * 0.5f);
+    float edge2 = min(min(uv2.x, uv2.y), min(1.0f - uv2.x, 1.0f - uv2.y));
+    if (edge2 > 0.0f) {
+        half alpha2 = half(smoothstep(0.0f, 0.24f, edge2));
+        color = mix(color, artwork.sample(artworkSampler, uv2).rgb, alpha2);
+        scrimBonus = mix(scrimBonus, 0.015f, float(alpha2));
+    }
+
+    float blackMix = clamp(blackScrimAlpha + scrimBonus, 0.0f, 1.0f);
+    color = mix(color, half3(0.0h), half(blackMix));
+    color = (color - half3(0.5h)) * half(contrast) + half3(0.5h);
+
+    half luminance = dot(color, half3(0.2126h, 0.7152h, 0.0722h));
+    color = mix(half3(luminance), color, half(effectiveSaturation));
+    color = clamp(color, half3(0.0h), half3(1.0h));
+
+    // Fold the subtle white highlight veil (0.1) and bottom legibility scrim
+    // (0 -> 0.4 black) into the same pass to eliminate two full-screen layers.
+    color = mix(color, half3(1.0h), 0.1h);
+    color *= half(1.0f - 0.4f * clamp(destination.y, 0.0f, 1.0f));
+    return half4(color, 1.0h) * sourceColor.a;
 }

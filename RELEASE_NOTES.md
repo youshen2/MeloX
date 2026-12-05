@@ -12,6 +12,7 @@
 - 增加了锁屏和控制中心的歌曲收藏按钮，可收藏或取消收藏当前播放的网易云歌曲
 - 增加了播放器内的 AirPlay 输出选择，连接 AirPlay 设备时歌词会按系统报告的输出延迟自动对齐
 - 增加了对第三方开源歌词库 MelismaKit 的支持，可在歌词外观设置中启用。自动滚动时高亮随当前歌词切换，支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
+- 增加了播放器外观中的背景渲染画质选项，可在自动、高、标准和低之间选择以平衡观感与续航
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
 - 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
 - 修复了 iPad 底部迷你播放器在旋转屏幕或调整窗口大小时，歌曲可能从头播放的问题
@@ -20,6 +21,7 @@
 - 修复了 QQ 音乐插件搜索提示 UNAVAILABLE 的问题。主搜索不可用时，会显示 QQ 音乐搜索建议中的匹配歌曲
 - 修复了逐字强调时歌词字体容易抖动，以及点按歌词跳转时有时缺少相邻歌词依次跟随动画的问题
 - 优化了歌词滚动与换行动效的流畅度，减少进度同步和逐帧渲染带来的卡顿
+- 优化了 Apple Music、流光和模糊封面背景的性能与功耗，预烘焙背景模糊并按系统电量与温控自动调整渲染负载
 
 ### English
 
@@ -31,6 +33,7 @@
 - Added a Lock Screen and Control Center button to favorite or unfavorite the current NetEase song
 - Added an AirPlay route picker to the player and automatic lyric timing compensation for AirPlay output latency
 - Added the third-party open-source MelismaKit renderer in Lyrics Appearance. Automatic scrolling follows the line being sung, with word-by-word highlighting, lyrics visible while paused, and cascading line motion when tapping a lyric
+- Added a Background Render Quality option in Player Appearance (Automatic, High, Standard, Low) to balance visual detail and battery life
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel
 - Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
 - Fixed songs sometimes restarting when rotating an iPad or resizing its window with the mini player visible
@@ -39,6 +42,7 @@
 - Fixed QQ Music searches failing with UNAVAILABLE. When the main search is unavailable, matching tracks are retrieved from QQ Music search suggestions
 - Fixed text jitter during word-by-word emphasis and cases where tapping a lyric to seek skipped the cascading follow animation
 - Improved lyrics scrolling and animation smoothness with steadier playback timing and lighter per-frame rendering
+- Improved performance and power efficiency for Apple Music, Flowing Light, and Blurred Artwork backgrounds with pre-baked blur, bounded GPU rendering, and adaptive frame rates
 
 ## macOS
 
@@ -58,6 +62,7 @@
 - 修复了 QQ 音乐插件搜索提示 UNAVAILABLE 的问题。主搜索不可用时，会显示 QQ 音乐搜索建议中的匹配歌曲
 - 修复了逐字强调时歌词字体容易抖动，以及点击歌词跳转时有时缺少相邻歌词依次跟随动画的问题
 - 优化了歌词滚动与换行动效的流畅度，减少进度同步和逐帧渲染带来的卡顿
+- 优化了 Apple Music、流光和模糊封面背景的 GPU 与 CPU 占用，全程在显存中完成渲染并支持为流光背景设置渲染画质
 
 ### English
 
@@ -75,3 +80,4 @@
 - Fixed QQ Music searches failing with UNAVAILABLE. When the main search is unavailable, matching tracks are retrieved from QQ Music search suggestions
 - Fixed text jitter during word-by-word emphasis and cases where clicking a lyric to seek skipped the cascading follow animation
 - Improved lyrics scrolling and animation smoothness with steadier playback timing and lighter per-frame rendering
+- Improved GPU and CPU efficiency for Apple Music, Flowing Light, and Blurred Artwork backgrounds with fully GPU-resident rendering and render quality support for Flowing Light

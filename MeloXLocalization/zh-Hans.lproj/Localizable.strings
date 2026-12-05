@@ -2004,6 +2004,15 @@
 "ui.desktop.render_quality.high.detail" = "使用播放器窗口的原始分辨率，画质最佳，GPU 占用最高。";
 "ui.desktop.render_quality.standard.detail" = "渲染最长边限制为 960 像素，画质与性能平衡。";
 "ui.desktop.render_quality.low.detail" = "渲染最长边限制为 640 像素，更省电，画面略柔和。";
+"ui.settings.player_appearance.render_quality" = "背景渲染画质";
+"ui.settings.player_appearance.render_quality.automatic" = "自动";
+"ui.settings.player_appearance.render_quality.high" = "高";
+"ui.settings.player_appearance.render_quality.standard" = "标准";
+"ui.settings.player_appearance.render_quality.low" = "低";
+"ui.settings.player_appearance.render_quality.automatic.detail" = "根据系统状态自动调整动态背景渲染分辨率与帧率，低电量或设备发热时自动降低负载。";
+"ui.settings.player_appearance.render_quality.high.detail" = "使用屏幕原生分辨率渲染动态背景，画质最细腻，GPU 占用较高。";
+"ui.settings.player_appearance.render_quality.standard.detail" = "在有界显存纹理中渲染并由 GPU 硬件平滑缩放，兼顾细腻度与续航。";
+"ui.settings.player_appearance.render_quality.low.detail" = "进一步降低背景渲染分辨率与帧率，最大程度减少发热与耗电。";
 "ui.desktop.floating_lyrics.background.transparent" = "透明";
 "ui.desktop.floating_lyrics.background.material" = "系统材质";
 "ui.desktop.floating_lyrics.background.blurred_artwork" = "模糊封面";

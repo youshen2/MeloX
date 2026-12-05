@@ -1,43 +1,61 @@
 import Foundation
 
-nonisolated struct FlowingLightMotionField: Sendable {
+nonisolated struct FlowingLightMotionField: Equatable, Sendable {
+    private static let precomputedChannelCount = 13
+
+    private struct ChannelParameters: Equatable, Sendable {
+        let firstFrequency: Double
+        let secondFrequency: Double
+        let thirdFrequency: Double
+        let firstPhase: Double
+        let secondPhase: Double
+        let thirdPhase: Double
+    }
+
+    let songID: Int
     private let seed: UInt64
+    private let channels: [ChannelParameters]
 
     init(songID: Int) {
-        seed = UInt64(
-            bitPattern: Int64(songID)
-        )
+        self.songID = songID
+        let seed = UInt64(bitPattern: Int64(songID))
+        self.seed = seed
+        self.channels = (0..<Self.precomputedChannelCount).map { channel in
+            Self.makeChannelParameters(seed: seed, channel: channel)
+        }
     }
 
     func value(
         at phase: Double,
         channel: Int
     ) -> Double {
-        let firstFrequency =
-            0.42 + random(channel * 7) * 0.24
-        let secondFrequency =
-            0.83 + random(channel * 7 + 1) * 0.38
-        let thirdFrequency =
-            1.37 + random(channel * 7 + 2) * 0.54
-        let firstPhase =
-            random(channel * 7 + 3) * .pi * 2
-        let secondPhase =
-            random(channel * 7 + 4) * .pi * 2
-        let thirdPhase =
-            random(channel * 7 + 5) * .pi * 2
+        let params: ChannelParameters
+        if channels.indices.contains(channel) {
+            params = channels[channel]
+        } else {
+            params = Self.makeChannelParameters(seed: seed, channel: channel)
+        }
 
-        return sin(
-            phase * firstFrequency + firstPhase
-        ) * 0.54
-            + sin(
-                phase * secondFrequency + secondPhase
-            ) * 0.29
-            + cos(
-                phase * thirdFrequency + thirdPhase
-            ) * 0.17
+        return sin(phase * params.firstFrequency + params.firstPhase) * 0.54
+            + sin(phase * params.secondFrequency + params.secondPhase) * 0.29
+            + cos(phase * params.thirdFrequency + params.thirdPhase) * 0.17
     }
 
-    private func random(_ channel: Int) -> Double {
+    private static func makeChannelParameters(
+        seed: UInt64,
+        channel: Int
+    ) -> ChannelParameters {
+        ChannelParameters(
+            firstFrequency: 0.42 + random(seed: seed, channel: channel * 7) * 0.24,
+            secondFrequency: 0.83 + random(seed: seed, channel: channel * 7 + 1) * 0.38,
+            thirdFrequency: 1.37 + random(seed: seed, channel: channel * 7 + 2) * 0.54,
+            firstPhase: random(seed: seed, channel: channel * 7 + 3) * .pi * 2,
+            secondPhase: random(seed: seed, channel: channel * 7 + 4) * .pi * 2,
+            thirdPhase: random(seed: seed, channel: channel * 7 + 5) * .pi * 2
+        )
+    }
+
+    private static func random(seed: UInt64, channel: Int) -> Double {
         var value =
             seed
                 &+ UInt64(

@@ -4,6 +4,7 @@ struct NowPlayingBackground: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion)
     private var accessibilityReduceMotion
+    @Environment(\.displayScale) private var displayScale
 
     let artworkURL: URL?
     let beatTimeline: PlaybackBeatTimeline?
@@ -39,13 +40,17 @@ struct NowPlayingBackground: View {
                 backgroundContent(in: proxy.size)
                     .transition(.opacity)
 
-                Color.black.opacity(backgroundVeilOpacity)
+                if backgroundVeilOpacity > 0 {
+                    Color.black.opacity(backgroundVeilOpacity)
+                }
 
-                LinearGradient(
-                    colors: legibilityGradientColors,
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                if !legibilityGradientColors.isEmpty {
+                    LinearGradient(
+                        colors: legibilityGradientColors,
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
             }
             .frame(
                 width: proxy.size.width,
@@ -81,7 +86,9 @@ struct NowPlayingBackground: View {
                     settings.playerBackgroundSaturation,
                 audioResponseEnabled:
                     settings
-                        .playerBackgroundAudioResponseEnabled
+                        .playerBackgroundAudioResponseEnabled,
+                renderQuality:
+                    settings.playerBackgroundRenderQuality
             )
             .frame(
                 width: size.width,
@@ -90,6 +97,7 @@ struct NowPlayingBackground: View {
 
         case .flowingLight:
             NowPlayingFlowingLightBackground(
+                size: size,
                 palette: flowingLightPalette,
                 beatTimeline: beatTimeline,
                 motionIntensity:
@@ -98,7 +106,9 @@ struct NowPlayingBackground: View {
                     settings.playerBackgroundSaturation,
                 beatEffectsEnabled:
                     settings
-                        .playerBackgroundBeatEffectsEnabled
+                        .playerBackgroundBeatEffectsEnabled,
+                renderQuality:
+                    settings.playerBackgroundRenderQuality
             )
             .frame(
                 width: size.width,
@@ -114,29 +124,70 @@ struct NowPlayingBackground: View {
     private func blurredArtworkBackground(
         in size: CGSize
     ) -> some View {
-        AsyncImage(url: artworkURL) { phase in
+        let blur = max(CGFloat(settings.playerBackgroundBlur), 0)
+        let scale = max(displayScale, 1)
+        let longestPixelEdge = max(size.width * scale, size.height * scale, 1)
+        let downscale: CGFloat = blur > 2
+            ? min(360 / longestPixelEdge, 1)
+            : 1
+        let renderWidth = max((size.width * downscale).rounded(.up), 1)
+        let renderHeight = max((size.height * downscale).rounded(.up), 1)
+        let effectiveBlur = blur * downscale
+
+        AsyncImage(url: Self.sizedBlurredArtworkURL(artworkURL, isBlurred: blur > 2)) { phase in
             if case .success(let image) = phase {
-                image
+                let artworkLayer = image
                     .resizable()
                     .scaledToFill()
                     .frame(
-                        width: size.width,
-                        height: size.height
+                        width: renderWidth,
+                        height: renderHeight
                     )
                     .clipped()
                     .scaleEffect(1.35)
-                    .blur(
-                        radius:
-                            CGFloat(
-                                settings
-                                    .playerBackgroundBlur
-                            )
-                    )
-                    .saturation(
-                        settings.playerBackgroundSaturation
-                    )
+                    .blur(radius: effectiveBlur, opaque: true)
+                    .saturation(settings.playerBackgroundSaturation)
+                    .frame(width: renderWidth, height: renderHeight)
+                    .clipped()
+
+                if downscale < 0.999 {
+                    artworkLayer
+                        .drawingGroup(opaque: true)
+                        .scaleEffect(
+                            x: size.width / renderWidth,
+                            y: size.height / renderHeight
+                        )
+                        .frame(width: size.width, height: size.height)
+                } else {
+                    artworkLayer
+                }
             }
         }
+    }
+
+    private static func sizedBlurredArtworkURL(
+        _ url: URL?,
+        isBlurred: Bool
+    ) -> URL? {
+        guard isBlurred,
+              let url,
+              var components = URLComponents(
+                url: url,
+                resolvingAgainstBaseURL: false
+              ),
+              components.host?.hasSuffix(".music.126.net") == true else {
+            return url
+        }
+        if components.scheme?.lowercased() == "http" {
+            components.scheme = "https"
+        }
+        var queryItems = components.queryItems ?? []
+        queryItems.removeAll {
+            $0.name.caseInsensitiveCompare("param") == .orderedSame
+        }
+        queryItems.append(URLQueryItem(name: "param", value: "300y300"))
+        components.queryItems = queryItems
+        return components.url ?? url
     }
 
     private var backgroundVeilOpacity: Double {
@@ -153,10 +204,7 @@ struct NowPlayingBackground: View {
     private var legibilityGradientColors: [Color] {
         switch settings.playerBackgroundStyle {
         case .appleMusicBackdrop:
-            [
-                .clear,
-                .clear,
-            ]
+            []
         case .flowingLight:
             [
                 .black.opacity(0.015),

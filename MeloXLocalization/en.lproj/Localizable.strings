@@ -2004,6 +2004,15 @@
 "ui.desktop.render_quality.high.detail" = "Uses the player window’s native resolution for the best quality and highest GPU usage.";
 "ui.desktop.render_quality.standard.detail" = "Limits the longest rendered edge to 960 pixels for a balance of quality and performance.";
 "ui.desktop.render_quality.low.detail" = "Limits the longest rendered edge to 640 pixels to save power with a slightly softer image.";
+"ui.settings.player_appearance.render_quality" = "Background Render Quality";
+"ui.settings.player_appearance.render_quality.automatic" = "Automatic";
+"ui.settings.player_appearance.render_quality.high" = "High";
+"ui.settings.player_appearance.render_quality.standard" = "Standard";
+"ui.settings.player_appearance.render_quality.low" = "Low";
+"ui.settings.player_appearance.render_quality.automatic.detail" = "Adapts dynamic background resolution and frame rate to system conditions, lowering GPU load in Low Power Mode or under thermal pressure.";
+"ui.settings.player_appearance.render_quality.high.detail" = "Renders the dynamic background at native screen resolution for maximum crispness and higher GPU usage.";
+"ui.settings.player_appearance.render_quality.standard.detail" = "Renders into a bounded GPU surface with hardware upscaling for a balance of smoothness and battery life.";
+"ui.settings.player_appearance.render_quality.low.detail" = "Uses a lower render resolution and frame rate to minimize heat and battery drain.";
 "ui.desktop.floating_lyrics.background.transparent" = "Transparent";
 "ui.desktop.floating_lyrics.background.material" = "System Material";
 "ui.desktop.floating_lyrics.background.blurred_artwork" = "Blurred Artwork";

@@ -73,6 +73,11 @@ final class AudioPlaybackEngine {
     var hasPreparedAutoMix: Bool { autoMixController.hasPreparedTransition }
     #if os(iOS)
     var audioSpectrumSnapshot: PlaybackAudioSpectrumSnapshot { activeDeck.spectrumSnapshot }
+    func setAudioSpectrumAnalysisEnabled(_ isEnabled: Bool) {
+        for deck in decks {
+            deck.setSpectrumAnalysisEnabled(isEnabled)
+        }
+    }
     #endif
 
     init(equalizerConfiguration: AudioEqualizerConfiguration) {

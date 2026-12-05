@@ -24,9 +24,19 @@ private struct DesktopBackdropArtworkKey: Hashable {
 private final class DesktopAppleMusicBackdropArtworkCache {
     static let shared = DesktopAppleMusicBackdropArtworkCache()
 
+    private var rawImages: [URL: NSImage] = [:]
+    private var rawImageOrder: [URL] = []
+    private var rawTasks: [URL: Task<NSImage?, Never>] = [:]
     private var images: [DesktopBackdropArtworkKey: NSImage] = [:]
     private var tasks:
         [DesktopBackdropArtworkKey: Task<NSImage?, Never>] = [:]
+
+    func cachedImage(
+        for sourceURL: URL,
+        blurRadius: Double?
+    ) -> NSImage? {
+        images[DesktopBackdropArtworkKey(url: sourceURL, blurRadius: blurRadius)]
+    }
 
     func image(
         for sourceURL: URL,
@@ -44,11 +54,39 @@ private final class DesktopAppleMusicBackdropArtworkCache {
         }
 
         let task = Task<NSImage?, Never> { [weak self] in
-            let image = await Self.download(
-                from: sourceURL,
-                blurRadius: blurRadius
-            )
-            guard let self else { return image }
+            guard let self else { return nil }
+            let image: NSImage?
+            if let raw = await self.rawImage(for: sourceURL) {
+                image = await Self.baked(
+                    raw,
+                    sourceURL: sourceURL,
+                    blurRadius: blurRadius
+                )
+            } else {
+                // ArtworkAccentColorProvider already downloads a 160pt copy for the
+                // page palette. Its blurred backdrop keeps the background colorful
+                // instead of falling back to #4D4D4D when direct loads fail.
+                let assets = await ArtworkAccentColorProvider.shared.detailAssets(
+                    for: sourceURL
+                )
+                if let blurred = assets.blurredBackdropImage {
+                    appleMusicBackdropLogger.warning(
+                        "Used palette blurred fallback for \(sourceURL, privacy: .public)"
+                    )
+                    image = NSImage(
+                        cgImage: blurred,
+                        size: NSSize(
+                            width: blurred.width,
+                            height: blurred.height
+                        )
+                    )
+                } else {
+                    appleMusicBackdropLogger.error(
+                        "All artwork load paths failed for \(sourceURL, privacy: .public)"
+                    )
+                    image = nil
+                }
+            }
             if let image {
                 self.images[key] = image
                 while self.images.count > 8 {
@@ -65,70 +103,48 @@ private final class DesktopAppleMusicBackdropArtworkCache {
         return image
     }
 
-    @MainActor
-    private static func download(
-        from sourceURL: URL,
-        blurRadius: Double?
-    ) async -> NSImage? {
-        let optimizedURL = optimizedArtworkURL(for: sourceURL)
-
-        if let image = await downloadWithURLSession(from: optimizedURL) {
-            return await baked(
-                image,
-                sourceURL: sourceURL,
-                blurRadius: blurRadius
-            )
+    private func rawImage(for sourceURL: URL) async -> NSImage? {
+        if let cached = rawImages[sourceURL] {
+            return cached
+        }
+        if let existing = rawTasks[sourceURL] {
+            return await existing.value
         }
 
-        // Some App Sandbox / cache configurations reject URLSession tasks
-        // even with the network-client entitlement. Fall back to Foundation's
-        // synchronous loader on a detached thread; a 300pt NetEase JPEG is
-        // only tens of kilobytes.
-        if let image = await downloadWithData(from: optimizedURL) {
-            appleMusicBackdropLogger.warning(
-                "Used Data(contentsOf:) fallback for \(sourceURL, privacy: .public)"
-            )
-            return await baked(
-                image,
-                sourceURL: sourceURL,
-                blurRadius: blurRadius
-            )
-        }
-        if optimizedURL != sourceURL,
-           let image = await downloadWithData(from: sourceURL) {
-            appleMusicBackdropLogger.warning(
-                "Used original-URL Data fallback for \(sourceURL, privacy: .public)"
-            )
-            return await baked(
-                image,
-                sourceURL: sourceURL,
-                blurRadius: blurRadius
-            )
-        }
+        let task = Task<NSImage?, Never> {
+            let optimizedURL = Self.optimizedArtworkURL(for: sourceURL)
 
-        // ArtworkAccentColorProvider already downloads a 160pt copy for the
-        // page palette. Its blurred backdrop keeps the background colorful
-        // instead of falling back to #4D4D4D when both direct loads fail.
-        let assets = await ArtworkAccentColorProvider.shared.detailAssets(
-            for: sourceURL
-        )
-        if let blurred = assets.blurredBackdropImage {
-            appleMusicBackdropLogger.warning(
-                "Used palette blurred fallback for \(sourceURL, privacy: .public)"
-            )
-            return NSImage(
-                cgImage: blurred,
-                size: NSSize(
-                    width: blurred.width,
-                    height: blurred.height
+            if let image = await Self.downloadWithURLSession(from: optimizedURL) {
+                return image
+            }
+            if let image = await Self.downloadWithData(from: optimizedURL) {
+                appleMusicBackdropLogger.warning(
+                    "Used Data(contentsOf:) fallback for \(sourceURL, privacy: .public)"
                 )
-            )
+                return image
+            }
+            if optimizedURL != sourceURL,
+               let image = await Self.downloadWithData(from: sourceURL) {
+                appleMusicBackdropLogger.warning(
+                    "Used original-URL Data fallback for \(sourceURL, privacy: .public)"
+                )
+                return image
+            }
+            return nil
         }
-
-        appleMusicBackdropLogger.error(
-            "All artwork load paths failed for \(sourceURL, privacy: .public)"
-        )
-        return nil
+        rawTasks[sourceURL] = task
+        let image = await task.value
+        rawTasks[sourceURL] = nil
+        if let image {
+            rawImages[sourceURL] = image
+            rawImageOrder.removeAll { $0 == sourceURL }
+            rawImageOrder.append(sourceURL)
+            while rawImageOrder.count > 8 {
+                let evicted = rawImageOrder.removeFirst()
+                rawImages.removeValue(forKey: evicted)
+            }
+        }
+        return image
     }
 
     @MainActor
@@ -320,16 +336,25 @@ struct DesktopAppleMusicBackdropArtwork<ArtworkContent: View>: View {
             }
         }
 
+        let isSameArtwork = newURL == displayedURL
         transitionGeneration &+= 1
         let generation = transitionGeneration
-        outgoingImage = displayedImage
-        hasOutgoingSource = displayedImage != nil
+        if !isSameArtwork {
+            outgoingImage = displayedImage
+            hasOutgoingSource = displayedImage != nil
+            displayedImage = nil
+            incomingOpacity = 0
+        }
         displayedURL = newURL
         displayedBlurRadius = blurRadius
-        displayedImage = nil
-        incomingOpacity = 0
 
-        guard let newURL else { return }
+        guard let newURL else {
+            outgoingImage = nil
+            hasOutgoingSource = false
+            displayedImage = nil
+            incomingOpacity = 1
+            return
+        }
 
         let image = await DesktopAppleMusicBackdropArtworkCache.shared
             .image(
@@ -348,8 +373,19 @@ struct DesktopAppleMusicBackdropArtwork<ArtworkContent: View>: View {
             return
         }
 
-        displayedImage = image
-        startCrossfade(for: newURL)
+        if isSameArtwork {
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                displayedImage = image
+                outgoingImage = nil
+                hasOutgoingSource = false
+                incomingOpacity = 1
+            }
+        } else {
+            displayedImage = image
+            startCrossfade(for: newURL)
+        }
     }
 
     private func startCrossfade(for readyURL: URL?) {

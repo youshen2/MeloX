@@ -23,6 +23,18 @@ nonisolated final class SharedPlaybackAudioSpectrum: Sendable {
     private let revision = Atomic<UInt64>(0)
     private let lowAndMid = Atomic<UInt64>(0)
     private let highAndOverall = Atomic<UInt64>(0)
+    private let enabled = Atomic<Bool>(false)
+
+    var isEnabled: Bool {
+        enabled.load(ordering: .relaxed)
+    }
+
+    func setEnabled(_ isEnabled: Bool) {
+        let previous = enabled.exchange(isEnabled, ordering: .acquiringAndReleasing)
+        if previous && !isEnabled {
+            publish(.zero)
+        }
+    }
 
     func publish(_ snapshot: PlaybackAudioSpectrumSnapshot) {
         revision.wrappingAdd(
@@ -150,6 +162,7 @@ nonisolated final class PlaybackAudioSpectrumAnalyzer {
     }
 
     func process(buffer: AVAudioPCMBuffer) {
+        guard sharedSpectrum.isEnabled else { return }
         if sampleRate != buffer.format.sampleRate || channelCount != Int(buffer.format.channelCount) {
             prepare(sampleRate: buffer.format.sampleRate, channelCount: Int(buffer.format.channelCount))
         }

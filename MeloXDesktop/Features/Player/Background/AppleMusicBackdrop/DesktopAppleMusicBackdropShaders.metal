@@ -2,40 +2,56 @@
 using namespace metal;
 
 static float2 appleMusicWarpSlice(
-    device const ushort2 *field,
-    uint dimension,
+    texture2d<half> warpField,
+    sampler fieldSampler,
+    float dimension,
+    float totalHeight,
     uint phase,
-    float2 grid
+    float2 destination
 ) {
-    uint2 lower = uint2(floor(grid));
-    uint2 upper = min(lower + 1u, uint2(dimension - 1u));
-    float2 fraction = fract(grid);
-    uint offset = phase * dimension * dimension;
-    return mix(
-        mix(float2(field[offset + lower.y * dimension + lower.x]),
-            float2(field[offset + lower.y * dimension + upper.x]), fraction.x),
-        mix(float2(field[offset + upper.y * dimension + lower.x]),
-            float2(field[offset + upper.y * dimension + upper.x]), fraction.x),
-        fraction.y
-    ) / 65535.0f;
+    float u = (destination.x * (dimension - 1.0f) + 0.5f) / dimension;
+    float v = (float(phase) * dimension + destination.y * (dimension - 1.0f) + 0.5f)
+        / totalHeight;
+    return float2(warpField.sample(fieldSampler, float2(u, v)).rg);
 }
 
 static float2 appleMusicWarpCoordinates(
     float2 destination,
     float weight,
-    float2 fieldSize,
-    device const ushort2 *field
+    float dimension,
+    float phaseCount,
+    texture2d<half> warpField
 ) {
-    uint dimension = uint(fieldSize.x);
-    float phase = clamp(weight, 0.0f, 1.0f) * (fieldSize.y - 1.0f);
-    uint lower = uint(floor(phase));
-    uint upper = min(lower + 1u, uint(fieldSize.y) - 1u);
-    float2 grid = clamp(destination, 0.0f, 1.0f) * float(dimension - 1u);
-    return mix(
-        appleMusicWarpSlice(field, dimension, lower, grid),
-        appleMusicWarpSlice(field, dimension, upper, grid),
-        fract(phase)
+    constexpr sampler fieldSampler(
+        coord::normalized,
+        address::clamp_to_edge,
+        filter::linear
     );
+    float2 clamped = clamp(destination, 0.0f, 1.0f);
+    float totalHeight = dimension * phaseCount;
+    float phase = clamp(weight, 0.0f, 1.0f) * max(phaseCount - 1.0f, 0.0f);
+    uint lower = uint(floor(phase));
+    uint upper = min(lower + 1u, uint(max(phaseCount - 1.0f, 0.0f)));
+    float2 lowerUV = appleMusicWarpSlice(
+        warpField,
+        fieldSampler,
+        dimension,
+        totalHeight,
+        lower,
+        clamped
+    );
+    if (lower == upper) {
+        return lowerUV;
+    }
+    float2 upperUV = appleMusicWarpSlice(
+        warpField,
+        fieldSampler,
+        dimension,
+        totalHeight,
+        upper,
+        clamped
+    );
+    return mix(lowerUV, upperUV, fract(phase));
 }
 
 static float2 inverseRotation(float2 point, float2 rotation) {
@@ -45,77 +61,51 @@ static float2 inverseRotation(float2 point, float2 rotation) {
     );
 }
 
-static float2 artworkCoordinates(
-    float2 position,
-    float2 rotation,
-    float2 translation,
-    float side
-) {
-    return inverseRotation(inverseRotation(position, rotation) - translation, rotation)
-        / side + 0.5f;
-}
-
 static half3 appleMusicArtworkColor(
     float2 destination,
     float2 size,
     texture2d<half> artwork,
-    device const float *rotations
+    float4 doubleRotations01,
+    float4 doubleRotation2AndOffset1,
+    float2 offset2
 ) {
-    constexpr sampler textureSampler(coord::normalized, address::clamp_to_edge, filter::linear);
+    constexpr sampler textureSampler(
+        coord::normalized,
+        address::clamp_to_edge,
+        filter::linear
+    );
     float2 position = (destination - 0.5f) * size;
     float side = max(size.x, size.y);
+    float halfWidth = size.x * 0.5f;
+
     // A diagonal-sized base covers every rotation and every window aspect
     // ratio. The upper layers feather into it instead of exposing rectangle
-    // edges, which baking a blur into the source alone cannot soften.
-    float2 baseUV = artworkCoordinates(position, float2(rotations[0], rotations[1]),
-                                       float2(0.0f), length(size));
+    // edges, skipping texture fetches outside each layer's bounds.
+    float2 baseUV = inverseRotation(position, doubleRotations01.xy)
+        / length(size) + 0.5f;
     half3 color = artwork.sample(textureSampler, baseUV).rgb;
-    for (uint index = 1; index < 3; ++index) {
-        float2 translation = index == 1 ? float2(-0.5f, -0.7f) : float2(-0.95f, 0.7f);
-        float2 uv = artworkCoordinates(position,
-            float2(rotations[index * 2], rotations[index * 2 + 1]),
-            translation * size.x * 0.5f, side);
-        float edge = min(min(uv.x, uv.y), min(1.0f - uv.x, 1.0f - uv.y));
-        half alpha = half(smoothstep(0.0f, 0.12f, edge));
-        color = mix(color, artwork.sample(textureSampler, uv).rgb, alpha);
-    }
-    return color;
-}
 
-static half4 appleMusicBackdropColor(
-    float2 position,
-    float2 size,
-    texture2d<half> artwork,
-    float meshWeight,
-    float blackScrimAlpha,
-    float usesDarkAppearance,
-    device const float *rotations,
-    float2 fieldSize,
-    device const ushort2 *field
-) {
-    float2 uv = appleMusicWarpCoordinates(position / size, meshWeight, fieldSize, field);
-    uv = (uv - 0.5f) * 0.8f + 0.5f;
-    half3 color = appleMusicArtworkColor(uv, size, artwork, rotations);
-    half luminance = dot(color, half3(0.3000488h, 0.5898438h, 0.1100464h));
-    // Preserve the two original saturation stages (1.3 × 2) in this pass.
-    color = half3(luminance) + (color - half3(luminance)) * 2.6h;
-    color = min(color, half3(0.9951172h));
-    if (usesDarkAppearance > 0.5f) {
-        color *= half(1.0f - clamp(blackScrimAlpha, 0.0f, 1.0f));
-        color -= half3(0.02h);
-        color = max(color, half3(0.0h));
-        // White player chrome needs headroom even with an almost white cover.
-        // Compress only highlights, scaling RGB together to retain the tint.
-        // Squared RGB is a cheap, conservative luminance estimate in this
-        // range; this adds no texture reads or additional rendering pass.
-        half brightness = dot(color * color, half3(0.2126h, 0.7152h, 0.0722h));
-        half excess = max(brightness - 0.11h, 0.0h);
-        half mappedBrightness = 0.11h + excess / (1.0h + excess / 0.04h);
-        color *= sqrt(min(mappedBrightness / max(brightness, 0.0001h), 1.0h));
-    } else {
-        color = mix(color, half3(1.0h), 0.25h) + half3(0.004h);
+    float2 uv1 = (
+        inverseRotation(position, doubleRotations01.zw)
+            - doubleRotation2AndOffset1.zw * halfWidth
+    ) / side + 0.5f;
+    float edge1 = min(min(uv1.x, uv1.y), min(1.0f - uv1.x, 1.0f - uv1.y));
+    if (edge1 > 0.0f) {
+        half alpha1 = half(smoothstep(0.0f, 0.12f, edge1));
+        color = mix(color, artwork.sample(textureSampler, uv1).rgb, alpha1);
     }
-    return half4(clamp(color, half3(0.07h), half3(0.97h)), 1.0h);
+
+    float2 uv2 = (
+        inverseRotation(position, doubleRotation2AndOffset1.xy)
+            - offset2 * halfWidth
+    ) / side + 0.5f;
+    float edge2 = min(min(uv2.x, uv2.y), min(1.0f - uv2.x, 1.0f - uv2.y));
+    if (edge2 > 0.0f) {
+        half alpha2 = half(smoothstep(0.0f, 0.12f, edge2));
+        color = mix(color, artwork.sample(textureSampler, uv2).rgb, alpha2);
+    }
+
+    return color;
 }
 
 [[ stitchable ]]
@@ -124,33 +114,42 @@ half4 desktopAppleMusicBackdrop(
     half4 sourceColor,
     float2 size,
     texture2d<half> artwork,
-    float meshWeight,
-    float blackScrimAlpha,
-    float usesDarkAppearance,
-    device const float *rotations,
-    int rotationCount,
-    float2 fieldSize,
-    device const void *fieldData,
-    int fieldDataSize
+    texture2d<half> warpField,
+    float4 doubleRotations01,
+    float4 doubleRotation2AndOffset1,
+    float4 offset2AndScrim,
+    float4 fieldMeta
 ) {
-    return appleMusicBackdropColor(position, size, artwork, meshWeight,
-        blackScrimAlpha, usesDarkAppearance, rotations, fieldSize,
-        static_cast<const device ushort2 *>(fieldData)) * sourceColor.a;
-}
-
-// The same color function renders a bounded texture off the UI thread.
-// Only the compact uniforms change per frame; the inverse field stays on GPU.
-kernel void desktopAppleMusicBackdropFrame(
-    texture2d<half> artwork [[texture(0)]],
-    texture2d<half, access::write> output [[texture(1)]],
-    device const float *parameters [[buffer(0)]],
-    device const ushort2 *field [[buffer(1)]],
-    uint2 position [[thread_position_in_grid]]
-) {
-    if (position.x >= output.get_width() || position.y >= output.get_height()) return;
-    float2 size(parameters[0], parameters[1]);
-    half4 color = appleMusicBackdropColor(float2(position) + 0.5f, size, artwork,
-        parameters[2], parameters[3], parameters[4], parameters + 7,
-        float2(parameters[5], parameters[6]), field);
-    output.write(color, position);
+    float2 uv = appleMusicWarpCoordinates(
+        position / max(size, float2(1.0f)),
+        offset2AndScrim.z,
+        fieldMeta.x,
+        fieldMeta.y,
+        warpField
+    );
+    uv = (uv - 0.5f) * 0.8f + 0.5f;
+    half3 color = appleMusicArtworkColor(
+        uv,
+        size,
+        artwork,
+        doubleRotations01,
+        doubleRotation2AndOffset1,
+        offset2AndScrim.xy
+    );
+    half luminance = dot(color, half3(0.3000488h, 0.5898438h, 0.1100464h));
+    // Preserve the two original saturation stages (1.3 × 2) in this pass.
+    color = half3(luminance) + (color - half3(luminance)) * 2.6h;
+    color = min(color, half3(0.9951172h));
+    if (fieldMeta.z > 0.5f) {
+        color *= half(1.0f - clamp(offset2AndScrim.w, 0.0f, 1.0f));
+        color -= half3(0.02h);
+        color = max(color, half3(0.0h));
+        half brightness = dot(color * color, half3(0.2126h, 0.7152h, 0.0722h));
+        half excess = max(brightness - 0.11h, 0.0h);
+        half mappedBrightness = 0.11h + excess / (1.0h + excess / 0.04h);
+        color *= sqrt(min(mappedBrightness / max(brightness, 0.0001h), 1.0h));
+    } else {
+        color = mix(color, half3(1.0h), 0.25h) + half3(0.004h);
+    }
+    return half4(clamp(color, half3(0.07h), half3(0.97h)), 1.0h) * sourceColor.a;
 }

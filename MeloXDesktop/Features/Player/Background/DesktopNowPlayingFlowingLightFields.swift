@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DesktopNowPlayingFlowingLightFields: View {
+    let size: CGSize
     let primaryCenter: UnitPoint
     let secondaryCenter: UnitPoint
     let shadowCenter: UnitPoint
@@ -9,18 +10,14 @@ struct DesktopNowPlayingFlowingLightFields: View {
     let expansion: Double
 
     var body: some View {
-        GeometryReader { proxy in
-            let radius = max(
-                proxy.size.width,
-                proxy.size.height
-            )
+        let radius = max(size.width, size.height, 1)
 
-            ZStack {
-                primaryLight(radius: radius)
-                secondaryLight(radius: radius)
-                movingShadow(radius: radius)
-            }
+        ZStack {
+            primaryLight(radius: radius)
+            secondaryLight(radius: radius)
+            movingShadow(radius: radius)
         }
+        .frame(width: size.width, height: size.height)
     }
 
     private func primaryLight(

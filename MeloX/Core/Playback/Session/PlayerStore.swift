@@ -72,6 +72,23 @@ final class PlayerStore {
         engine.audioSpectrumSnapshot
     }
 
+    @ObservationIgnored private var audioSpectrumObserverCount = 0
+
+    func beginAudioSpectrumObservation() {
+        audioSpectrumObserverCount += 1
+        if audioSpectrumObserverCount == 1 {
+            engine.setAudioSpectrumAnalysisEnabled(true)
+        }
+    }
+
+    func endAudioSpectrumObservation() {
+        guard audioSpectrumObserverCount > 0 else { return }
+        audioSpectrumObserverCount -= 1
+        if audioSpectrumObserverCount == 0 {
+            engine.setAudioSpectrumAnalysisEnabled(false)
+        }
+    }
+
     var availablePlaybackQualities: [MusicQuality] {
         guard currentSong != nil else { return [] }
         guard !isResolvingCurrentSongAudioAvailability else { return [] }
