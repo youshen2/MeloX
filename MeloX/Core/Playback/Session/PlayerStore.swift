@@ -257,6 +257,7 @@ final class PlayerStore {
     init(
         api: NeteaseAPI,
         settings: AppSettings,
+        library: LibraryStore,
         downloads: DownloadStore,
         lyricsNotificationController:
             LyricsNotificationController,
@@ -284,7 +285,7 @@ final class PlayerStore {
             engine: engine,
             analyzer: beatAnalyzer
         )
-        nowPlayingSession = NowPlayingSession(settings: settings, api: api)
+        nowPlayingSession = NowPlayingSession(settings: settings, api: api, library: library)
         lyricsLiveActivityController = LyricsLiveActivityController()
         self.lyricsNotificationController =
             lyricsNotificationController

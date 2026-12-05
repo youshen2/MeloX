@@ -5,6 +5,7 @@
 ### 简体中文
 
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
+- 增加了锁屏和控制中心的歌曲收藏按钮，可收藏或取消收藏当前播放的网易云歌曲
 - 增加了播放器内的 AirPlay 输出选择，连接 AirPlay 设备时歌词会按系统报告的输出延迟自动对齐
 - 增加了可在歌词外观设置中启用的 MelismaKit 渲染，支持逐字高亮和点按跳转时的逐行跟随动画
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
@@ -16,6 +17,7 @@
 ### English
 
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
+- Added a Lock Screen and Control Center button to favorite or unfavorite the current NetEase song
 - Added an AirPlay route picker to the player and automatic lyric timing compensation for AirPlay output latency
 - Added an optional MelismaKit renderer in Lyrics Appearance with word highlighting and cascading line motion when seeking
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel

@@ -59,6 +59,8 @@ enum FixtureError: Error { case offline }
     let pageContentCache: PageContentCache
     var isOnline = true
     var failFavorites = false
+    var favoriteRequests: [Bool] = []
+    var failFavoriteWrite = false
     var profileRequests = 0
     let profile: AccountProfile
 
@@ -87,7 +89,18 @@ enum FixtureError: Error { case offline }
         guard !failFavorites else { throw FixtureError.offline }
         return SongCollectionPage(songs: [Song(id: 11, name: "Loaded song", artists: [])], nextOffset: 1, totalCount: 1)
     }
+    func setSongLiked(id: Int, isLiked: Bool) async throws {
+        favoriteRequests.append(isLiked)
+        try await Task.sleep(for: .milliseconds(10))
+        if failFavoriteWrite { throw FixtureError.offline }
+    }
     func recentSongs() async throws -> [Song] { [] }
+}
+
+@MainActor final class SongFavoriteWrite {
+    var desired: Bool
+    init(desired: Bool) { self.desired = desired }
+    func finish() {}
 }
 
 @MainActor final class LibraryRefreshHarness {
@@ -118,6 +131,8 @@ enum FixtureError: Error { case offline }
     var lastSuccessfulRefresh: Date?
     var favoriteSongIDs: [Int] = []
     var favoriteSongIDSet: Set<Int> = []
+    var favoriteStatusCookie: String?
+    var favoriteWrites: [Int: SongFavoriteWrite] = [:]
     let favoriteSongPageSize = 100
     var favoriteSongPageLoadTask: Task<Void, Never>?
     var favoriteSongPageLoadID: UUID?
@@ -172,7 +187,7 @@ enum FixtureError: Error { case offline }
         let podcast = Podcast(id: 8, name: "Radio", recommendationText: "Recommended", host: PodcastHost(id: 9, nickname: "Host"))
         let library = LibraryContentSnapshot(
             profile: profile, accountDetail: nil,
-            favoriteSongs: [song], favoriteSongIDs: [11, 12], favoriteSongsNextOffset: 1,
+            favoriteSongs: [song], favoriteSongIDs: [11, 12], hasLoadedFavoriteSongs: nil, favoriteSongsNextOffset: 1,
             favoritePlaylists: [Playlist(id: 42, name: "Cached playlist")],
             favoriteAlbums: [], favoriteArtists: [], subscribedPodcasts: [podcast],
             subscribedPodcastTotalCount: 2, subscribedPodcastsNextOffset: 1,
@@ -223,6 +238,7 @@ enum FixtureError: Error { case offline }
         let offlineLibrary = LibraryRefreshHarness(api: api, settings: librarySettings)
         await offlineLibrary.refresh()
         precondition(offlineLibrary.favoriteSongs.first?.id == 11)
+        precondition(offlineLibrary.hasCurrentFavoriteStatus)
         precondition(offlineLibrary.phase == .loaded)
         precondition(offlineLibrary.errorMessage != nil)
         api.isOnline = true
@@ -236,6 +252,21 @@ enum FixtureError: Error { case offline }
         precondition(api.profileRequests == 4)
         await offlineLibrary.refresh()
         precondition(api.profileRequests == 4)
+        let newSong = Song(id: 72, name: "Favorite", artists: [])
+        offlineLibrary.setSongLiked(newSong, isLiked: true)
+        offlineLibrary.setSongLiked(newSong, isLiked: true)
+        while api.favoriteRequests.isEmpty { await Task.yield() }
+        offlineLibrary.setSongLiked(newSong, isLiked: false)
+        while !offlineLibrary.favoriteWrites.isEmpty { await Task.yield() }
+        precondition(api.favoriteRequests == [true, false] && !offlineLibrary.contains(song: newSong))
+        api.failFavoriteWrite = true
+        offlineLibrary.setSongLiked(newSong, isLiked: true)
+        precondition(offlineLibrary.contains(song: newSong))
+        while !offlineLibrary.favoriteWrites.isEmpty { await Task.yield() }
+        precondition(!offlineLibrary.contains(song: newSong) && offlineLibrary.errorMessage != nil)
+        librarySettings.cookie = "account-b"
+        precondition(!offlineLibrary.hasCurrentFavoriteStatus)
+        print("PASS: serialized favorite writes, duplicate events, server rollback, and account change")
         print("PASS: disk restoration, codecs, account isolation, disabled cache, logout cleanup, corrupt cache recovery, offline library, and retry after partial failure")
     }
 }
@@ -249,7 +280,12 @@ class PageContentCacheTests(unittest.TestCase):
             harness = directory / "Harness.swift"
             source = (ROOT / "MeloX/Core/Library/LibraryStore.swift").read_text()
             methods = []
-            for signature in ("func refresh(force:", "private func isCurrentRefresh(", "func clearAccountData()", "private func clearRemoteContent()", "private func restoreContent(", "private func persistContent()"):
+            for signature in (
+                "func refresh(force:", "private func isCurrentRefresh(", "func clearAccountData()",
+                "private func clearRemoteContent()", "private func restoreContent(", "private func persistContent()",
+                "var hasCurrentFavoriteStatus:", "var isLoggedIn:", "func contains(song:", "func setSongLiked(",
+                "private func setLocalSong(", "private func persistContentInBackground()",
+            ):
                 start = source.index(signature)
                 opening = source.index("{", start)
                 depth, end = 1, opening + 1

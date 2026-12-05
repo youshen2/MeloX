@@ -15,6 +15,12 @@ struct SystemPlaybackSettingsView: View {
         @Bindable var settings = settings
 
         Form {
+            Section {
+                Toggle("ui.settings.system_favorite.enabled", isOn: $settings.systemFavoriteCommandEnabled)
+            } footer: {
+                Text("ui.settings.system_favorite.footer")
+            }
+
             #if os(iOS)
             if #available(iOS 26.0, *) {
                 Section {

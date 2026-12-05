@@ -16,6 +16,7 @@ final class AppSettings {
     static let defaultStartsHeartModeOnLaunch = false
     static let defaultRecognizesClipboardLinksOnLaunch = false
     static let defaultSystemNowPlayingLyricsEnabled = true
+    static let defaultSystemFavoriteCommandEnabled = true
     static let defaultLockScreenFullScreenArtworkEnabled = false
     static var defaultSystemNowPlayingLyricsTitleFormat: String {
         L10n.string("ui.lyrics.format.token.lyrics")
@@ -113,6 +114,7 @@ final class AppSettings {
     static let defaultLyricsHighlightGradientReduction = 0.65
     static let lyricsHighlightGradientReductionRange = 0.0...1.0
     private enum Key {
+        static let systemFavoriteCommandEnabled = "systemFavoriteCommandEnabled"
         static let lockScreenFullScreenArtworkEnabled =
             "lockScreenFullScreenArtworkEnabled"
         static let hasCompletedOnboarding = "melox.hasCompletedOnboarding"
@@ -318,6 +320,10 @@ final class AppSettings {
                 forKey: Key.playerVolumeControlMode
             )
         }
+    }
+
+    var systemFavoriteCommandEnabled: Bool {
+        didSet { defaults.set(systemFavoriteCommandEnabled, forKey: Key.systemFavoriteCommandEnabled) }
     }
 
     var lockScreenFullScreenArtworkEnabled: Bool {
@@ -1362,6 +1368,8 @@ final class AppSettings {
         playerVolumeControlMode = PlayerVolumeControlMode(
             rawValue: defaults.string(forKey: Key.playerVolumeControlMode) ?? ""
         ) ?? Self.defaultPlayerVolumeControlMode
+        systemFavoriteCommandEnabled = defaults.object(forKey: Key.systemFavoriteCommandEnabled) as? Bool
+            ?? Self.defaultSystemFavoriteCommandEnabled
         lockScreenFullScreenArtworkEnabled = defaults.object(
             forKey: Key.lockScreenFullScreenArtworkEnabled
         ) as? Bool ?? Self.defaultLockScreenFullScreenArtworkEnabled
@@ -2011,6 +2019,7 @@ final class AppSettings {
     }
 
     func resetPlayerSettings() {
+        systemFavoriteCommandEnabled = Self.defaultSystemFavoriteCommandEnabled
         lockScreenFullScreenArtworkEnabled =
             Self.defaultLockScreenFullScreenArtworkEnabled
         quality = .high

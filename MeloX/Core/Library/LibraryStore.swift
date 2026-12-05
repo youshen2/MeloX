@@ -43,8 +43,9 @@ final class LibraryStore {
     @ObservationIgnored
     private var favoriteSongIDs: [Int] = []
 
-    @ObservationIgnored
     private var favoriteSongIDSet: Set<Int> = []
+    private var favoriteStatusCookie: String?
+    @ObservationIgnored private var favoriteWrites: [Int: SongFavoriteWrite] = [:]
 
     @ObservationIgnored
     private let favoriteSongPageSize = 100
@@ -88,6 +89,10 @@ final class LibraryStore {
 
     func randomHeartModeSeedSongID() -> Int? {
         favoriteSongIDs.randomElement()
+    }
+
+    var hasCurrentFavoriteStatus: Bool {
+        favoriteStatusCookie == settings.cookie.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func contains(song: Song) -> Bool {
@@ -170,12 +175,11 @@ final class LibraryStore {
         if loadedCookie != cookie {
             clearRemoteContent()
             loadedCookie = cookie
-            if let snapshot: LibraryContentSnapshot = await api.pageContentCache.value(
+            let snapshot: LibraryContentSnapshot? = await api.pageContentCache.value(
                 for: LibraryContentSnapshot.cacheKey
-            ) {
-                restoreContent(snapshot)
-            }
+            )
             guard isCurrentRefresh(cookie) else { return }
+            if let snapshot { restoreContent(snapshot) }
         }
         phase = .loading
         errorMessage = nil
@@ -268,6 +272,8 @@ final class LibraryStore {
             }
 
             do {
+                let before = favoriteSongIDSet
+                let pending = Set(favoriteWrites.keys)
                 let loadedSongIDs = try await api.likedSongIDs(
                     userID: loadedProfile.id,
                     likedPlaylistID: likedPlaylistID
@@ -281,11 +287,16 @@ final class LibraryStore {
                 guard loadedSongIDs.isEmpty || !firstPage.songs.isEmpty else {
                     throw APIError.invalidResponse
                 }
-                favoriteSongIDs = loadedSongIDs
-                favoriteSongIDSet = Set(loadedSongIDs)
-                favoriteSongTotalCount = loadedSongIDs.count
-                favoriteSongs = firstPage.songs
-                favoriteSongsNextOffset = firstPage.nextOffset
+                // A request made during this fetch takes precedence over the older server page.
+                let edited = pending.union(favoriteWrites.keys).union(before.symmetricDifference(favoriteSongIDSet))
+                let additions = favoriteSongs.filter { edited.contains($0.id) }
+                favoriteSongIDs = additions.map(\.id) + loadedSongIDs.filter { !edited.contains($0) }
+                favoriteSongIDSet = Set(favoriteSongIDs)
+                favoriteSongTotalCount = favoriteSongIDs.count
+                favoriteSongs = additions + firstPage.songs.filter { !edited.contains($0.id) }
+                let retainedPageIDs = loadedSongIDs.prefix(firstPage.nextOffset).filter { !edited.contains($0) }
+                favoriteSongsNextOffset = additions.count + retainedPageIDs.count
+                favoriteStatusCookie = cookie
                 favoriteSongsLoadMoreError = nil
             } catch is CancellationError {
                 return
@@ -529,21 +540,44 @@ final class LibraryStore {
     }
 
     func toggle(song: Song) {
+        setSongLiked(song, isLiked: !contains(song: song))
+    }
+
+    func setSongLiked(_ song: Song, isLiked: Bool) {
         guard isLoggedIn else {
             errorMessage = APIError.notLoggedIn.localizedDescription
             return
         }
-
         let wasLiked = contains(song: song)
-        setLocalSong(song, isLiked: !wasLiked)
+        guard isLiked != wasLiked else { return }
+        setLocalSong(song, isLiked: isLiked)
+        if let write = favoriteWrites[song.id] {
+            write.desired = isLiked
+            return
+        }
 
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            do {
-                try await self.api.setSongLiked(id: song.id, isLiked: !wasLiked)
-            } catch {
-                self.setLocalSong(song, isLiked: wasLiked)
-                self.errorMessage = error.localizedDescription
+        let cookie = settings.cookie
+        let write = SongFavoriteWrite(desired: isLiked)
+        favoriteWrites[song.id] = write
+        Task {
+            defer {
+                write.finish()
+                if favoriteWrites[song.id] === write { favoriteWrites[song.id] = nil }
+            }
+            var confirmed = wasLiked
+            while settings.cookie == cookie, favoriteWrites[song.id] === write, confirmed != write.desired {
+                let desired = write.desired
+                do {
+                    try await api.setSongLiked(id: song.id, isLiked: desired)
+                    confirmed = desired
+                } catch {
+                    guard settings.cookie == cookie, favoriteWrites[song.id] === write else { return }
+                    if write.desired == desired {
+                        setLocalSong(song, isLiked: confirmed)
+                        errorMessage = error.localizedDescription
+                    }
+                    return
+                }
             }
         }
     }
@@ -722,6 +756,8 @@ final class LibraryStore {
         likedPlaylistID = nil
         favoriteSongIDs = []
         favoriteSongIDSet = []
+        favoriteStatusCookie = nil
+        favoriteWrites.removeAll()
         favoriteSongTotalCount = 0
         favoriteSongsNextOffset = 0
         isLoadingMoreFavoriteSongs = false
@@ -789,6 +825,9 @@ final class LibraryStore {
         favoriteSongs = snapshot.favoriteSongs
         favoriteSongIDs = snapshot.favoriteSongIDs
         favoriteSongIDSet = Set(snapshot.favoriteSongIDs)
+        if snapshot.hasLoadedFavoriteSongs ?? !snapshot.favoriteSongIDs.isEmpty {
+            favoriteStatusCookie = loadedCookie
+        }
         favoriteSongTotalCount = snapshot.favoriteSongIDs.count
         favoriteSongsNextOffset = snapshot.favoriteSongsNextOffset
         favoritePlaylists = snapshot.favoritePlaylists
@@ -816,6 +855,7 @@ final class LibraryStore {
             accountDetail: accountDetail,
             favoriteSongs: favoriteSongs,
             favoriteSongIDs: favoriteSongIDs,
+            hasLoadedFavoriteSongs: hasCurrentFavoriteStatus,
             favoriteSongsNextOffset: favoriteSongsNextOffset,
             favoritePlaylists: favoritePlaylists,
             favoriteAlbums: favoriteAlbums,

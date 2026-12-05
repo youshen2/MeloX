@@ -444,6 +444,8 @@
 "ui.settings.system_lyrics.subtitle_format" = "副标题格式";
 "ui.settings.system_lyrics.now_playing.section" = "系统播放信息";
 "ui.settings.system_lyrics.now_playing.footer" = "控制中心和锁定屏幕会使用当前歌词更新播放信息；关闭后恢复标准歌名与作者。";
+"ui.settings.system_favorite.enabled" = "显示收藏按钮";
+"ui.settings.system_favorite.footer" = "在锁屏或控制中心收藏当前播放的网易云歌曲，也可以取消收藏。";
 "ui.settings.lock_screen_artwork.enabled" = "锁屏全屏封面";
 "ui.settings.lock_screen_artwork.footer" = "在支持的锁定屏幕上显示全屏封面。优先使用歌曲动态封面，没有动态素材时显示静态封面。视频会下载并缓存，最多占用 100 MB。实际展示由系统及辅助功能设置决定。";
 "ui.settings.lyrics_format.section" = "格式说明";

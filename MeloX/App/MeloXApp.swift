@@ -48,6 +48,7 @@ struct MeloXApp: App {
         let player = PlayerStore(
             api: api,
             settings: settings,
+            library: library,
             downloads: downloads,
             lyricsNotificationController: lyricsNotifications,
             onPlaybackRecorded: { song in

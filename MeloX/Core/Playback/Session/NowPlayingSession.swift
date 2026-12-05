@@ -11,6 +11,7 @@ final class NowPlayingSession {
     var onPrevious: (() -> Void)?
     var onSeek: ((TimeInterval) -> Void)?
 
+    private let favoriteCommand: NowPlayingFavoriteCommand
     private var commandTargets: [(MPRemoteCommand, Any)] = []
     private var nowPlayingInfo: [String: Any] = [:]
     private var artworkTask: Task<Void, Never>?
@@ -37,7 +38,8 @@ final class NowPlayingSession {
         .shared()
     }
 
-    init(settings: AppSettings, api: NeteaseAPI) {
+    init(settings: AppSettings, api: NeteaseAPI, library: LibraryStore) {
+        favoriteCommand = NowPlayingFavoriteCommand(library: library, settings: settings)
         self.settings = settings
         self.api = api
         installRemoteCommands()
@@ -70,6 +72,7 @@ final class NowPlayingSession {
         let previousInfo = nowPlayingInfo
         representedSongID = song.id
         representedSong = song
+        favoriteCommand.represent(song)
         if artworkChanged {
             artworkTask?.cancel()
             artworkData = nil
@@ -182,6 +185,7 @@ final class NowPlayingSession {
         #endif
         representedSongID = nil
         representedSong = nil
+        favoriteCommand.represent(nil)
         artworkData = nil
         artworkTask?.cancel()
         artworkTask = nil

@@ -7,6 +7,7 @@ struct LibraryContentSnapshot: Codable {
     let accountDetail: AccountDetail?
     let favoriteSongs: [Song]
     let favoriteSongIDs: [Int]
+    let hasLoadedFavoriteSongs: Bool?
     let favoriteSongsNextOffset: Int
     let favoritePlaylists: [Playlist]
     let favoriteAlbums: [Album]
