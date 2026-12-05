@@ -363,7 +363,7 @@ struct SynchronizedLyricText: View {
                     weight: fontWeight.swiftUIWeight
                 )
             )
-            .foregroundStyle(.white.opacity(opacity))
+            .foregroundStyle(primaryColor.opacity(opacity))
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .frame(
