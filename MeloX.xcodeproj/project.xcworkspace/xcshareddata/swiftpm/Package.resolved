@@ -1,5 +1,5 @@
 {
-  "originHash" : "b882711b3d676638ac9784a76e487cf4fbb87e6f2bedb54b37e35f9e5a470b47",
+  "originHash" : "63413b7732e13d9f4fcb0482889371684e59d54aa96344faa7ed0804ac15ae6c",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -8,6 +8,22 @@
       "state" : {
         "revision" : "b83108d10f42680d78f23fe4d4d80fc88dab3212",
         "version" : "7.11.1"
+      }
+    },
+    {
+      "identity" : "melismakit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kmgcc/melismakit.git",
+      "state" : {
+        "revision" : "3ee153105c93666bd437caf7c8ce5dd6e1fda116"
+      }
+    },
+    {
+      "identity" : "melismakit-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kmgcc/melismakit-ios.git",
+      "state" : {
+        "revision" : "045a0a264cb26c2301bb587044d47a17d1e39a98"
       }
     },
     {

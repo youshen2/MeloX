@@ -8,6 +8,7 @@ enum NowPlayingLyricsPresentation: Equatable {
 
 struct NowPlayingLyricsPage: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(PlayerStore.self) private var player
     @Environment(LyricsStore.self) private var lyricsStore
     @Environment(AppSettings.self) private var settings
 
@@ -98,6 +99,11 @@ struct NowPlayingLyricsPage: View {
     @ViewBuilder
     private var lyricsStyleContent: some View {
         switch settings.lyricsStyle {
+        case .appleMusic where settings.usesMelismaRenderer && !lyrics.isEmpty:
+            MelismaLyricsSurface(lines: lyrics, player: player, settings: settings, active: isActive, foreground: .white)
+                .padding(.bottom, isInterfaceHidden ? 0 : appleMusicBottomOverlayHeight)
+                .onAppear { onInitialFocusPrepared?() }
+                .simultaneousGesture(TapGesture().onEnded { onInterfaceInteraction?() })
         case .appleMusic:
             AppleMusicLyricsView(
                 lyrics: lyrics,

@@ -9,7 +9,9 @@
 /* Begin PBXBuildFile section */
 		A1D0AD000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		ACDD00000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
+		AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		ACDD00000000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
+		AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		B1000000000000000000000B /* MeloX Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MeloX Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000010 /* QRCode in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000012 /* QRCode */; };
 		C20000000000000000000001 /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000003 /* NukeUI */; };
@@ -168,6 +170,7 @@
 			files = (
 				A1D0AD000000000000000001 /* GRDB in Frameworks */,
 				ACDD00000000000000000001 /* ZIPFoundation in Frameworks */,
+				AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */,
 				F60000000000000000000001 /* AudioStreaming in Frameworks */,
 				C20000000000000000000001 /* NukeUI in Frameworks */,
 			);
@@ -187,6 +190,7 @@
 			files = (
 				D3000000000000000000000B /* GRDB in Frameworks */,
 				ACDD00000000000000000002 /* ZIPFoundation in Frameworks */,
+				AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */,
 				F60000000000000000000002 /* AudioStreaming in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -275,6 +279,7 @@
 			packageProductDependencies = (
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
+				AD6900000000000000000004 /* MeloXLyricsRenderer */,
 				F60000000000000000000004 /* AudioStreaming */,
 				C20000000000000000000003 /* NukeUI */,
 			);
@@ -329,6 +334,7 @@
 			packageProductDependencies = (
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
+				AD6900000000000000000004 /* MeloXLyricsRenderer */,
 				F60000000000000000000004 /* AudioStreaming */,
 			);
 			productName = "MeloX Desktop";
@@ -383,6 +389,7 @@
 				A1D0AD000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 				ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */,
+				AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */,
 				F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */,
 				C20000000000000000000002 /* XCRemoteSwiftPackageReference "Nuke" */,
 			);
@@ -1004,6 +1011,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = vendor/QRCode;
 		};
+		AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = vendor/MeloXLyricsRenderer;
+		};
 		F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = vendor/AudioStreaming;
@@ -1052,6 +1063,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */;
 			productName = QRCode;
+		};
+		AD6900000000000000000004 /* MeloXLyricsRenderer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */;
+			productName = MeloXLyricsRenderer;
 		};
 		C20000000000000000000003 /* NukeUI */ = {
 			isa = XCSwiftPackageProductDependency;

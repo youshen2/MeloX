@@ -29,6 +29,7 @@ struct LyricsAppearanceSettingsView: View {
                 }
 
                 if settings.lyricsStyle == .appleMusic {
+                    Toggle("MelismaKit", isOn: $settings.usesMelismaRenderer)
                     Picker(
                         "ui.settings.lyrics.appearance.motion_preset",
                         selection: $appleMusicLyrics.motionPreset

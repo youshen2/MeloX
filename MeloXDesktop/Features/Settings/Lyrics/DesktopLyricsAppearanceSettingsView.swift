@@ -11,6 +11,7 @@ struct DesktopLyricsAppearanceSettingsView: View {
             Form {
                 Section("ui.settings.lyrics.appearance.section.typography") {
                     LabeledContent("ui.settings.lyrics.appearance.style", value: LyricsStyle.appleMusic.title)
+                    Toggle("MelismaKit", isOn: $settings.usesMelismaRenderer)
 
                     Picker(
                         "ui.settings.lyrics.appearance.motion_preset",

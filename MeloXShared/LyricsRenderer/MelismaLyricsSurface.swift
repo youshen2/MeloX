@@ -1,0 +1,84 @@
+import SwiftUI
+import MeloXLyricsRenderer
+#if os(iOS)
+import MobileMelismaKit
+#else
+import MelismaKit
+#endif
+
+struct MelismaLyricsSurface {
+    @Environment(\.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let lines: [LyricLine]
+    let player: PlayerStore
+    let settings: AppSettings
+    let active: Bool
+    let foreground: Color
+
+    final class Coordinator {
+        var lines: [LyricLine] = []
+        var hasWordTiming = false
+        var duration: TimeInterval = 0
+        var seekRevision: Int?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor private func update(_ view: RendererView, state: Coordinator) {
+        let color = foreground.resolve(in: environment)
+        func ink(_ alpha: Double) -> RendererColor {
+            RendererColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
+        }
+        var config = RendererConfiguration()
+        config.fontSize = settings.lyricsFontSize
+        config.showTranslation = settings.lyricsTranslationEnabled
+        config.showRomanization = settings.lyricsRomanizationEnabled
+        config.lineTimingOnly = !settings.lyricsWordByWord
+        config.spring = !reduceMotion
+        config.scale = !reduceMotion
+        config.blur = settings.lyricsBlurIntensity > 0 && !reduceMotion
+        config.glow = settings.lyricsGlowEnabled && !reduceMotion
+        config.translationFontSize = config.fontSize * settings.lyricsTranslationFontScale
+        config.palette.mainActive = ink(1)
+        config.palette.mainInactive = ink(0.58)
+        config.palette.lineTimingInactive = ink(0.58)
+        config.palette.translation = ink(settings.lyricsTranslationOpacity)
+        config.palette.lineTimingSubInactive = ink(0.56)
+        config.palette.backgroundActive = ink(0.86)
+        config.palette.backgroundInactive = ink(0.55)
+        config.palette.backgroundKaraoke = ink(0.9)
+        if view.configuration != config { view.configuration = config }
+        view.onSeek = settings.lyricsTapToSeek ? { player.seek(to: $0) } : nil
+        // The renderer interpolates between the player's published clock samples.
+        _ = player.progress
+        let changed = state.lines != lines
+        if changed { state.hasWordTiming = lines.contains(where: \.isSyllableSynced) }
+        let advance = settings.effectiveLyricsAdvanceTime(hasSyllableSyncedLyrics: state.hasWordTiming)
+        let time = max(0, player.estimatedProgress() + advance)
+        let playing = active && player.isPlaying
+        let duration = Double(player.currentSong?.durationMS ?? 0) / 1000
+        if changed || state.duration != duration {
+            state.lines = lines
+            state.duration = duration
+            view.install(document: RendererDocument(lines: lines, duration: duration), time: time, playing: playing)
+        } else {
+            let seek = state.seekRevision != player.seekRevision
+            _ = view.synchronize(time: time, playing: playing, seek: seek, motion: reduceMotion ? .immediate : .cascade)
+        }
+        state.seekRevision = player.seekRevision
+    }
+}
+
+#if os(iOS)
+extension MelismaLyricsSurface: UIViewRepresentable {
+    func makeUIView(context: Context) -> RendererView { RendererView(frame: .zero) }
+    func updateUIView(_ view: RendererView, context: Context) { update(view, state: context.coordinator) }
+    static func dismantleUIView(_ view: RendererView, coordinator: Coordinator) { view.releaseRenderingResources() }
+}
+#else
+extension MelismaLyricsSurface: NSViewRepresentable {
+    func makeNSView(context: Context) -> RendererView { RendererView(frame: .zero) }
+    func updateNSView(_ view: RendererView, context: Context) { update(view, state: context.coordinator) }
+    static func dismantleNSView(_ view: RendererView, coordinator: Coordinator) { view.releaseRenderingResources() }
+}
+#endif
