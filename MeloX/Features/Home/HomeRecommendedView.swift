@@ -236,7 +236,7 @@ struct HomeRecommendedView: View {
         guard !songs.isEmpty else {
             throw HomePlaybackActionError.noRecommendations
         }
-        await player.playAll(songs)
+        await player.startPrivateRoaming(with: songs)
     }
 
     private func startSimilarSongs() async throws {

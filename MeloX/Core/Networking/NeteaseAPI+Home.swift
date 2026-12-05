@@ -107,7 +107,8 @@ extension NeteaseAPI {
             data: [
                 "mode": mode.rawValue,
                 "limit": min(max(limit, 1), 50),
-            ]
+            ],
+            authenticated: true
         )
         guard response.code == 200 else {
             throw APIError.server(
