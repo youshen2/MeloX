@@ -62,14 +62,13 @@ struct DesktopNowPlayingPlayerColumn: View {
                     )
                 )
                 .lineLimit(1)
-            DesktopMusicCredits(song: model.player.currentSong)
+            DesktopMusicCredits(song: model.player.currentSong, color: .white.opacity(0.60))
             .font(
                 .system(
                     size: 14 * elementScale,
                     weight: .medium
                 )
             )
-            .foregroundStyle(.white.opacity(0.60))
             .lineLimit(1)
         }
     }

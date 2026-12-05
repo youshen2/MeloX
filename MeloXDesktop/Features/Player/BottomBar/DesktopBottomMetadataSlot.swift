@@ -66,7 +66,6 @@ struct DesktopBottomMetadataSlot: View {
                     }
                     DesktopMusicCredits(song: song)
                         .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }

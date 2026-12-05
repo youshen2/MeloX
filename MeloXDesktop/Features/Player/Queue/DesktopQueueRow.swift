@@ -28,7 +28,6 @@ struct DesktopQueueRow: View {
                     }
                     DesktopMusicCredits(song: entry.song, opensMainWindow: presentation == .miniPlayer)
                         .font(metrics.rowSubtitleFont)
-                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }

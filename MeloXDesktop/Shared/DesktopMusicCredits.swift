@@ -9,10 +9,10 @@ struct DesktopMusicCredits: View {
     var album: Album? = nil
     var linksEnabled = true
     var opensMainWindow = false
+    var color: Color = .secondary
 
     var body: some View {
         Text(credits)
-            .tint(ForegroundStyle())
             .environment(\.openURL, OpenURLAction { url in
                 guard let link = MusicDeepLink(url) else { return .discarded }
                 let route: DesktopRoute
@@ -42,6 +42,7 @@ struct DesktopMusicCredits: View {
             }
             result += link(album.name, kind: .album, id: album.id)
         }
+        result.swiftUI.foregroundColor = color
         return result
     }
 
@@ -55,10 +56,10 @@ struct DesktopMusicCredits: View {
 }
 
 extension DesktopMusicCredits {
-    init(song: Song?, opensMainWindow: Bool = false) {
+    init(song: Song?, opensMainWindow: Bool = false, color: Color = .secondary) {
         self.init(
             artists: song?.artists ?? [], album: song?.album,
-            linksEnabled: song?.isPodcastProgram == false, opensMainWindow: opensMainWindow
+            linksEnabled: song?.isPodcastProgram == false, opensMainWindow: opensMainWindow, color: color
         )
     }
 }

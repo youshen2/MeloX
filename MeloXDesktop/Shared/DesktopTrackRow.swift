@@ -69,7 +69,6 @@ struct DesktopTrackRow: View {
                     .lineLimit(1)
                 DesktopMusicCredits(artists: song.artists, linksEnabled: !song.isPodcastProgram)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
@@ -78,7 +77,6 @@ struct DesktopTrackRow: View {
             if showsAlbumColumn ?? !showsArtwork {
                 DesktopMusicCredits(album: song.album, linksEnabled: !song.isPodcastProgram)
                     .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: 180, alignment: .leading)
             }
