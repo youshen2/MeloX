@@ -11,7 +11,7 @@
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
 - 增加了锁屏和控制中心的歌曲收藏按钮，可收藏或取消收藏当前播放的网易云歌曲
 - 增加了播放器内的 AirPlay 输出选择，连接 AirPlay 设备时歌词会按系统报告的输出延迟自动对齐
-- 增加了可在歌词外观设置中启用的 MelismaKit 同步歌词渲染，支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
+- 增加了对第三方开源歌词库 MelismaKit 的支持，可在歌词外观设置中启用。支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
 - 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
 - 修复了 iPad 底部迷你播放器在旋转屏幕或调整窗口大小时，歌曲可能从头播放的问题
@@ -30,7 +30,7 @@
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
 - Added a Lock Screen and Control Center button to favorite or unfavorite the current NetEase song
 - Added an AirPlay route picker to the player and automatic lyric timing compensation for AirPlay output latency
-- Added an optional MelismaKit renderer in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
+- Added the third-party open-source MelismaKit lyrics renderer as an option in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel
 - Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
 - Fixed songs sometimes restarting when rotating an iPad or resizing its window with the mini player visible
@@ -49,7 +49,7 @@
 - 增加了专辑曲目封面，歌单和排行榜也统一在序号左侧显示封面，可在通用设置中关闭
 - 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
 - 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
-- 增加了可在歌词外观设置中启用的 MelismaKit 同步歌词渲染，支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
+- 增加了对第三方开源歌词库 MelismaKit 的支持，可在歌词外观设置中启用。支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
 - 修复了切换播放队列时旧播放器释放后，音频输出回调仍可能运行并导致闪退的问题
 - 修复了浅色背景下翻译歌词仍显示白色、难以阅读的问题
 - 修复了点击音乐插件源的信息按钮后，详情页可能立即关闭的问题
@@ -64,7 +64,7 @@
 - Added artwork to album tracks and placed it before the track number in playlists and charts. Artwork can be hidden in General settings
 - Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
 - Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background
-- Added an optional MelismaKit renderer in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
+- Added the third-party open-source MelismaKit lyrics renderer as an option in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
 - Fixed a possible crash when switching tracks while the old audio output was shutting down
 - Fixed translated lyrics appearing white against light backgrounds
 - Fixed music source details sometimes closing immediately after tapping the Info button
