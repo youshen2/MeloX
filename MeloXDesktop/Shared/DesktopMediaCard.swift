@@ -4,7 +4,9 @@ struct DesktopMediaCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let title: String
-    let subtitle: String?
+    var subtitle: String? = nil
+    var creditArtists: [Artist]? = nil
+    var linksTitle = false
     let artworkURL: URL?
     var isCircular = false
     var playCount: Int? = nil
@@ -69,15 +71,26 @@ struct DesktopMediaCard: View {
                 }
             }
 
-            Text(title)
-                .font(.system(size: 14, weight: .medium))
-                .lineLimit(1)
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            Group {
+                if linksTitle || creditArtists != nil {
+                    Button(title, action: action)
+                        .buttonStyle(.plain)
+                } else {
+                    Text(title)
+                }
             }
+            .font(.system(size: 14, weight: .medium))
+            .lineLimit(1)
+            Group {
+                if let creditArtists {
+                    DesktopMusicCredits(artists: creditArtists)
+                } else if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                }
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
         .onHover { hovering in
             withAnimation(

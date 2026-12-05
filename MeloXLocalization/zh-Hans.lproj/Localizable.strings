@@ -2219,3 +2219,11 @@
 "ui.artist.singles_and_eps" = "单曲与 EP";
 "ui.artist.albums_count" = "%ld 张专辑";
 "ui.artist.songs_count" = "%ld 首歌曲";
+"ui.desktop.artist.search_prompt" = "在艺人中搜索";
+"ui.desktop.artist.search_albums" = "在艺人专辑中搜索";
+"ui.desktop.artist.search_songs" = "在艺人歌曲中搜索";
+"ui.desktop.artist.search_loading" = "正在搜索全部作品…";
+"ui.desktop.collection.search_empty" = "没有找到匹配的内容。";
+"ui.desktop.artist.all_albums" = "全部专辑";
+"ui.desktop.artist.all_songs" = "全部歌曲";
+"ui.desktop.artist.catalog_empty" = "暂无可显示的作品";

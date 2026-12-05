@@ -8,15 +8,24 @@ struct DesktopArtistDetailView: View {
     @State private var artist: Artist?
     @State private var songs: [Song] = []
     @State private var albums: [Album] = []
+    @State private var albumPages = DesktopArtistCatalogPages()
+    @State private var catalogSongs: [Song] = []
+    @State private var songPages = DesktopArtistCatalogPages()
     @State private var isFollowed = false
     @State private var isChangingFollowState = false
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var operationError: String?
+    @State private var searchQuery = ""
+    @State private var albumRetry = 0
+    @State private var songRetry = 0
 
     private let columns = [
         GridItem(.adaptive(minimum: 145, maximum: 205), spacing: 20)
     ]
+
+    private var keyword: String { searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isSearching: Bool { !keyword.isEmpty }
 
     var body: some View {
         Group {
@@ -25,34 +34,9 @@ struct DesktopArtistDetailView: View {
                     LazyVStack(alignment: .leading, spacing: 30) {
                         artistHero(artist)
 
-                        HStack(alignment: .top, spacing: 36) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                DesktopSectionHeader(title: L10n.string("ui.desktop.artist.latest_releases"))
-                                LazyVGrid(columns: columns, spacing: 22) {
-                                    ForEach(Array(albums.prefix(8))) { album in
-                                        DesktopMediaCard(
-                                            title: album.name,
-                                            subtitle: album.artistText,
-                                            artworkURL: album.artworkURL,
-                                            action: { model.ui.navigate(to: .album(album.id)) },
-                                            playAction: { play(album) }
-                                        )
-                                    }
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-
-                            VStack(alignment: .leading, spacing: 12) {
-                                DesktopSectionHeader(title: L10n.string("ui.artist.popular_songs"))
-                                DesktopCollectionTrackList(
-                                    songs: Array(songs.prefix(12)),
-                                    sourceID: artist.id
-                                )
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                        }
-                        .padding(.horizontal, 34)
-                        .padding(.bottom, 30)
+                        releasesAndSongs(for: artist)
+                            .padding(.horizontal, 34)
+                            .padding(.bottom, 30)
                     }
                 }
                 .ignoresSafeArea(edges: .top)
@@ -65,7 +49,22 @@ struct DesktopArtistDetailView: View {
             }
         }
         .navigationTitle(artist?.name ?? L10n.string("ui.common.artist"))
-        .task(id: artistID) { await load() }
+        .searchable(text: $searchQuery, placement: .toolbar, prompt: "ui.desktop.artist.search_prompt")
+        .task {
+            if artist == nil { await load() }
+        }
+        .task(id: CatalogRequest(isSearching: isSearching, retry: albumRetry)) {
+            guard isSearching || albumPages.nextOffset == 0 else { return }
+            await albumPages.load(all: isSearching, append: { albums.append(contentsOf: $0) }) { offset, limit in
+                try await model.api.artistAlbums(id: artistID, offset: offset, limit: limit)
+            }
+        }
+        .task(id: CatalogRequest(isSearching: isSearching, retry: songRetry)) {
+            guard isSearching else { return }
+            await songPages.load(all: true, append: { catalogSongs.append(contentsOf: $0) }) { offset, limit in
+                try await model.api.artistSongs(id: artistID, offset: offset, limit: limit)
+            }
+        }
         .animation(
             reduceMotion ? nil : .smooth(duration: 0.30),
             value: isLoading
@@ -81,6 +80,82 @@ struct DesktopArtistDetailView: View {
         } message: {
             Text(operationError ?? L10n.string("ui.error.netease_operation_incomplete"))
         }
+    }
+
+    private func releasesAndSongs(for artist: Artist) -> some View {
+        HStack(alignment: .top, spacing: 36) {
+            albumSection(for: artist)
+            songSection(for: artist)
+        }
+    }
+
+    private func albumSection(for artist: Artist) -> some View {
+        let visibleAlbums = isSearching
+            ? albums.filter { $0.matchesArtistCatalogSearch(keyword) }
+            : Array(albums.prefix(8))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            DesktopSectionHeader(
+                title: isSearching ? DesktopArtistCatalogKind.albums.title
+                    : L10n.string("ui.desktop.artist.latest_releases"),
+                trailingTitle: L10n.string("ui.common.view_all")
+            ) {
+                model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .albums))
+            }
+            if isSearching {
+                DesktopArtistSearchStatus(
+                    hasMore: albumPages.hasMore, errorMessage: albumPages.errorMessage,
+                    isEmpty: visibleAlbums.isEmpty, retry: { albumRetry += 1 }
+                )
+            } else if albumPages.nextOffset == 0 && albumPages.hasMore {
+                DesktopCollectionPaginationFooter(
+                    isLoading: true, failureMessage: albumPages.errorMessage,
+                    loadingTitle: L10n.string("ui.common.loading"),
+                    action: { albumRetry += 1 }
+                )
+            }
+            LazyVGrid(columns: columns, spacing: 22) {
+                ForEach(visibleAlbums) { album in
+                    DesktopMediaCard(
+                        title: album.name,
+                        creditArtists: album.artists,
+                        artworkURL: album.artworkURL,
+                        action: { model.ui.navigate(to: .album(album.id)) },
+                        playAction: { play(album) }
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func songSection(for artist: Artist) -> some View {
+        let visibleSongs = isSearching
+            ? catalogSongs.filter { $0.matchesArtistCatalogSearch(keyword) }
+            : Array(songs.prefix(12))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            DesktopSectionHeader(
+                title: isSearching ? DesktopArtistCatalogKind.songs.title
+                    : L10n.string("ui.artist.popular_songs"),
+                trailingTitle: L10n.string("ui.common.view_all")
+            ) {
+                model.ui.navigate(to: .artistCatalog(id: artist.id, name: artist.name, kind: .songs))
+            }
+            if isSearching {
+                DesktopArtistSearchStatus(
+                    hasMore: songPages.hasMore, errorMessage: songPages.errorMessage,
+                    isEmpty: visibleSongs.isEmpty, retry: { songRetry += 1 }
+                )
+            }
+            DesktopCollectionTrackList(
+                songs: visibleSongs, sourceID: artist.id,
+                onPlaySong: { song in
+                    await model.player.play(song, in: visibleSongs, sourceID: artist.id, inListedOrder: isSearching)
+                }
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func artistHero(_ artist: Artist) -> some View {
@@ -164,17 +239,23 @@ struct DesktopArtistDetailView: View {
     private func load() async {
         isLoading = true
         errorMessage = nil
+        defer { isLoading = false }
         do {
             let detail = try await model.api.artist(id: artistID)
-            artist = detail.0
-            songs = detail.1
-            albums = detail.2
-            isFollowed = detail.0.isFollowed
-                || model.library.contains(artist: detail.0)
+            try Task.checkCancellation()
+            artist = detail.artist
+            songs = detail.hotSongs
+            isFollowed = detail.artist.isFollowed
+                || model.library.contains(artist: detail.artist)
         } catch {
+            guard !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
         }
-        isLoading = false
+    }
+
+    private struct CatalogRequest: Equatable {
+        let isSearching: Bool
+        let retry: Int
     }
 
     private func toggleFollowState(_ artist: Artist) {

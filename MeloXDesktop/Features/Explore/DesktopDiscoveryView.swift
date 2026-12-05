@@ -60,6 +60,7 @@ struct DesktopDiscoveryView: View {
                                 DesktopMediaCard(
                                     title: artist.name,
                                     subtitle: artist.aliases.first,
+                                    linksTitle: true,
                                     artworkURL: artist.artworkURL,
                                     isCircular: true,
                                     action: {

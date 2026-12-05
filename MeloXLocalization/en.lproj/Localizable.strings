@@ -2219,3 +2219,11 @@
 "ui.artist.singles_and_eps" = "Singles & EPs";
 "ui.artist.albums_count" = "%ld Albums";
 "ui.artist.songs_count" = "%ld Songs";
+"ui.desktop.artist.search_prompt" = "Search This Artist";
+"ui.desktop.artist.search_albums" = "Search This Artist’s Albums";
+"ui.desktop.artist.search_songs" = "Search This Artist’s Songs";
+"ui.desktop.artist.search_loading" = "Searching all releases…";
+"ui.desktop.collection.search_empty" = "No results match your search.";
+"ui.desktop.artist.all_albums" = "All Albums";
+"ui.desktop.artist.all_songs" = "All Songs";
+"ui.desktop.artist.catalog_empty" = "No releases available";

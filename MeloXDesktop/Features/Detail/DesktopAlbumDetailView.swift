@@ -24,7 +24,7 @@ struct DesktopAlbumDetailView: View {
                                 artworkURL: album.artworkURL,
                                 kind: album.type ?? L10n.string("ui.common.album"),
                                 title: album.name,
-                                subtitle: album.artistText,
+                                artists: album.artists,
                                 metadata: metadata(album),
                                 description: album.albumDescription,
                                 songs: songs,
