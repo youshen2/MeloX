@@ -85,7 +85,6 @@ struct DesktopLyricsExtensionsSettingsView: View {
                         value: $floating.backgroundOpacity,
                         range: FloatingLyricsPreferences.backgroundOpacityRange
                     )
-                    .disabled(floating.backgroundStyle == .transparent)
                     if floating.backgroundStyle == .blurredArtwork {
                         valueSlider(
                             L10n.string("ui.desktop.floating_lyrics.artwork_blur"),

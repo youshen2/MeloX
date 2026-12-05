@@ -21,9 +21,11 @@
 - 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
 - 修复了切换播放队列时旧播放器释放后，音频输出回调仍可能运行并导致闪退的问题
 - 修复了浅色背景下翻译歌词仍显示白色、难以阅读的问题
+- 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
 
 ### English
 
 - Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
 - Fixed a possible crash when switching tracks while the old audio output was shutting down
 - Fixed translated lyrics appearing white against light backgrounds
+- Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background

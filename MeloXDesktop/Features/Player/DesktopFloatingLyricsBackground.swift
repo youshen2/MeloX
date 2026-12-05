@@ -15,7 +15,7 @@ struct DesktopFloatingLyricsBackground: View {
                 .clipShape(backgroundShape)
                 .overlay {
                     backgroundShape
-                        .stroke(.white.opacity(showsChrome ? 0.18 : 0), lineWidth: 1)
+                        .stroke(.white.opacity(showsChrome ? 0.18 * opacity : 0), lineWidth: 1)
                 }
         }
         .accessibilityHidden(true)
@@ -28,7 +28,7 @@ struct DesktopFloatingLyricsBackground: View {
         case .transparent:
             backgroundShape
                 .fill(.regularMaterial)
-                .opacity(showsChrome ? 0.72 : 0)
+                .opacity(showsChrome ? opacity : 0)
 
         case .material:
             backgroundShape

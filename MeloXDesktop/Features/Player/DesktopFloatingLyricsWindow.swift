@@ -102,6 +102,7 @@ struct DesktopFloatingLyricsWindow: View {
             )
 
             lyricsContent
+                .padding(.top, showsChrome ? 30 : 0)
 
             DesktopFloatingLyricsDragSurface(isPositionLocked: preferences.isPositionLocked)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -137,9 +138,21 @@ struct DesktopFloatingLyricsWindow: View {
         }
     }
 
+    private var placeholder: String {
+        if model.lyrics.isLoading || !model.lyrics.lyrics.isEmpty { return "•••" }
+        return L10n.string("ui.desktop.lyrics.unavailable")
+    }
+
     private var lyricsContent: some View {
         VStack(alignment: .leading, spacing: preferences.lineSpacing) {
-            Text(currentLine?.text ?? L10n.string("ui.desktop.lyrics.unavailable"))
+            if showsChrome, let song = model.player.currentSong {
+                Text(verbatim: song.name)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(secondaryTextColor)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: frameAlignment)
+            }
+            Text(verbatim: currentLine?.text ?? placeholder)
                 .font(
                     .system(
                         size: 26 * fontScale,
@@ -213,9 +226,6 @@ struct DesktopFloatingLyricsWindow: View {
     private var chrome: some View {
         VStack {
             HStack {
-                Text(model.player.currentSong?.name ?? "MeloX")
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
                 Spacer()
                 HStack(spacing: 8) {
                     Button {
@@ -230,6 +240,12 @@ struct DesktopFloatingLyricsWindow: View {
                     .help(L10n.string("ui.floating_lyrics.open_main"))
                     .accessibilityLabel("ui.floating_lyrics.open_main")
 
+                    Button("ui.player.previous", systemImage: "backward.fill") {
+                        Task { await model.player.previous() }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+
                     Button {
                         model.player.togglePlayback()
                     } label: {
@@ -242,6 +258,13 @@ struct DesktopFloatingLyricsWindow: View {
                     .foregroundStyle(.red)
                     .help(L10n.string(model.player.isPlaying ? "ui.player.pause" : "ui.common.play"))
                     .accessibilityLabel(Text(model.player.isPlaying ? "ui.player.pause" : "ui.common.play"))
+
+                    Button("ui.player.next", systemImage: "forward.fill") {
+                        Task { await model.player.next() }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .disabled(!model.player.canPlayNext)
 
                     Button {
                         preferences.isPositionLocked.toggle()

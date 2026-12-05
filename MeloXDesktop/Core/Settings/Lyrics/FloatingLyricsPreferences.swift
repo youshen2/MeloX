@@ -7,7 +7,7 @@ final class FloatingLyricsPreferences {
     static let fontScaleRange = 0.5...2.0
     static let textOpacityRange = 0.5...1.0
     static let lineSpacingRange = 2.0...18.0
-    static let backgroundOpacityRange = 0.2...1.0
+    static let backgroundOpacityRange = 0.0...1.0
     static let backgroundBlurRange = 8.0...40.0
     static let cornerRadiusRange = 0.0...28.0
 
