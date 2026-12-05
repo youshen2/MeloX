@@ -9,6 +9,7 @@
 - 增加了可在歌词外观设置中启用的 MelismaKit 渲染，支持逐字高亮和点按跳转时的逐行跟随动画
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
 - 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
+- 修复了 iPad 底部迷你播放器在旋转屏幕或调整窗口大小时，歌曲可能从头播放的问题
 - 修复了私人漫游只播放首批歌曲的问题。播放到队尾或向下浏览队列时会继续获取推荐
 - 修复了 QQ 音乐插件搜索提示 UNAVAILABLE 的问题。主搜索不可用时，会显示 QQ 音乐搜索建议中的匹配歌曲
 
@@ -19,6 +20,7 @@
 - Added an optional MelismaKit renderer in Lyrics Appearance with word highlighting and cascading line motion when seeking
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel
 - Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
+- Fixed songs sometimes restarting when rotating an iPad or resizing its window with the mini player visible
 - Fixed Personal FM stopping after its first batch. Playing to the end or scrolling down the queue fetches more recommendations
 - Fixed QQ Music searches failing with UNAVAILABLE. When the main search is unavailable, matching tracks are retrieved from QQ Music search suggestions
 

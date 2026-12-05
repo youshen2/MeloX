@@ -4,12 +4,14 @@ import SwiftUI
 struct TabletMiniPlayerView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.layoutDirection) private var layoutDirection
 
     let artworkTransitionID: String
     let artworkTransitionNamespace: Namespace.ID
     let onExpand: (NowPlayingPage?) -> Void
 
     @State private var availableWidth: CGFloat = 0
+    @State private var scrub = PlaybackScrub()
 
     var body: some View {
         if let song = player.currentSong {
@@ -145,26 +147,47 @@ struct TabletMiniPlayerView: View {
     }
 
     private func seekControl(song: Song) -> some View {
-        VStack(spacing: 0) {
+        let maximum = duration(for: song)
+        return VStack(spacing: 0) {
+            // Width changes can replace the slider in the middle of a drag.
             Slider(
-                value: Binding(
-                    get: { max(0, min(player.progress, duration(for: song))) },
-                    set: { player.seek(to: $0) }
-                ),
-                in: 0...duration(for: song)
+                value: scrub.binding(for: player, maximum: maximum, seeksOutsideDrag: false),
+                in: 0...maximum,
+                onEditingChanged: { scrub.editing($0, player: player) }
             )
             .sliderThumbVisibility(.hidden)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { _ in
+                scrub.cancel()
+            }
+            .onDisappear { scrub.cancel() }
             .tint(.primary)
             .accessibilityLabel("ui.player.progress")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: stepProgress(forward: true, maximum: maximum)
+                case .decrement: stepProgress(forward: false, maximum: maximum)
+                @unknown default: break
+                }
+            }
+            .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+                let forward = (press.key == .rightArrow) == (layoutDirection == .leftToRight)
+                stepProgress(forward: forward, maximum: maximum)
+                return .handled
+            }
 
             HStack {
-                Text(timeString(player.progress))
+                Text(timeString(scrub.position(for: player)))
                 Spacer()
-                Text("−\(timeString(max(duration(for: song) - player.progress, 0)))")
+                Text("−\(timeString(max(maximum - scrub.position(for: player), 0)))")
             }
             .font(.caption2.monospacedDigit())
             .foregroundStyle(.secondary)
         }
+    }
+
+    private func stepProgress(forward: Bool, maximum: TimeInterval) {
+        let step = max(1, maximum * 0.05)
+        player.seek(to: min(maximum, max(0, player.progress + (forward ? step : -step))))
     }
 
     private func progressLine(song: Song) -> some View {
