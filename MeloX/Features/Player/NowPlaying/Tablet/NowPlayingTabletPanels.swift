@@ -82,6 +82,8 @@ struct NowPlayingTabletPanels: View {
             onInitialFocusPrepared: onLyricsContentPrepared
         )
         .id(song.id)
+        // Leave room inside the panel clip for word glow and expanding interlude dots.
+        .padding(.horizontal, 20)
         .padding(.top, NowPlayingTabletLayout.lyricsTopPadding)
     }
 }

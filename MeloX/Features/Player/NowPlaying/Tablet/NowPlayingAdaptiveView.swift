@@ -62,7 +62,7 @@ struct NowPlayingAdaptiveView: View {
                 focusAnchorOffset: layout.lyricsFocusAnchorOffset,
                 onLyricsContentPrepared: onLyricsContentPrepared
             )
-            .padding(.horizontal, 24)
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .allowsHitTesting(page != .artwork)
         .accessibilityHidden(page == .artwork)

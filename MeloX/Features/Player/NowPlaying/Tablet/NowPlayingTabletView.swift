@@ -36,7 +36,7 @@ struct NowPlayingTabletView: View {
                     let layout = NowPlayingTabletLayout(viewport: proxy.size)
 
                     standardPlayer(layout: layout)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                         .clipped()
                 }
                 .transition(.opacity)
