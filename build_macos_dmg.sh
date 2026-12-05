@@ -56,6 +56,8 @@ for ARCHITECTURE in "${ARCHITECTURES[@]}"; do
     -configuration Release \
     -destination "generic/platform=macOS" \
     -derivedDataPath "$DERIVED_DATA" \
+    -clonedSourcePackagesDirPath "$BUILD/SourcePackages-macOS" \
+    -onlyUsePackageVersionsFromResolvedFile \
     ARCHS="$ARCHITECTURE" \
     ONLY_ACTIVE_ARCH=NO \
     CODE_SIGN_STYLE=Manual \

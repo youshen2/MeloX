@@ -95,7 +95,7 @@ jobs:
     name: Build ${{ matrix.platform }} artifact / 构建 ${{ matrix.platform }} 产物
     needs: select_run
     if: needs.select_run.outputs.should_build == 'true'
-    runs-on: ${{ matrix.platform == 'ios' && 'xcode-27' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
