@@ -16,6 +16,7 @@
 - 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
 - 修复了 iPad 底部迷你播放器在旋转屏幕或调整窗口大小时，歌曲可能从头播放的问题
 - 修复了私人漫游只播放首批歌曲的问题。播放到队尾或向下浏览队列时会继续获取推荐
+- 修复了点击音乐插件源的信息按钮后，详情页可能立即关闭的问题
 - 修复了 QQ 音乐插件搜索提示 UNAVAILABLE 的问题。主搜索不可用时，会显示 QQ 音乐搜索建议中的匹配歌曲
 - 修复了逐字强调时歌词字体容易抖动，以及点按歌词跳转时有时缺少相邻歌词依次跟随动画的问题
 - 优化了歌词滚动与换行动效的流畅度，减少进度同步和逐帧渲染带来的卡顿
@@ -34,6 +35,7 @@
 - Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
 - Fixed songs sometimes restarting when rotating an iPad or resizing its window with the mini player visible
 - Fixed Personal FM stopping after its first batch. Playing to the end or scrolling down the queue fetches more recommendations
+- Fixed music source details sometimes closing immediately after tapping the Info button
 - Fixed QQ Music searches failing with UNAVAILABLE. When the main search is unavailable, matching tracks are retrieved from QQ Music search suggestions
 - Fixed text jitter during word-by-word emphasis and cases where tapping a lyric to seek skipped the cascading follow animation
 - Improved lyrics scrolling and animation smoothness with steadier playback timing and lighter per-frame rendering
@@ -50,6 +52,7 @@
 - 增加了可在歌词外观设置中启用的 MelismaKit 同步歌词渲染，支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
 - 修复了切换播放队列时旧播放器释放后，音频输出回调仍可能运行并导致闪退的问题
 - 修复了浅色背景下翻译歌词仍显示白色、难以阅读的问题
+- 修复了点击音乐插件源的信息按钮后，详情页可能立即关闭的问题
 - 修复了 QQ 音乐插件搜索提示 UNAVAILABLE 的问题。主搜索不可用时，会显示 QQ 音乐搜索建议中的匹配歌曲
 - 修复了逐字强调时歌词字体容易抖动，以及点击歌词跳转时有时缺少相邻歌词依次跟随动画的问题
 - 优化了歌词滚动与换行动效的流畅度，减少进度同步和逐帧渲染带来的卡顿
@@ -64,6 +67,7 @@
 - Added an optional MelismaKit renderer in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
 - Fixed a possible crash when switching tracks while the old audio output was shutting down
 - Fixed translated lyrics appearing white against light backgrounds
+- Fixed music source details sometimes closing immediately after tapping the Info button
 - Fixed QQ Music searches failing with UNAVAILABLE. When the main search is unavailable, matching tracks are retrieved from QQ Music search suggestions
 - Fixed text jitter during word-by-word emphasis and cases where clicking a lyric to seek skipped the cascading follow animation
 - Improved lyrics scrolling and animation smoothness with steadier playback timing and lighter per-frame rendering
