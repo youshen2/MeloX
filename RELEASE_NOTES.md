@@ -51,6 +51,7 @@
 - 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
 - 增加了对第三方开源歌词库 MelismaKit 的支持，可在歌词外观设置中启用。支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
 - 修复了切换播放队列时旧播放器释放后，音频输出回调仍可能运行并导致闪退的问题
+- 修复了收藏歌曲页的听歌识曲按钮背景被拉长、与搜索框连在一起的问题
 - 修复了悬浮歌词窗口过矮时，窗口边缘、控制按钮和歌词被裁切的问题
 - 修复了浅色背景下翻译歌词仍显示白色、难以阅读的问题
 - 修复了点击音乐插件源的信息按钮后，详情页可能立即关闭的问题
@@ -67,6 +68,7 @@
 - Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background
 - Added the third-party open-source MelismaKit lyrics renderer as an option in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
 - Fixed a possible crash when switching tracks while the old audio output was shutting down
+- Fixed the Song Recognition button’s background stretching into the search field on the Liked Songs page
 - Fixed the floating lyrics panel clipping its edges, controls, and lyrics when the window was too short
 - Fixed translated lyrics appearing white against light backgrounds
 - Fixed music source details sometimes closing immediately after tapping the Info button

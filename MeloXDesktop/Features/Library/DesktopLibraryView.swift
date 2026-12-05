@@ -75,7 +75,7 @@ struct DesktopLibraryView: View {
         }
         .toolbar {
             if section == .songs && !model.ui.isNowPlayingPresented {
-                ToolbarItem(placement: .principal) {
+                let searchField = ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(.secondary)
@@ -97,6 +97,11 @@ struct DesktopLibraryView: View {
                     .frame(width: 332, height: 36)
                     .background(.regularMaterial, in: .capsule)
                     .accessibilityElement(children: .contain)
+                }
+                if #available(macOS 26.0, *) {
+                    searchField.sharedBackgroundVisibility(.hidden)
+                } else {
+                    searchField
                 }
             }
         }
