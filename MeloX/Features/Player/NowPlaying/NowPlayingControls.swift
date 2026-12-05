@@ -1,3 +1,4 @@
+import AVKit
 import MediaPlayer
 import SwiftUI
 
@@ -317,24 +318,20 @@ struct NowPlayingVolumeControl: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
 
-    @ViewBuilder
     var body: some View {
-        if settings.playerVolumeControlMode != .hidden {
-            HStack(spacing: 10) {
-                Image(systemName: "speaker.fill")
-                    .font(.caption2)
-
+        HStack(spacing: 10) {
+            if settings.playerVolumeControlMode != .hidden {
+                Image(systemName: "speaker.fill").font(.caption2)
                 volumeSlider
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
                     .layoutPriority(1)
-
-                Image(systemName: "speaker.wave.3.fill")
-                    .font(.caption)
+                Image(systemName: "speaker.wave.3.fill").font(.caption)
             }
-            .foregroundStyle(.white.opacity(0.62))
-            .frame(height: 42)
+            AudioRoutePicker()
+                .frame(width: 44, height: 44)
         }
+        .foregroundStyle(.white.opacity(0.62))
     }
 
     @ViewBuilder
@@ -359,6 +356,17 @@ struct NowPlayingVolumeControl: View {
     }
 }
 
+private struct AudioRoutePicker: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.tintColor = .white
+        picker.activeTintColor = .systemPink
+        return picker
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+
 private final class AlignedSystemVolumeView: MPVolumeView {
     override func volumeSliderRect(forBounds bounds: CGRect) -> CGRect {
         bounds
@@ -372,6 +380,7 @@ private struct SystemVolumeSlider: UIViewRepresentable {
         )
         volumeView.backgroundColor = .clear
         volumeView.showsVolumeSlider = true
+        volumeView.showsRouteButton = false
         volumeView.tintColor = .white
         return volumeView
     }
@@ -381,6 +390,7 @@ private struct SystemVolumeSlider: UIViewRepresentable {
         context: Context
     ) {
         volumeView.showsVolumeSlider = true
+        volumeView.showsRouteButton = false
         volumeView.tintColor = .white
     }
 

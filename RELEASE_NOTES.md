@@ -8,6 +8,7 @@
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
 - 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
 - 修复了私人漫游只播放首批歌曲的问题。播放到队尾或向下浏览队列时会继续获取推荐
+- 增加了播放器内的 AirPlay 输出选择，连接 AirPlay 设备时歌词会按系统报告的输出延迟自动对齐
 
 ### English
 
@@ -15,6 +16,7 @@
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel
 - Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
 - Fixed Personal FM stopping after its first batch. Playing to the end or scrolling down the queue fetches more recommendations
+- Added an AirPlay route picker to the player and automatic lyric timing compensation for AirPlay output latency
 
 ## macOS
 

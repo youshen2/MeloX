@@ -1405,6 +1405,11 @@ final class PlayerStore {
     }
 
     private func bindEngine() {
+        settings.airPlayLyricsLatency = engine.airPlayOutputLatency
+        engine.onOutputRouteChanged = { [weak self] in
+            guard let self else { return }
+            self.settings.airPlayLyricsLatency = self.engine.airPlayOutputLatency
+        }
         engine.onStateChanged = { [weak self] state in
             guard let self else { return }
             switch state {
