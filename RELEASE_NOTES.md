@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 增加了网易云音乐扫码和短信验证码登录，可切换到官方网页继续登录
 - 增加了独立的音乐插件源设置，支持 QQ 音乐扫码登录和插件提供的网页登录，搜索与播放可沿用已登录的账号
 - 增加了首页、音乐库和底部标签栏的独立显示开关与排序，同一页面可在多处显示，首页的推荐也可隐藏或移动
 - 增加了歌单、排行榜和专辑曲目列表的封面展示，封面与序号并排显示，可在通用设置中关闭
@@ -19,6 +20,7 @@
 
 ### English
 
+- Added QR code and SMS sign-in for NetEase Cloud Music, with the official website available as an alternative
 - Added dedicated Music Sources settings with QR and web sign-in. Search and playback use the account signed in to each source, including QQ Music
 - Added independent visibility and ordering for pages in Home, Library, and the tab bar. Pages can appear in multiple locations, and For You can be moved or hidden on Home
 - Added artwork alongside track numbers in playlists, charts, and albums, with an option to hide it in General settings
@@ -36,6 +38,7 @@
 
 ### 简体中文
 
+- 增加了网易云音乐扫码和短信验证码登录，可切换到官方网页继续登录
 - 增加了独立的音乐插件源设置，支持 QQ 音乐扫码登录和插件提供的网页登录，搜索与播放可沿用已登录的账号
 - 增加了专辑曲目封面，歌单和排行榜也统一在序号左侧显示封面，可在通用设置中关闭
 - 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
@@ -47,6 +50,7 @@
 
 ### English
 
+- Added QR code and SMS sign-in for NetEase Cloud Music, with the official website available as an alternative
 - Added dedicated Music Sources settings with QR and web sign-in. Search and playback use the account signed in to each source, including QQ Music
 - Added artwork to album tracks and placed it before the track number in playlists and charts. Artwork can be hidden in General settings
 - Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
