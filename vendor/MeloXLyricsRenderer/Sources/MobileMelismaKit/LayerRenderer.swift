@@ -467,6 +467,16 @@ final class LineLayers {
         for word in words { root.addSublayer(word.root) }
         for subline in sublines { root.addSublayer(subline.root) }
     }
+    func resetHighlight(active: Bool, alpha: Double) {
+        highlight.snap(active ? 1 : 0)
+        wasActive = active
+        highlightWasHeld = false
+        emphasisExitMedia = nil
+        emphasisExitHost = nil
+        darkAlpha = 0.2 + 0.2 * alpha
+        brightAlpha = active ? 1 : darkAlpha
+    }
+
     func update(now: Double, media: Double, floatTime: Double, active: Bool, alpha: Double, background: Bool, config: LyricsConfiguration, playing: Bool = true, seek: Bool = false, highlightHold: Bool = false, highlightCatchUpProgress: Double? = nil, highlightFadeDuration: Double? = nil, preserveHighlight: Bool = false) {
         // `preserveHighlight` is the completed member of a parallel
         // foreground span.  It remains fully bright until the whole span is
@@ -474,11 +484,7 @@ final class LineLayers {
         // transition still gets the authored enter/exit fade.
         let keepHighlight = active || preserveHighlight
         if seek {
-            highlight.snap(keepHighlight ? 1 : 0)
-            wasActive = keepHighlight
-            emphasisExitMedia = nil; emphasisExitHost = nil
-            brightAlpha = keepHighlight ? 1 : 0.2+0.2*alpha
-            darkAlpha = 0.2+0.2*alpha
+            resetHighlight(active: keepHighlight, alpha: alpha)
             cursor.reset(mask.position(at:media))
         } else if keepHighlight != wasActive {
             if keepHighlight {
@@ -704,6 +710,18 @@ final class GroupLayers {
     }
 
     var isRasterized: Bool { rasterizationEnabled }
+
+    /// The blur bitmap includes the glyphs, annotations and backing vocal.
+    /// Finish their exit together so the first capture contains inactive ink.
+    /// The row's independent position spring continues scrolling the bitmap.
+    func finishExitForBlur(scale targetScale: Double, expanded: Bool, at time: Double) {
+        scale.snap(targetScale, at: time)
+        reveal.snap(expanded ? 1 : 0)
+        let inactiveAlpha = Curves.clamp((targetScale - 0.97) / 0.03)
+        main.resetHighlight(active: false, alpha: inactiveAlpha)
+        background?.resetHighlight(active: false, alpha: inactiveAlpha)
+        exitTime = nil
+    }
 
     func disableRasterization() {
         setRasterized(false, scale: 1)

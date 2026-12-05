@@ -622,6 +622,9 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
         if focusChanged || seek || snapshot.interlude != gapIdentity {
             lastFocusTime = now; lastFocus = focus
         }
+        let clear = hoverInside || now < clearUntil || seekPreview
+        let blurFinishedLines = configuration.blur && !clear && !configuration.preserveCompletedHighlight
+        var finishedBlurExits = IndexSet()
         var heights: [Double] = []
         for (i,group) in groups.enumerated() {
             let active = snapshot.playing.contains(i)
@@ -636,10 +639,18 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             } else if group.active && !active { group.exitTime = now; group.exitMedia = media }
             else if !group.active && active { group.exitTime = nil }
             group.active = active
-            group.scale.retarget(configuration.scale && clock.isPlaying && !presentationActive ? 0.97 : 1,at:now)
+            let targetScale = configuration.scale && clock.isPlaying && !presentationActive ? 0.97 : 1.0
             let expanded = presentationActive || !clock.isPlaying
-            group.reveal.set(expanded ? 1 : 0,at:now,duration:configuration.motion.backgroundTransition)
-            if seek { group.reveal.snap(expanded ? 1 : 0) }
+            if blurFinishedLines && !presentationActive && group.exitTime != nil {
+                // UIKit displays live glyphs until a blurred bitmap is ready.
+                // Waiting for the exit fall here leaves a sung line sharp for 2.4s.
+                group.finishExitForBlur(scale: targetScale, expanded: expanded, at: now)
+                finishedBlurExits.insert(i)
+            } else {
+                group.scale.retarget(targetScale,at:now)
+                group.reveal.set(expanded ? 1 : 0,at:now,duration:configuration.motion.backgroundTransition)
+                if seek { group.reveal.snap(expanded ? 1 : 0) }
+            }
             group.scale.resolve(now)
             let reveal = group.reveal.value(now)
             heights.append(group.layout.collapsedHeight+(group.layout.expandedHeight-group.layout.collapsedHeight)*reveal)
@@ -810,7 +821,6 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             group.y.resolve(now)
             let y = group.y.value(now)
             let distance = abs(Double(i-focus))
-            let clear = hoverInside || now < clearUntil || seekPreview
             let parallelHighlight = snapshot.highlighted.contains(i) && !group.active && configuration.preserveCompletedHighlight
             var animationTime = media, floatTime = media, highlightHold = false
             var highlightCatchUpProgress: Double?, highlightFadeDuration: Double?
@@ -1028,9 +1038,9 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             // The one-row budget keeps baking from stacking synchronous
             // rasterization work into a single display tick.
             let bakeScale = blurTarget >= 1 ? max(1, backingScale*0.5) : backingScale
-            if canBake, bakeBudget > 0,
+            if canBake, bakeBudget > 0, finishedBlurExits.isEmpty || finishedBlurExits.contains(i),
                group.bakeBlur(radius: blurTarget, scale: bakeScale, renderScale: renderScale, colorSpace: displayColorSpace, tolerance: 0.3) {
-                bakeBudget -= 1
+                bakeBudget = 0
             }
             // Keep rasterization for static sharp rows only: a baked row is a
             // single image already.
