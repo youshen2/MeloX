@@ -12,6 +12,7 @@ struct DesktopMusicCredits: View {
 
     var body: some View {
         Text(credits)
+            .tint(ForegroundStyle())
             .environment(\.openURL, OpenURLAction { url in
                 guard let link = MusicDeepLink(url) else { return .discarded }
                 let route: DesktopRoute

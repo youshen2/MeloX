@@ -123,6 +123,7 @@ struct DesktopCollectionHeader: View {
             if !artists.isEmpty || album != nil {
                 DesktopMusicCredits(artists: artists, album: album, linksEnabled: linksEnabled)
                     .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.red)
                     .lineLimit(2)
             } else if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)

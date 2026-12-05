@@ -47,7 +47,7 @@
 - 增加了网易云音乐扫码和短信验证码登录，可切换到官方网页继续登录
 - 增加了独立的音乐插件源设置，支持 QQ 音乐扫码登录和插件提供的网页登录，搜索与播放可沿用已登录的账号
 - 增加了专辑曲目封面，歌单和排行榜也统一在序号左侧显示封面，可在通用设置中关闭
-- 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
+- 增加了歌手全部歌曲和专辑的浏览与搜索。点击署名可进入歌手详情页，署名沿用所在页面的文字颜色（感谢 @hellomyonly55）
 - 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
 - 增加了对第三方开源歌词库 MelismaKit 的支持，可在歌词外观设置中启用。支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
 - 修复了切换播放队列时旧播放器释放后，音频输出回调仍可能运行并导致闪退的问题
@@ -62,7 +62,7 @@
 - Added QR code and SMS sign-in for NetEase Cloud Music, with the official website available as an alternative
 - Added dedicated Music Sources settings with QR and web sign-in. Search and playback use the account signed in to each source, including QQ Music
 - Added artwork to album tracks and placed it before the track number in playlists and charts. Artwork can be hidden in General settings
-- Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
+- Added browsing and search across an artist’s songs and albums. Artist credits keep the surrounding text color and open the artist’s page when clicked (thanks to @hellomyonly55)
 - Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background
 - Added the third-party open-source MelismaKit lyrics renderer as an option in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric
 - Fixed a possible crash when switching tracks while the old audio output was shutting down
