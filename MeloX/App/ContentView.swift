@@ -449,7 +449,7 @@ struct ContentView: View {
                     tab.title,
                     systemImage: tab.systemImage,
                     value: tab,
-                    role: tab == .search ? .search : nil
+                    role: tab == .search && !usesTabletNavigation ? .search : nil
                 ) {
                     tabNavigationStack(for: tab)
                 }

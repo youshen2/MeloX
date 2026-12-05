@@ -6,11 +6,13 @@
 
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
 - 修复了 iPad 播放器歌词栏边缘裁掉间奏圆点和逐字高亮的问题
+- 修复了 iPad 常规宽度下从侧栏或顶部标签打开搜索时页面空白的问题
 
 ### English
 
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
 - Fixed clipped interlude dots and word highlights at the edge of the iPad lyrics panel
+- Fixed a blank Search page when opened from the sidebar or top tab bar on iPad
 
 ## macOS
 
