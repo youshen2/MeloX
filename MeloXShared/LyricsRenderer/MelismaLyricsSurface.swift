@@ -47,6 +47,12 @@ struct MelismaLyricsSurface {
             RendererColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
         }
         var config = RendererConfiguration()
+        #if os(iOS)
+        // The player already applies the lyric advance to the playback clock.
+        // Follow the authored intervals and release each voice when it ends.
+        config.timing.enabled = false
+        config.preserveCompletedHighlight = false
+        #endif
         config.fontSize = settings.lyricsFontSize
         config.showTranslation = settings.lyricsTranslationEnabled
         config.showRomanization = settings.lyricsRomanizationEnabled
