@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 增加了首页、音乐库和底部标签栏的独立显示开关与排序，同一页面可在多处显示，首页的推荐也可隐藏或移动
 - 增加了歌单、排行榜和专辑曲目列表的封面展示，封面与序号并排显示，可在通用设置中关闭
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
 - 增加了锁屏和控制中心的歌曲收藏按钮，可收藏或取消收藏当前播放的网易云歌曲
@@ -17,6 +18,7 @@
 
 ### English
 
+- Added independent visibility and ordering for pages in Home, Library, and the tab bar. Pages can appear in multiple locations, and For You can be moved or hidden on Home
 - Added artwork alongside track numbers in playlists, charts, and albums, with an option to hide it in General settings
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
 - Added a Lock Screen and Control Center button to favorite or unfavorite the current NetEase song

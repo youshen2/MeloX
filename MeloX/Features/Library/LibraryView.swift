@@ -49,9 +49,9 @@ struct LibraryView: View {
 
             if availablePages.isEmpty {
                 ContentUnavailableView(
-                    "ui.library.pages_separated.title",
+                    "ui.library.no_visible_pages",
                     systemImage: "rectangle.3.group",
-                    description: Text("ui.library.pages_separated.message")
+                    description: Text("ui.settings.tab_layout.empty_pages_hint")
                 )
             } else if section == .localMusic {
                 LocalMusicView(player: player, lyrics: lyrics, query: searchQuery)

@@ -2,41 +2,43 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppSettings.self) private var settings
-    @Environment(\.musicUsesSidebar) private var usesSidebar
-
-    @State private var section = AppTab.recommended
+    @State private var selectedSection: AppTab?
 
     private var availableSections: [AppTab] {
         settings.homeTabs
     }
 
-    private var activeSection: AppTab {
-        availableSections.contains(section)
-            ? section
-            : availableSections.first ?? .recommended
+    private var activeSection: AppTab? {
+        if let selectedSection, availableSections.contains(selectedSection) { return selectedSection }
+        return availableSections.first
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            if availableSections.count > 1, !usesSidebar {
-                sectionPicker
+            if let activeSection {
+                if availableSections.count > 1 {
+                    sectionPicker(selection: Binding(get: { activeSection }, set: { selectedSection = $0 }))
+                }
+                sectionContent(for: activeSection)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView(
+                    "ui.home.no_visible_pages", systemImage: "house",
+                    description: Text("ui.settings.tab_layout.empty_pages_hint")
+                )
             }
-
-            sectionContent(for: usesSidebar && availableSections.contains(.recommended) ? .recommended : activeSection)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("ui.navigation.home")
         .navigationBarTitleDisplayMode(.large)
         .onChange(of: availableSections) { _, sections in
-            guard !sections.contains(section) else { return }
-            section = sections.first ?? .recommended
+            if let selectedSection, !sections.contains(selectedSection) { self.selectedSection = nil }
         }
     }
 
     @ViewBuilder
-    private var sectionPicker: some View {
+    private func sectionPicker(selection: Binding<AppTab>) -> some View {
         if availableSections.count <= 4 {
-            Picker("ui.home.section_picker", selection: $section) {
+            Picker("ui.home.section_picker", selection: selection) {
                 ForEach(availableSections) { section in
                     Text(section.settingsTitle)
                         .tag(section)
@@ -47,7 +49,7 @@ struct HomeView: View {
             .padding(.vertical, 8)
             .background(.background)
         } else {
-            Picker("ui.home.section_picker", selection: $section) {
+            Picker("ui.home.section_picker", selection: selection) {
                 ForEach(availableSections) { section in
                     Label(
                         section.settingsTitle,

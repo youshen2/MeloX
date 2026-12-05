@@ -160,10 +160,6 @@ final class AppSettings {
         static let defaultLibraryPage = "defaultLibraryPage"
         static let restoresLastLibraryPage = "restoresLastLibraryPage"
         static let lastLibraryPage = "lastLibraryPage"
-        static let separatedLibraryPages =
-            "melox.navigation.separatedLibraryPages"
-        static let homeTabOrder = "melox.navigation.homeTabOrder"
-        static let tabOrder = "melox.navigation.tabOrder"
         static let area = "musicArea"
         static let showPlayCount = "showPlayCount"
         static let playerBackgroundStyle = "playerBackgroundStyle"
@@ -527,63 +523,24 @@ final class AppSettings {
         }
     }
 
-    private(set) var separatedLibraryPages: [LibraryPage] {
-        didSet {
-            defaults.set(
-                separatedLibraryPages.map(\.rawValue),
-                forKey: Key.separatedLibraryPages
-            )
-        }
-    }
-
-    private(set) var homeTabOrder: [AppTab] {
-        didSet {
-            defaults.set(
-                homeTabOrder.map(\.rawValue),
-                forKey: Key.homeTabOrder
-            )
-        }
-    }
-
-    private(set) var tabOrder: [AppTab] {
-        didSet {
-            defaults.set(
-                tabOrder.map(\.rawValue),
-                forKey: Key.tabOrder
-            )
-        }
-    }
+    let navigationLayout: NavigationTabLayout
 
     var embeddedLibraryPages: [LibraryPage] {
-        LibraryPage.availableCases.filter {
-            isLibraryPageEnabled($0)
-                && !separatedLibraryPages.contains($0)
-        }
+        navigationLayout[.library].visibleItems.filter(isNavigationTabEnabled).compactMap(\.libraryPage)
     }
 
     var homeTabs: [AppTab] {
-        Self.normalizedHomeTabOrder(
-            homeTabOrder,
-            separatedLibraryPages: separatedLibraryPages
-        )
-        .filter(isNavigationTabEnabled)
+        navigationLayout[.home].visibleItems.filter(isNavigationTabEnabled)
     }
 
     var visibleTabs: [AppTab] {
-        Self.normalizedTabOrder(
-            tabOrder,
-            separatedLibraryPages: separatedLibraryPages,
-            homeTabs: homeTabs
-        )
-        .filter(isNavigationTabEnabled)
+        navigationLayout[.tabBar].visibleItems.filter(isNavigationTabEnabled) + [.search]
     }
 
     var launchTab: AppTab {
         let requestedTab =
             restoresLastSelectedTab ? lastSelectedTab : defaultLaunchTab
-        return visibleTabs.contains(requestedTab)
-            ? requestedTab
-            : fallbackNavigationTab
+        return normalizedNavigationTab(for: requestedTab)
     }
 
     var initialLibraryPage: LibraryPage {
@@ -604,88 +561,9 @@ final class AppSettings {
         return visibleTabs.first ?? .search
     }
 
-    func placement(for tab: AppTab) -> AppPagePlacement {
-        if tab == .recommended || homeTabs.contains(tab) {
-            return .home
-        }
-        if let libraryPage = tab.libraryPage,
-           !separatedLibraryPages.contains(libraryPage) {
-            return .library
-        }
-        return .tabBar
-    }
-
-    func setPage(
-        _ tab: AppTab,
-        placement: AppPagePlacement
-    ) {
-        guard AppTab.configurablePages.contains(tab),
-              isNavigationTabEnabled(tab),
-              tab.allowedPlacements.contains(placement) else {
-            return
-        }
-
-        let previousTabOrder = visibleTabs
-        var nextHomeTabs = homeTabs
-        var separatedPages = Set(separatedLibraryPages)
-
-        if let libraryPage = tab.libraryPage {
-            switch placement {
-            case .home:
-                separatedPages.insert(libraryPage)
-                Self.appendIfNeeded(tab, to: &nextHomeTabs)
-            case .tabBar:
-                separatedPages.insert(libraryPage)
-                nextHomeTabs.removeAll(where: { $0 == tab })
-            case .library:
-                separatedPages.remove(libraryPage)
-                nextHomeTabs.removeAll(where: { $0 == tab })
-            }
-        } else {
-            switch placement {
-            case .home:
-                Self.appendIfNeeded(tab, to: &nextHomeTabs)
-            case .tabBar:
-                nextHomeTabs.removeAll(where: { $0 == tab })
-            case .library:
-                return
-            }
-        }
-
-        separatedLibraryPages = Self.normalizedLibraryPages(
-            Array(separatedPages)
-        )
-        homeTabOrder = Self.normalizedHomeTabOrder(
-            nextHomeTabs,
-            separatedLibraryPages: separatedLibraryPages
-        )
-        tabOrder = Self.normalizedTabOrder(
-            previousTabOrder,
-            separatedLibraryPages: separatedLibraryPages,
-            homeTabs: homeTabs
-        )
+    func setTab(_ tab: AppTab, visible: Bool, in placement: AppPagePlacement) {
+        navigationLayout.setTab(tab, visible: visible, in: placement)
         normalizeNavigationSelections()
-    }
-
-    func setHomeTabOrder(_ tabs: [AppTab]) {
-        let disabledTabs = homeTabOrder.filter {
-            !isNavigationTabEnabled($0)
-        }
-        homeTabOrder = Self.normalizedHomeTabOrder(
-            tabs + disabledTabs,
-            separatedLibraryPages: separatedLibraryPages
-        )
-    }
-
-    func setVisibleTabOrder(_ tabs: [AppTab]) {
-        let disabledTabs = tabOrder.filter {
-            !isNavigationTabEnabled($0)
-        }
-        tabOrder = Self.normalizedTabOrder(
-            tabs + disabledTabs,
-            separatedLibraryPages: separatedLibraryPages,
-            homeTabs: homeTabs
-        )
     }
 
     func isContentFeatureEnabled(_ feature: ContentFeature) -> Bool {
@@ -705,22 +583,8 @@ final class AppSettings {
         return isContentFeatureEnabled(feature)
     }
 
-    func isLibraryPageEnabled(_ page: LibraryPage) -> Bool {
-        guard let feature = page.requiredContentFeature else { return true }
-        return isContentFeatureEnabled(feature)
-    }
-
     func resetTabLayout() {
-        separatedLibraryPages = [.cloud]
-        homeTabOrder = Self.normalizedHomeTabOrder(
-            [.recommended, .music, .podcasts],
-            separatedLibraryPages: separatedLibraryPages
-        )
-        tabOrder = Self.normalizedTabOrder(
-            [],
-            separatedLibraryPages: separatedLibraryPages,
-            homeTabs: homeTabs
-        )
+        navigationLayout.reset()
         normalizeNavigationSelections()
     }
 
@@ -1453,30 +1317,7 @@ final class AppSettings {
         lastLibraryPage = LibraryPage(
             rawValue: defaults.string(forKey: Key.lastLibraryPage) ?? ""
         ) ?? .songs
-        let storedSeparatedPages = (
-            defaults.array(forKey: Key.separatedLibraryPages) as? [String]
-        )?.compactMap(LibraryPage.init(rawValue:))
-        let normalizedSeparatedPages = Self.normalizedLibraryPages(
-            storedSeparatedPages ?? [.cloud]
-        )
-        separatedLibraryPages = normalizedSeparatedPages
-        let storedHomeTabOrder = (
-            defaults.array(forKey: Key.homeTabOrder) as? [String]
-        )?.compactMap(AppTab.init(rawValue:))
-        let normalizedHomeTabOrder = Self.normalizedHomeTabOrder(
-            storedHomeTabOrder
-                ?? [.recommended, .music, .podcasts],
-            separatedLibraryPages: normalizedSeparatedPages
-        )
-        homeTabOrder = normalizedHomeTabOrder
-        let storedTabOrder = (
-            defaults.array(forKey: Key.tabOrder) as? [String]
-        )?.compactMap(AppTab.init(rawValue:)) ?? []
-        tabOrder = Self.normalizedTabOrder(
-            storedTabOrder,
-            separatedLibraryPages: normalizedSeparatedPages,
-            homeTabs: normalizedHomeTabOrder
-        )
+        navigationLayout = NavigationTabLayout(defaults: defaults)
         musicArea = defaults.string(forKey: Key.area) ?? "ALL"
         showPlayCount = defaults.object(forKey: Key.showPlayCount) as? Bool ?? true
         playerBackgroundStyle = PlayerBackgroundStyle(
@@ -1892,11 +1733,11 @@ final class AppSettings {
         defaultLaunchTab = normalizedNavigationTab(
             for: defaultLaunchTab
         )
-        lastSelectedTab = normalizedNavigationTab(
-            for: lastSelectedTab
-        )
-
         let embeddedPages = embeddedLibraryPages
+        // Regular-width iPad navigation also has selectable sidebar-only pages.
+        if !homeTabs.contains(lastSelectedTab) && !embeddedPages.contains(where: { AppTab(libraryPage: $0) == lastSelectedTab }) {
+            lastSelectedTab = normalizedNavigationTab(for: lastSelectedTab)
+        }
         if let firstEmbeddedPage = embeddedPages.first {
             if !embeddedPages.contains(defaultLibraryPage) {
                 defaultLibraryPage = firstEmbeddedPage
@@ -1917,103 +1758,11 @@ final class AppSettings {
            visibleTabs.contains(.home) {
             return .home
         }
-        if requestedTab.libraryPage != nil,
+        if let page = requestedTab.libraryPage, embeddedLibraryPages.contains(page),
            visibleTabs.contains(.library) {
             return .library
         }
         return fallbackNavigationTab
-    }
-
-    private static func normalizedLibraryPages(
-        _ pages: [LibraryPage]
-    ) -> [LibraryPage] {
-        let pageSet = Set(pages)
-        return LibraryPage.availableCases.filter(pageSet.contains)
-    }
-
-    private static func normalizedHomeTabOrder(
-        _ tabs: [AppTab],
-        separatedLibraryPages: [LibraryPage]
-    ) -> [AppTab] {
-        let allowedTabs = Set(
-            AppTab.movablePrimaryContentPages
-                + separatedLibraryPages.map(
-                    AppTab.init(libraryPage:)
-                )
-        )
-        var seen: Set<AppTab> = [.recommended]
-        var normalized: [AppTab] = [.recommended]
-
-        for tab in tabs
-        where allowedTabs.contains(tab)
-            && seen.insert(tab).inserted {
-            normalized.append(tab)
-        }
-        return normalized
-    }
-
-    private static func normalizedTabOrder(
-        _ tabs: [AppTab],
-        separatedLibraryPages: [LibraryPage],
-        homeTabs: [AppTab]
-    ) -> [AppTab] {
-        let separatedSet = Set(separatedLibraryPages)
-        let embeddedPages = LibraryPage.availableCases.filter {
-            !separatedSet.contains($0)
-        }
-        let homeTabSet = Set(homeTabs)
-        var defaultVisibleTabs: [AppTab] = [.home]
-
-        for tab in AppTab.movablePrimaryContentPages
-        where !homeTabSet.contains(tab) {
-            if tab != .library || !embeddedPages.isEmpty {
-                defaultVisibleTabs.append(tab)
-            }
-        }
-        defaultVisibleTabs.append(
-            contentsOf: separatedLibraryPages
-                .map(AppTab.init(libraryPage:))
-                .filter { !homeTabSet.contains($0) }
-        )
-        defaultVisibleTabs.append(.search)
-
-        let allowedTabs = Set(defaultVisibleTabs)
-        var seen = Set<AppTab>()
-        var normalized = tabs.filter {
-            allowedTabs.contains($0) && seen.insert($0).inserted
-        }
-
-        for tab in defaultVisibleTabs
-        where !seen.contains(tab) {
-            let defaultIndex = defaultVisibleTabs.firstIndex(of: tab)
-                ?? defaultVisibleTabs.endIndex
-            let followingTab = defaultVisibleTabs
-                .dropFirst(defaultIndex + 1)
-                .first(where: normalized.contains)
-
-            if let followingTab,
-               let insertionIndex = normalized.firstIndex(of: followingTab) {
-                normalized.insert(tab, at: insertionIndex)
-            } else {
-                normalized.append(tab)
-            }
-            seen.insert(tab)
-        }
-
-        normalized.removeAll(where: { $0 == .home })
-        normalized.insert(.home, at: 0)
-        normalized.removeAll(where: { $0 == .search })
-        normalized.append(.search)
-
-        return normalized
-    }
-
-    private static func appendIfNeeded(
-        _ tab: AppTab,
-        to tabs: inout [AppTab]
-    ) {
-        guard !tabs.contains(tab) else { return }
-        tabs.append(tab)
     }
 
     func clearAccount() {

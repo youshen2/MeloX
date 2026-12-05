@@ -208,11 +208,9 @@ struct ContentView: View {
                 if settings.homeTabs.contains(selectedTab),
                    tabs.contains(.home) {
                     selectedTab = .home
-                } else if selectedTab.libraryPage != nil,
-                   tabs.contains(.library) {
-                    if let page = selectedTab.libraryPage {
-                        settings.lastLibraryPage = page
-                    }
+                } else if let page = selectedTab.libraryPage,
+                          settings.embeddedLibraryPages.contains(page), tabs.contains(.library) {
+                    settings.lastLibraryPage = page
                     selectedTab = .library
                 } else {
                     selectedTab = settings.fallbackNavigationTab
@@ -410,17 +408,13 @@ struct ContentView: View {
     }
 
     private var sidebarHomeTabs: [AppTab] {
-        settings.homeTabs.filter {
-            $0 != .recommended && $0.libraryPage == nil
-                && !settings.visibleTabs.contains($0)
-        }
+        let otherTabs = Set(settings.visibleTabs + sidebarLibraryTabs)
+        return settings.homeTabs.filter { $0 != .recommended && !otherTabs.contains($0) }
     }
 
     private var sidebarLibraryTabs: [AppTab] {
-        let embedded = settings.embeddedLibraryPages.map { AppTab(libraryPage: $0) }
-        let homeLibraryPages = settings.homeTabs.filter { $0.libraryPage != nil }
-        var seen = Set(settings.visibleTabs)
-        return (embedded + homeLibraryPages).filter { seen.insert($0).inserted }
+        let primaryTabs = Set(settings.visibleTabs)
+        return settings.embeddedLibraryPages.map { AppTab(libraryPage: $0) }.filter { !primaryTabs.contains($0) }
     }
 
     private var navigationTabs: [AppTab] {
@@ -457,7 +451,7 @@ struct ContentView: View {
 
             if usesTabletNavigation {
                 if !sidebarHomeTabs.isEmpty {
-                    TabSection("ui.navigation.explore") {
+                    TabSection("ui.navigation.home") {
                         ForEach(sidebarHomeTabs) { tab in
                             Tab(tab.title, systemImage: tab.systemImage, value: tab) {
                                 tabNavigationStack(for: tab)

@@ -115,15 +115,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         }
     }
 
-    var allowedPlacements: [AppPagePlacement] {
-        if self == .recommended {
-            return [.home]
-        }
-        return libraryPage == nil
-            ? [.home, .tabBar]
-            : AppPagePlacement.allCases
-    }
-
     static let movablePrimaryContentPages: [AppTab] = [
         .music,
         .podcasts,
