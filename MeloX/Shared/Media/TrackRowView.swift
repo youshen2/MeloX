@@ -16,9 +16,10 @@ struct TrackRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             if showsArtwork {
-                ArtworkImage(url: song.album?.artworkURL, cornerRadius: 6)
+                ArtworkImage(url: song.album?.artworkURL(dimension: 160), cornerRadius: 6)
                     .frame(width: 44, height: 44)
-            } else if let index {
+            }
+            if let index {
                 Text(
                     (index + 1).formatted(
                         .number.locale(L10n.locale)

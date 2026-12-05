@@ -143,7 +143,8 @@ struct DesktopPersonalizedPlaylistView: View {
                 } else {
                     DesktopCollectionTrackList(
                         songs: songs,
-                        sourceID: nil
+                        sourceID: nil,
+                        showsArtwork: model.settings.showsCollectionTrackArtwork
                     )
                 }
             }

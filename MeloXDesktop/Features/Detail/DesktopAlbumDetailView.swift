@@ -40,6 +40,8 @@ struct DesktopAlbumDetailView: View {
                             DesktopCollectionTrackList(
                                 songs: songs,
                                 sourceID: album.id,
+                                showsArtwork: model.settings.showsCollectionTrackArtwork,
+                                albumArtworkURL: album.artworkURL(dimension: 160),
                                 showsAlbumColumn: false,
                                 usesTrackNumbers: true,
                                 groupsByDisc: true,

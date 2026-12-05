@@ -40,6 +40,8 @@ struct GeneralSettingsView: View {
                     }
                 }
 
+                Toggle("ui.settings.general.collection_track_artwork", isOn: $settings.showsCollectionTrackArtwork)
+
                 Toggle(
                     "ui.settings.general.compact_home_actions",
                     isOn: $settings.compactHomeQuickActions

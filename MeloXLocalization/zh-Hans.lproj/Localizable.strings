@@ -366,6 +366,7 @@
 "ui.settings.catalog.reset.keywords" = "恢复播放器默认设置|重置|还原|播放器|歌词|均衡器|自动混音";
 
 "ui.settings.general.theme.picker" = "主题";
+"ui.settings.general.collection_track_artwork" = "在歌单和专辑中显示歌曲封面";
 "ui.settings.general.appearance.section" = "外观";
 "ui.settings.general.appearance.footer" = "跟随系统会根据设备外观自动切换浅色和深色主题。";
 "ui.settings.general.restore_last_page" = "启动时继续上次页面";

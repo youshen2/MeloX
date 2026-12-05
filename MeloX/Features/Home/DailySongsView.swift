@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DailySongsView: View {
     @Environment(NeteaseAPI.self) private var api
+    @Environment(AppSettings.self) private var settings
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
 
@@ -67,7 +68,7 @@ struct DailySongsView: View {
                         Button {
                             Task { await player.play(song, in: songs) }
                         } label: {
-                            TrackRowView(song: song, index: index, showsArtwork: true)
+                            TrackRowView(song: song, index: index, showsArtwork: settings.showsCollectionTrackArtwork)
                         }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing) {

@@ -4,6 +4,7 @@ struct UserListeningRankView: View {
     let userID: Int
 
     @Environment(NeteaseAPI.self) private var api
+    @Environment(AppSettings.self) private var settings
     @Environment(PlayerStore.self) private var player
 
     @State private var selectedPeriod = UserPlayRecordPeriod.week
@@ -114,6 +115,7 @@ struct UserListeningRankView: View {
                         TrackRowView(
                             song: record.song,
                             index: index,
+                            showsArtwork: settings.showsCollectionTrackArtwork,
                             secondaryMetadata:
                                 L10n.format("ui.common.play_count", record.playCount)
                         )

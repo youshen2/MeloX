@@ -151,6 +151,7 @@ final class AppSettings {
         static let lyricsLiveActivityScrollPause =
             "lyricsLiveActivityScrollPause"
         static let appLanguage = AppLanguage.storageKey
+        static let showsCollectionTrackArtwork = "showsCollectionTrackArtwork"
         static let searchSuggestionsEnabled = "searchSuggestionsEnabled"
         static let appearance = "appAppearance"
         static let defaultLaunchTab = "defaultLaunchTab"
@@ -460,6 +461,10 @@ final class AppSettings {
                 forKey: Key.lyricsLiveActivityScrollPause
             )
         }
+    }
+
+    var showsCollectionTrackArtwork: Bool {
+        didSet { defaults.set(showsCollectionTrackArtwork, forKey: Key.showsCollectionTrackArtwork) }
     }
 
     var searchSuggestionsEnabled: Bool {
@@ -1358,6 +1363,7 @@ final class AppSettings {
             rawValue: defaults.string(forKey: Key.appLanguage) ?? ""
         ) ?? .system
         appLanguage = storedAppLanguage
+        showsCollectionTrackArtwork = defaults.object(forKey: Key.showsCollectionTrackArtwork) as? Bool ?? true
         searchSuggestionsEnabled = defaults.object(forKey: Key.searchSuggestionsEnabled) as? Bool ?? true
         L10n.activate(storedAppLanguage)
         cookie = defaults.string(forKey: Key.cookie) ?? ""

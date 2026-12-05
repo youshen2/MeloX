@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 增加了歌单、排行榜和专辑曲目列表的封面展示，封面与序号并排显示，可在通用设置中关闭
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
 - 增加了锁屏和控制中心的歌曲收藏按钮，可收藏或取消收藏当前播放的网易云歌曲
 - 增加了播放器内的 AirPlay 输出选择，连接 AirPlay 设备时歌词会按系统报告的输出延迟自动对齐
@@ -16,6 +17,7 @@
 
 ### English
 
+- Added artwork alongside track numbers in playlists, charts, and albums, with an option to hide it in General settings
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
 - Added a Lock Screen and Control Center button to favorite or unfavorite the current NetEase song
 - Added an AirPlay route picker to the player and automatic lyric timing compensation for AirPlay output latency
@@ -30,6 +32,7 @@
 
 ### 简体中文
 
+- 增加了专辑曲目封面，歌单和排行榜也统一在序号左侧显示封面，可在通用设置中关闭
 - 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
 - 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
 - 增加了可在歌词外观设置中启用的 MelismaKit 同步歌词渲染，支持逐字高亮、暂停时查看歌词，以及点按跳转时的逐行跟随动画
@@ -39,6 +42,7 @@
 
 ### English
 
+- Added artwork to album tracks and placed it before the track number in playlists and charts. Artwork can be hidden in General settings
 - Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
 - Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background
 - Added an optional MelismaKit renderer in Lyrics Appearance with word-by-word highlighting, lyrics visible while paused, and cascading line motion when selecting a lyric

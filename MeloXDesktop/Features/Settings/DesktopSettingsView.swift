@@ -177,6 +177,8 @@ private struct DesktopGeneralSettingsView: View {
             MusicSourceSettingsSection()
 
             Section("ui.desktop.settings.appearance") {
+                Toggle("ui.settings.general.collection_track_artwork", isOn: $settings.showsCollectionTrackArtwork)
+
                 Picker("ui.desktop.settings.appearance", selection: $settings.appearance) {
                     ForEach(AppAppearance.allCases) { appearance in
                         Label(appearance.title, systemImage: appearance.systemImage)

@@ -366,6 +366,7 @@
 "ui.settings.catalog.reset.keywords" = "restore default player settings|reset|restore|player|lyrics|equalizer|AutoMix";
 
 "ui.settings.general.theme.picker" = "Theme";
+"ui.settings.general.collection_track_artwork" = "Show Song Artwork in Playlists and Albums";
 "ui.settings.general.appearance.section" = "Appearance";
 "ui.settings.general.appearance.footer" = "System automatically switches between Light and Dark appearance to match your device.";
 "ui.settings.general.restore_last_page" = "Continue on Last Page at Launch";

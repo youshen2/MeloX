@@ -267,6 +267,7 @@ struct DesktopCollectionTrackList: View {
     let songs: [Song]
     let sourceID: Int?
     var showsArtwork = false
+    var albumArtworkURL: URL? = nil
     var showsAlbumColumn = true
     var usesTrackNumbers = false
     var groupsByDisc = false
@@ -319,6 +320,7 @@ struct DesktopCollectionTrackList: View {
             songs: songs,
             sourceID: sourceID,
             showsArtwork: showsArtwork,
+            albumArtworkURL: albumArtworkURL,
             showsAlbumColumn: showsAlbumColumn,
             displayNumber: usesTrackNumbers
                 ? String(entry.song.trackNumber ?? entry.index + 1)

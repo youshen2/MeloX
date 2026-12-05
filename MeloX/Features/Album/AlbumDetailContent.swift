@@ -35,9 +35,10 @@ struct AlbumDetailContent: View {
 
         } tracks: {
             MusicCollectionTrackContent(
-                tracks: filteredTracks,
+                tracks: songs,
+                searchQuery: searchQuery,
                 sourceID: album.id,
-                showsArtwork: false,
+                albumArtworkURL: album.artworkURL(dimension: 160),
                 loadingTitle: L10n.string("ui.album.loading"),
                 isLoading: isLoading,
                 failureMessage: failureMessage,
@@ -62,10 +63,6 @@ struct AlbumDetailContent: View {
             components,
             separatorKey: "ui.common.metadata_separator"
         )
-    }
-
-    private var filteredTracks: [Song] {
-        filterMusicCollectionTracks(songs, query: searchQuery)
     }
 }
 

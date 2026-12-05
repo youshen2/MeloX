@@ -9,6 +9,7 @@ struct DesktopTrackRow: View {
     let songs: [Song]
     var sourceID: Int?
     var showsArtwork = false
+    var albumArtworkURL: URL? = nil
     // Default to compact metadata with artwork; collections can opt in.
     var showsAlbumColumn: Bool? = nil
     var displayNumber: String?
@@ -26,6 +27,13 @@ struct DesktopTrackRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            if showsArtwork {
+                DesktopArtworkView(url: song.album?.artworkURL(dimension: 160) ?? albumArtworkURL, cornerRadius: 6)
+                    .frame(width: 42, height: 42)
+                    .scaleEffect(isHovered ? 1.025 : 1)
+                    .accessibilityHidden(true)
+            }
+
             Button {
                 Task {
                     await playSong()
@@ -53,12 +61,6 @@ struct DesktopTrackRow: View {
             }
             .buttonStyle(.plain)
             .help(L10n.format("ui.common.play_named", song.name))
-
-            if showsArtwork {
-                DesktopArtworkView(url: song.album?.artworkURL, cornerRadius: 6)
-                    .frame(width: 42, height: 42)
-                    .scaleEffect(isHovered ? 1.025 : 1)
-            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.name)

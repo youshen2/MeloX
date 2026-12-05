@@ -117,8 +117,12 @@ struct Album: Codable, Hashable, Identifiable {
     let isSubscribed: Bool
 
     var artworkURL: URL? {
-        makeArtworkURL(from: picURL)
-            ?? makeArtworkURL(fromNeteasePicID: picID)
+        artworkURL(dimension: 1_024)
+    }
+
+    func artworkURL(dimension: Int) -> URL? {
+        makeArtworkURL(from: picURL, dimension: dimension)
+            ?? makeArtworkURL(fromNeteasePicID: picID, dimension: dimension)
     }
 
     var artistText: String {

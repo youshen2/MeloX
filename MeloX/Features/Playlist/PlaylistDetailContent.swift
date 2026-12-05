@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct PlaylistDetailContent: View {
     let playlist: Playlist
@@ -67,9 +66,9 @@ struct PlaylistDetailContent: View {
 
         } tracks: {
             MusicCollectionTrackContent(
-                tracks: filteredTracks,
+                tracks: playlist.tracks,
+                searchQuery: searchQuery,
                 sourceID: playlist.id,
-                showsArtwork: usesToplistLayout || UIDevice.current.userInterfaceIdiom == .pad,
                 loadingTitle: usesToplistLayout
                     ? L10n.string("ui.toplists.loading")
                     : L10n.string("ui.playlists.loading"),
@@ -99,16 +98,13 @@ struct PlaylistDetailContent: View {
             playlist.playCount.compactPlayCount
         )
     }
-
-    private var filteredTracks: [Song] {
-        filterMusicCollectionTracks(playlist.tracks, query: searchQuery)
-    }
 }
 
 struct MusicCollectionTrackContent: View {
     let tracks: [Song]
+    let searchQuery: String
     let sourceID: Int
-    let showsArtwork: Bool
+    var albumArtworkURL: URL? = nil
     let loadingTitle: String
     let isLoading: Bool
     let failureMessage: String?
@@ -139,8 +135,9 @@ struct MusicCollectionTrackContent: View {
                 VStack(spacing: 0) {
                     PlaylistTrackList(
                         tracks: tracks,
+                        searchQuery: searchQuery,
                         sourceID: sourceID,
-                        showsArtwork: showsArtwork,
+                        albumArtworkURL: albumArtworkURL,
                         onRemoveSong: onRemoveSong,
                         downloadSelection: downloadSelection,
                         highlightedSongID: highlightedSongID

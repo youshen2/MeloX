@@ -60,7 +60,7 @@ struct DesktopPlaylistDetailView: View {
                             DesktopCollectionTrackList(
                                 songs: songs,
                                 sourceID: playlist.id,
-                                showsArtwork: true,
+                                showsArtwork: model.settings.showsCollectionTrackArtwork,
                                 footer: hasMoreTracks ? {
                                     AnyView(
                                         DesktopCollectionPaginationFooter(
