@@ -9,11 +9,11 @@
 /* Begin PBXBuildFile section */
 		A1D0AD000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		ACDD00000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
-		ADED00000000000000000001 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
-		AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		ACDD00000000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
-		ADED00000000000000000002 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
+		AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
+		ADED00000000000000000001 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
+		ADED00000000000000000002 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		B1000000000000000000000B /* MeloX Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MeloX Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000010 /* QRCode in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000012 /* QRCode */; };
 		C20000000000000000000001 /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000003 /* NukeUI */; };
@@ -704,7 +704,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110500;
+				CURRENT_PROJECT_VERSION = 9110600;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -746,7 +746,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110500;
+				CURRENT_PROJECT_VERSION = 9110600;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -787,7 +787,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110500;
+				CURRENT_PROJECT_VERSION = 9110600;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -827,7 +827,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110500;
+				CURRENT_PROJECT_VERSION = 9110600;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -867,7 +867,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100500;
+				CURRENT_PROJECT_VERSION = 9100600;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -881,7 +881,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -902,7 +902,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100500;
+				CURRENT_PROJECT_VERSION = 9100600;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -916,7 +916,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.4.1;
+				MARKETING_VERSION = 0.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -1014,13 +1014,13 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = vendor/QRCode;
-		};
 		AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = vendor/MeloXLyricsRenderer;
+		};
+		B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = vendor/QRCode;
 		};
 		F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -1074,6 +1074,11 @@
 			package = ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
 		};
+		AD6900000000000000000004 /* MeloXLyricsRenderer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */;
+			productName = MeloXLyricsRenderer;
+		};
 		ADED00000000000000000004 /* MQTTNIO */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */;
@@ -1083,11 +1088,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */;
 			productName = QRCode;
-		};
-		AD6900000000000000000004 /* MeloXLyricsRenderer */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */;
-			productName = MeloXLyricsRenderer;
 		};
 		C20000000000000000000003 /* NukeUI */ = {
 			isa = XCSwiftPackageProductDependency;
