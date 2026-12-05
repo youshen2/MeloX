@@ -3,11 +3,13 @@ import SwiftUI
 
 struct DesktopFloatingLyricsWindowConfiguration: NSViewRepresentable {
     let isPositionLocked: Bool
+    let minimumContentHeight: CGFloat
     var onHoverChanged: (Bool) -> Void
 
     func makeNSView(context: Context) -> NSView {
         let view = DesktopFloatingLyricsWindowConfigurationView()
         view.isPositionLocked = isPositionLocked
+        view.minimumContentHeight = minimumContentHeight
         view.onHoverChanged = onHoverChanged
         return view
     }
@@ -15,6 +17,7 @@ struct DesktopFloatingLyricsWindowConfiguration: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {
         guard let view = nsView as? DesktopFloatingLyricsWindowConfigurationView else { return }
         view.isPositionLocked = isPositionLocked
+        view.minimumContentHeight = minimumContentHeight
         view.onHoverChanged = onHoverChanged
         view.configureWindow()
     }
@@ -29,6 +32,7 @@ enum DesktopFloatingLyricsWindowMetrics {
 
 private final class DesktopFloatingLyricsWindowConfigurationView: NSView {
     var isPositionLocked = false
+    var minimumContentHeight = DesktopFloatingLyricsWindowMetrics.minimumHeight
     var onHoverChanged: ((Bool) -> Void)?
     private var pointerTimer: Timer?
     private var lastHovered = false
@@ -63,15 +67,15 @@ private final class DesktopFloatingLyricsWindowConfigurationView: NSView {
         } else {
             window.styleMask.insert(.resizable)
         }
-        window.minSize = NSSize(
-            width: DesktopFloatingLyricsWindowMetrics.minimumWidth,
-            height: DesktopFloatingLyricsWindowMetrics.minimumHeight
-        )
         window.collectionBehavior.formUnion([
             .canJoinAllSpaces,
             .fullScreenAuxiliary,
         ])
         applyDefaultSizeIfNeeded(to: window)
+        let frame = window.frame
+        if frame.height < minimumContentHeight {
+            window.setFrame(visibleFrame(frame), display: true)
+        }
         window.invalidateShadow()
         if configuredWindow !== window {
             NotificationCenter.default.removeObserver(self)
@@ -96,7 +100,7 @@ private final class DesktopFloatingLyricsWindowConfigurationView: NSView {
                     if frame.width.isFinite && frame.height.isFinite && frame.origin.x.isFinite && frame.origin.y.isFinite
                         && frame.width >= DesktopFloatingLyricsWindowMetrics.minimumWidth
                         && frame.height >= DesktopFloatingLyricsWindowMetrics.minimumHeight {
-                        window.setFrame(Self.visibleFrame(frame), display: true)
+                        window.setFrame(self.visibleFrame(frame), display: true)
                     }
                 }
                 self.isRestoring = false
@@ -136,17 +140,19 @@ private final class DesktopFloatingLyricsWindowConfigurationView: NSView {
 
     @objc private func restoreVisibleFrame() {
         guard let window = configuredWindow else { return }
-        window.setFrame(Self.visibleFrame(window.frame), display: true)
+        window.setFrame(visibleFrame(window.frame), display: true)
         saveFrame()
     }
 
-    /// Keep the entire window reachable after a monitor is unplugged.
-    private static func visibleFrame(_ frame: NSRect) -> NSRect {
+    /// Grow down from the user's top edge and keep the panel on its display.
+    private func visibleFrame(_ frame: NSRect) -> NSRect {
+        var result = frame
+        result.size.height = max(frame.height, minimumContentHeight)
+        result.origin.y = frame.maxY - result.height
         guard let screen = NSScreen.screens.max(by: {
             $0.visibleFrame.intersection(frame).area < $1.visibleFrame.intersection(frame).area
-        }) else { return frame }
+        }) else { return result }
         let bounds = screen.visibleFrame
-        var result = frame
         result.size.width = min(result.width, bounds.width)
         result.size.height = min(result.height, bounds.height)
         result.origin.x = min(max(result.minX, bounds.minX), bounds.maxX - result.width)

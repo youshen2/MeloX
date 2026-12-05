@@ -44,10 +44,13 @@ final class DesktopFloatingLyricsPanelController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.center()
         self.panel = panel
-        panel.contentView = NSHostingView(rootView:
+        let hostingView = NSHostingView(rootView:
             DesktopFloatingLyricsPanelContent(model: model,
                 showMain: showMain, close: { [weak self] in self?.panel?.close() })
         )
+        // Let the user size the panel above SwiftUI's measured minimum.
+        hostingView.sizingOptions = [.minSize]
+        panel.contentView = hostingView
         panel.orderFrontRegardless()
         UserDefaults.standard.set(true, forKey: Self.visibilityKey)
     }

@@ -8,6 +8,9 @@ struct DesktopFloatingLyricsWindow: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var isHovered = false
     @State private var playbackProgress: TimeInterval = 0
+    @State private var minimumContentHeight = DesktopFloatingLyricsWindowMetrics.minimumHeight
+    private let chromeInset: CGFloat = 10
+    private let controlSize: CGFloat = 24
 
     private var position: LyricPlaybackPosition {
         LyricPlaybackTimeline.position(
@@ -102,7 +105,14 @@ struct DesktopFloatingLyricsWindow: View {
             )
 
             lyricsContent
-                .padding(.top, showsChrome ? 30 : 0)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, showsChrome ? chromeInset + controlSize : 0)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    max(DesktopFloatingLyricsWindowMetrics.minimumHeight, ceil(geometry.size.height))
+                } action: {
+                    minimumContentHeight = $0
+                }
+                .frame(maxHeight: .infinity)
 
             DesktopFloatingLyricsDragSurface(isPositionLocked: preferences.isPositionLocked)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -110,7 +120,8 @@ struct DesktopFloatingLyricsWindow: View {
 
             chrome
         }
-        .frame(minWidth: 300, minHeight: 72)
+        .frame(minWidth: DesktopFloatingLyricsWindowMetrics.minimumWidth,
+               minHeight: minimumContentHeight)
         .contentShape(.rect)
         // `estimatedProgress()` only reads the playback timeline clock, so
         // SwiftUI observation never sees `PlayerStore.progress` mutate when
@@ -129,6 +140,7 @@ struct DesktopFloatingLyricsWindow: View {
         .background {
             DesktopFloatingLyricsWindowConfiguration(
                 isPositionLocked: preferences.isPositionLocked,
+                minimumContentHeight: minimumContentHeight,
                 onHoverChanged: { isHovered = $0 }
             )
                 .allowsHitTesting(false)
@@ -216,7 +228,6 @@ struct DesktopFloatingLyricsWindow: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(
             .snappy(duration: 0.38, extraBounce: 0.1),
             value: position.highlightedLyricID
@@ -233,7 +244,7 @@ struct DesktopFloatingLyricsWindow: View {
                     } label: {
                         Image(systemName: "macwindow")
                             .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
+                            .frame(width: controlSize, height: controlSize)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
@@ -251,7 +262,7 @@ struct DesktopFloatingLyricsWindow: View {
                     } label: {
                         Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
+                            .frame(width: controlSize, height: controlSize)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
@@ -271,7 +282,7 @@ struct DesktopFloatingLyricsWindow: View {
                     } label: {
                         Image(systemName: preferences.isPositionLocked ? "lock.fill" : "lock.open")
                             .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
+                            .frame(width: controlSize, height: controlSize)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
@@ -285,7 +296,7 @@ struct DesktopFloatingLyricsWindow: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 24, height: 24)
+                            .frame(width: controlSize, height: controlSize)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
@@ -297,7 +308,7 @@ struct DesktopFloatingLyricsWindow: View {
             }
             Spacer()
         }
-        .padding(10)
+        .padding(chromeInset)
         .foregroundStyle(primaryTextColor)
         .opacity(showsChrome ? 1 : 0)
         .allowsHitTesting(showsChrome)
