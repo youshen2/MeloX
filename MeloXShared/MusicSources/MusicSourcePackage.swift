@@ -17,6 +17,7 @@ struct MusicSourceManifest: Decodable, Identifiable {
     let version: String
     let apiVersion: Int
     let entry: String
+    let features: [String: [String]]?
     let capabilities: [String]
     let permissions: Permissions
     let config: [Field]?

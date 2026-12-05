@@ -42,13 +42,9 @@ final class MusicSourceLibrary {
 
     func search(_ query: String, in id: String) async throws -> [Song] {
         let package = try package(id: id)
-        let page = try await MusicSourceOperation.run("catalog.search", parameters: [
-            "type": "track", "query": query, "limit": 50, "offset": 0
-        ], package: package)
-        guard let items = page["items"] as? [[String: Any]] else { throw MusicSourceError("INVALID_RESPONSE") }
+        let tracks = try await MusicSourceCatalog.tracks(matching: query, in: package)
         var seen = Set<String>()
-        return items.compactMap { item in
-            let track = item["track"] as? [String: Any] ?? item
+        return tracks.compactMap { track in
             guard let trackID = track["trackId"] as? String, seen.insert(trackID).inserted,
                   let title = track["title"] as? String else { return nil }
             let ref = MusicSourceTrackID(packageID: package.id, trackID: trackID)
@@ -63,9 +59,10 @@ final class MusicSourceLibrary {
 
     func resolve(_ ref: MusicSourceTrackID) async throws -> PlaybackSource {
         let package = try package(id: ref.packageID)
-        let response = try await MusicSourceOperation.run("playback.resolve", parameters: [
+        let operation = try await MusicSourceOperation(package: package)
+        let response = try await operation.run("playback.resolve", parameters: [
             "trackId": ref.trackID, "quality": "standard"
-        ], package: package)
+        ])
         guard let uri = response["uri"] as? String else { throw MusicSourceError("UNAVAILABLE") }
         let url: URL
         if uri.hasPrefix("asset://") { url = try package.asset(uri) }

@@ -10,10 +10,16 @@ private final class MusicSourceRedirectPolicy: NSObject, URLSessionTaskDelegate 
 }
 
 @MainActor
-enum MusicSourceOperation {
-    static func run(_ method: String, parameters: [String: Any], package: MusicSourcePackage) async throws -> [String: Any] {
-        let runtime = MusicSourceRuntime()
+struct MusicSourceOperation {
+    let package: MusicSourcePackage
+    private let runtime = MusicSourceRuntime()
+
+    init(package: MusicSourcePackage) async throws {
+        self.package = package
         try await runtime.start()
+    }
+
+    func run(_ method: String, parameters: [String: Any]) async throws -> [String: Any] {
         let settings = try MusicSourceConfiguration.read(package)
         var context: [String: Any] = ["apiVersion": package.manifest.apiVersion, "config": settings,
                                       "storage": [String: String](), "readOnlyStorage": true]
@@ -47,7 +53,7 @@ enum MusicSourceOperation {
         throw MusicSourceError("TOO_MANY_REQUESTS")
     }
 
-    private static func fetch(_ spec: [String: Any], manifest: MusicSourceManifest, session: URLSession) async throws -> [String: Any] {
+    private func fetch(_ spec: [String: Any], manifest: MusicSourceManifest, session: URLSession) async throws -> [String: Any] {
         guard let raw = spec["url"] as? String, let url = URL(string: raw), manifest.allows(url) else {
             throw MusicSourceError("PERMISSION_DENIED")
         }
