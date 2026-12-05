@@ -16,6 +16,7 @@ final class AppSettings {
     static let defaultStartsHeartModeOnLaunch = false
     static let defaultRecognizesClipboardLinksOnLaunch = false
     static let defaultSystemNowPlayingLyricsEnabled = true
+    static let defaultLockScreenFullScreenArtworkEnabled = false
     static var defaultSystemNowPlayingLyricsTitleFormat: String {
         L10n.string("ui.lyrics.format.token.lyrics")
     }
@@ -112,6 +113,8 @@ final class AppSettings {
     static let defaultLyricsHighlightGradientReduction = 0.65
     static let lyricsHighlightGradientReductionRange = 0.0...1.0
     private enum Key {
+        static let lockScreenFullScreenArtworkEnabled =
+            "lockScreenFullScreenArtworkEnabled"
         static let hasCompletedOnboarding = "melox.hasCompletedOnboarding"
         static let cookie = "musicCookie"
         static let quality = "musicQuality"
@@ -313,6 +316,15 @@ final class AppSettings {
             defaults.set(
                 playerVolumeControlMode.rawValue,
                 forKey: Key.playerVolumeControlMode
+            )
+        }
+    }
+
+    var lockScreenFullScreenArtworkEnabled: Bool {
+        didSet {
+            defaults.set(
+                lockScreenFullScreenArtworkEnabled,
+                forKey: Key.lockScreenFullScreenArtworkEnabled
             )
         }
     }
@@ -1345,6 +1357,9 @@ final class AppSettings {
         playerVolumeControlMode = PlayerVolumeControlMode(
             rawValue: defaults.string(forKey: Key.playerVolumeControlMode) ?? ""
         ) ?? Self.defaultPlayerVolumeControlMode
+        lockScreenFullScreenArtworkEnabled = defaults.object(
+            forKey: Key.lockScreenFullScreenArtworkEnabled
+        ) as? Bool ?? Self.defaultLockScreenFullScreenArtworkEnabled
         systemNowPlayingLyricsEnabled = defaults.object(
             forKey: Key.systemNowPlayingLyricsEnabled
         ) as? Bool
@@ -1990,6 +2005,8 @@ final class AppSettings {
     }
 
     func resetPlayerSettings() {
+        lockScreenFullScreenArtworkEnabled =
+            Self.defaultLockScreenFullScreenArtworkEnabled
         quality = .high
         cellularQuality = .high
         playerVolumeControlMode = Self.defaultPlayerVolumeControlMode

@@ -324,7 +324,7 @@
 "ui.settings.catalog.system_lyrics.section" = "System & Extended Lyrics";
 "ui.settings.catalog.system_lyrics.title" = "System Lyrics Display";
 "ui.settings.catalog.system_lyrics.subtitle" = "Now Playing, notification banners, Lock Screen, and Dynamic Island lyrics";
-"ui.settings.catalog.system_lyrics.keywords" = "Control Center|system lyrics|notification lyrics|silent notification|banner|Notification|Live Activity|title format|subtitle|artwork|playback progress";
+"ui.settings.catalog.system_lyrics.keywords" = "Control Center|system lyrics|notification lyrics|silent notification|banner|Notification|Live Activity|title format|subtitle|artwork|playback progress|full-screen artwork|animated artwork|Lock Screen";
 "ui.settings.catalog.skyline.title" = "Full-Screen Skyline Lyrics";
 "ui.settings.catalog.skyline.subtitle" = "Landscape layout, background text, and motion effects";
 "ui.settings.catalog.skyline.keywords" = "landscape|font size|drift|tilt|background lyrics";
@@ -444,6 +444,8 @@
 "ui.settings.system_lyrics.subtitle_format" = "Subtitle Format";
 "ui.settings.system_lyrics.now_playing.section" = "System Now Playing";
 "ui.settings.system_lyrics.now_playing.footer" = "Control Center and the Lock Screen update Now Playing with the current lyric. Turn this off to restore the standard song title and artist.";
+"ui.settings.lock_screen_artwork.enabled" = "Lock Screen Full-Screen Artwork";
+"ui.settings.lock_screen_artwork.footer" = "Show full-screen artwork on supported Lock Screens. Uses animated artwork when available, otherwise a still cover. Videos are downloaded and cached, using up to 100 MB. Display depends on system and accessibility settings.";
 "ui.settings.lyrics_format.section" = "Format Help";
 "ui.settings.lyrics_format.footer" = "Text formats support the {Lyrics}, {Title}, and {Artist} placeholders. An empty field uses the default format.";
 
