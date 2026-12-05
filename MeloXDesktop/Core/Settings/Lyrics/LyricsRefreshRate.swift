@@ -18,6 +18,22 @@ enum LyricsRefreshRate: Int, CaseIterable, Identifiable {
     var minimumInterval: TimeInterval {
         1.0 / Double(rawValue)
     }
+
+    /// Vsync-safe interval for `TimelineView(.animation(minimumInterval:))`.
+    /// Passing an exact `1 / fps` causes SwiftUI to skip display beats whenever
+    /// actual frame timestamps arrive microseconds early. `nil` locks 120 FPS
+    /// to the display's native ProMotion cadence, while lower caps leave enough
+    /// headroom to hit exact integer divisors of 60/120Hz without beat-skipping.
+    var timelineMinimumInterval: TimeInterval? {
+        switch self {
+        case .fps120:
+            nil
+        case .fps90:
+            0.9 / Double(rawValue)
+        case .fps60, .fps30:
+            0.85 / Double(rawValue)
+        }
+    }
 }
 
 private struct EffectiveLyricsRefreshRateKey: EnvironmentKey {

@@ -18,6 +18,7 @@ nonisolated enum AppleMusicLyricsLinePositionPlanner {
         mountedIDsInLyricOrder: [ID],
         currentViewportIDs: Set<ID>,
         targetViewportIDs: Set<ID>,
+        animationOriginID: ID? = nil,
         contentOffsetDelta: Double
     ) -> [PlannedLine<ID>] {
         let viewportUnion = currentViewportIDs.union(targetViewportIDs)
@@ -39,6 +40,26 @@ nonisolated enum AppleMusicLyricsLinePositionPlanner {
             : contentOffsetDelta
         let isReverse = normalizedDelta < 0
         let delayStep: TimeInterval = isReverse ? 0.025 : 0.05
+
+        // For forward movement, start stagger order at the movement origin
+        // when it is mounted so passed rows in the top fade do not consume
+        // stagger slots ahead of the destination row and its neighbors.
+        if !isReverse,
+           let animationOriginID,
+           let originIndex = mountedIDsInLyricOrder.firstIndex(
+               of: animationOriginID
+           ), (firstIndex...lastIndex).contains(originIndex) {
+            return participatingIDs.enumerated().map { offset, id in
+                let index = firstIndex + offset
+                let order = max(index - originIndex, 0)
+                return PlannedLine(
+                    id: id,
+                    order: order,
+                    delay: TimeInterval(max(order - 1, 0)) * delayStep
+                )
+            }
+        }
+
         let lastOrder = participatingIDs.count - 1
 
         return participatingIDs.enumerated().map { index, id in

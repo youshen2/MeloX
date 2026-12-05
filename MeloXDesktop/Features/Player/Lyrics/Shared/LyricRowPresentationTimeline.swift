@@ -1,10 +1,13 @@
 import SwiftUI
 
 /// Drives a lyric row's position and focus presentation from one display
-/// clock. Music's LyricsX renderer owns one display-link-backed animator set;
-/// keeping both values on one SwiftUI timeline avoids nested per-frame updates
-/// of the full lyric text subtree.
-struct LyricRowPresentationTimeline<Content: View>: View {
+/// clock. Rows that are only translating reuse their prebuilt `rowContent`
+/// across movement frames instead of rebuilding `SynchronizedLyricText` on
+/// every frame of a cascade.
+struct LyricRowPresentationTimeline<
+    RowContent: View,
+    PresentedContent: View
+>: View {
     @Environment(\.lyricsRenderingIsActive)
     private var lyricsRenderingIsActive
     @Environment(\.effectiveLyricsRefreshRate)
@@ -14,30 +17,56 @@ struct LyricRowPresentationTimeline<Content: View>: View {
     let focusedLyricID: LyricLine.ID?
     let movementPhase: LyricMovementPhase
     let focusTransition: LyricFocusColorTransition?
-    @ViewBuilder let content: (
-        CGFloat,
-        LyricFocusVisualProgress
-    ) -> Content
+    private let rowContent: (CGFloat) -> RowContent
+    private let presentation:
+        (RowContent, CGFloat, LyricFocusVisualProgress) -> PresentedContent
+
+    init(
+        lyricID: LyricLine.ID,
+        focusedLyricID: LyricLine.ID?,
+        movementPhase: LyricMovementPhase,
+        focusTransition: LyricFocusColorTransition?,
+        @ViewBuilder rowContent: @escaping (CGFloat) -> RowContent,
+        @ViewBuilder presentation: @escaping (
+            RowContent,
+            CGFloat,
+            LyricFocusVisualProgress
+        ) -> PresentedContent
+    ) {
+        self.lyricID = lyricID
+        self.focusedLyricID = focusedLyricID
+        self.movementPhase = movementPhase
+        self.focusTransition = focusTransition
+        self.rowContent = rowContent
+        self.presentation = presentation
+    }
 
     var body: some View {
+        let animatesFocus = focusTransition?.includes(lyricID) == true
+        let staticFocus = stationaryFocusProgress
+        let cachedRow = animatesFocus ? nil : rowContent(staticFocus.color)
+
         // Pausing the existing timeline preserves the text's scale, hover,
         // and annotation animation state when a transition starts or settles.
         TimelineView(
             .animation(
-                minimumInterval: effectiveLyricsRefreshRate.minimumInterval,
-                paused: !requiresContinuousUpdates || !lyricsRenderingIsActive
+                minimumInterval:
+                    effectiveLyricsRefreshRate.timelineMinimumInterval,
+                paused: (!movementPhase.isAnimated && !animatesFocus)
+                    || !lyricsRenderingIsActive
             )
         ) { context in
-            content(
-                movementPhase.presentation(at: context.date).offset,
-                focusProgress(at: context.date)
+            let movementOffset =
+                movementPhase.presentation(at: context.date).offset
+            let focus = animatesFocus
+                ? animatedFocusProgress(at: context.date)
+                : staticFocus
+            presentation(
+                cachedRow ?? rowContent(focus.color),
+                movementOffset,
+                focus
             )
         }
-    }
-
-    private var requiresContinuousUpdates: Bool {
-        movementPhase.isAnimated
-            || focusTransition?.includes(lyricID) == true
     }
 
     private var stationaryFocusProgress: LyricFocusVisualProgress {
@@ -45,9 +74,10 @@ struct LyricRowPresentationTimeline<Content: View>: View {
         return LyricFocusVisualProgress(color: value, blur: value)
     }
 
-    private func focusProgress(at date: Date) -> LyricFocusVisualProgress {
-        guard let focusTransition,
-              focusTransition.includes(lyricID) else {
+    private func animatedFocusProgress(
+        at date: Date
+    ) -> LyricFocusVisualProgress {
+        guard let focusTransition else {
             return stationaryFocusProgress
         }
         return LyricFocusVisualProgress(

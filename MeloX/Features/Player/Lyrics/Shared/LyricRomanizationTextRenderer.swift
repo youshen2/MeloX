@@ -53,22 +53,32 @@ struct LyricRomanizationTextRenderer: TextRenderer {
                 }
 
                 guard effectsStrength > 0 else {
-                    runContext.draw(run)
+                    runContext.draw(run, options: .disablesSubpixelQuantization)
                     continue
                 }
 
+                guard let timing = run[LyricTimingTextAttribute.self],
+                      !timing.isWhitespace else {
+                    drawUnplayed(
+                        run,
+                        effectsStrength: effectsStrength,
+                        in: &runContext
+                    )
+                    continue
+                }
+                let progress = playedProgress(for: timing)
+                if progress >= 1 {
+                    runContext.draw(run, options: .disablesSubpixelQuantization)
+                    continue
+                }
                 drawUnplayed(
                     run,
                     effectsStrength: effectsStrength,
                     in: &runContext
                 )
-                guard let timing = run[LyricTimingTextAttribute.self],
-                      !timing.isWhitespace else {
-                    continue
-                }
                 drawPlayed(
                     run,
-                    progress: playedProgress(for: timing),
+                    progress: progress,
                     in: &runContext
                 )
             }
@@ -95,7 +105,7 @@ struct LyricRomanizationTextRenderer: TextRenderer {
                 1
                 - (1 - normalizedUnplayedOpacity) * effectsStrength
         }
-        unplayedContext.draw(run)
+        unplayedContext.draw(run, options: .disablesSubpixelQuantization)
     }
 
     private func drawPlayed(
@@ -105,7 +115,7 @@ struct LyricRomanizationTextRenderer: TextRenderer {
     ) {
         guard progress > 0 else { return }
         guard progress < 1 else {
-            context.draw(run)
+            context.draw(run, options: .disablesSubpixelQuantization)
             return
         }
 
@@ -164,7 +174,7 @@ struct LyricRomanizationTextRenderer: TextRenderer {
                 )
             )
         }
-        playedContext.draw(run)
+        playedContext.draw(run, options: .disablesSubpixelQuantization)
     }
 
     private func playedProgress(

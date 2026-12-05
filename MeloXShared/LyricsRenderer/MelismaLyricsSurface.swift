@@ -22,6 +22,17 @@ struct MelismaLyricsSurface {
         var duration: TimeInterval = 0
         var seekRevision: Int?
         var lyricTapRevision: Int?
+
+        func hasSameLines(as candidate: [LyricLine]) -> Bool {
+            guard lines.count == candidate.count else { return false }
+            let sameStorage = lines.withUnsafeBufferPointer { lhs in
+                candidate.withUnsafeBufferPointer { rhs in
+                    lhs.baseAddress == rhs.baseAddress
+                }
+            }
+            if sameStorage { return true }
+            return lines == candidate
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -58,15 +69,28 @@ struct MelismaLyricsSurface {
         config.palette.backgroundInactive = ink(0.55)
         config.palette.backgroundKaraoke = ink(0.9)
         if view.configuration != config { view.configuration = config }
-        view.onSeek = settings.lyricsTapToSeek ? {
-            player.seek(to: $0)
-            state.lyricTapRevision = player.seekRevision
-        } : nil
         // The renderer interpolates between the player's published clock samples.
         _ = player.progress
-        let changed = state.lines != lines
+        let changed = !state.hasSameLines(as: lines)
         if changed { state.hasWordTiming = lines.contains(where: \.isSyllableSynced) }
         let advance = settings.effectiveLyricsAdvanceTime(hasSyllableSyncedLyrics: state.hasWordTiming)
+        view.onSeek = settings.lyricsTapToSeek ? { [weak view] target in
+            player.seek(to: target)
+            state.lyricTapRevision = player.seekRevision
+            state.seekRevision = player.seekRevision
+            let targetTime = max(0, target + advance)
+            if let view {
+                _ = view.synchronize(
+                    time: targetTime,
+                    playing: player.isPlaying,
+                    seek: true,
+                    motion: reduceMotion ? .immediate : .cascade
+                )
+                if !player.isPlaying && !view.bounds.isEmpty {
+                    view.render(at: CACurrentMediaTime())
+                }
+            }
+        } : nil
         let time = max(0, player.estimatedProgress() + advance)
         let playing = player.isPlaying
         let duration = Double(player.currentSong?.durationMS ?? 0) / 1000

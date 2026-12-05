@@ -349,7 +349,10 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             host: hostTime,
             force: seek || discontinuity
         )
-        if seek || discontinuity {
+        // Preserve an in-flight tap-seek cascade when the audio engine finishes
+        // seeking asynchronously and publishes a small playback discontinuity.
+        let activeSeekCascade = !seek && discontinuity && hostTime < cascadeUntil
+        if seek || (discontinuity && !activeSeekCascade) {
             seekPending = true; pendingSeekMotion = motion; interaction.resume()
             // A real seek supersedes a wake animation. A loaded document owns
             // its entrance until the position spring settles: transport
@@ -702,13 +705,34 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
         let position = seekPreview
             ? .nonBouncyPosition(from: configuredSpring)
             : configuredSpring
-        // Clicks cascade in visual reading order. Scrubbing moves the stack
+        // Clicks cascade in movement direction: top-to-bottom on forward jumps
+        // and bottom-to-top on reverse jumps. Scrubbing moves the stack
         // directly, and cannot leave delayed springs from a previous click.
         let seekCascade = ((seek && seekMotion == .cascade) || returning) && !reflowed && configuration.spring
         let immediateSeek = seek && seekMotion == .immediate
-        if seekCascade { cascadeUntil = now+0.7 }
+        if seekCascade { cascadeUntil = now+0.75 }
         if immediateSeek { cascadeUntil = 0 }
-        let firstVisible = groups.firstIndex { $0.y.value(now)+$0.layout.expandedHeight >= 0 } ?? 0
+        let firstCurrentVisible = groups.firstIndex { $0.y.value(now)+$0.layout.expandedHeight >= 0 }
+        let lastCurrentVisible = groups.lastIndex { $0.y.value(now) <= bounds.height }
+        let firstTargetVisible = groups.indices.first { origin+offsets[$0]+heights[$0] >= 0 }
+        let lastTargetVisible = groups.indices.last { origin+offsets[$0] <= bounds.height }
+        let focusCurrentY = groups.indices.contains(focusIndex) ? groups[focusIndex].y.value(now) : 0
+        let focusTargetY = offsets.indices.contains(focusIndex) ? origin+offsets[focusIndex] : focusCurrentY
+        let isReverseSeekCascade = focusTargetY > focusCurrentY + 0.5
+        let seekViewportsOverlap: Bool = {
+            guard let fc = firstCurrentVisible, let lc = lastCurrentVisible,
+                  let ft = firstTargetVisible, let lt = lastTargetVisible else {
+                return false
+            }
+            return fc <= lt && ft <= lc
+        }()
+        let forwardCascadeAnchor = seekViewportsOverlap
+            ? (firstCurrentVisible ?? 0)
+            : (firstTargetVisible ?? 0)
+        let reverseCascadeAnchor = seekViewportsOverlap
+            ? (lastCurrentVisible ?? max(groups.count-1, 0))
+            : (lastTargetVisible ?? max(groups.count-1, 0))
+        let reverseCascadeStep = min(configuration.motion.clickStagger, 0.03)
         var stagger = 0.0, baseDelay = reflowed ? 0 : 0.05
         // Snapshot capture stays on the main thread. Keep only one row per view
         // in flight so repeated display ticks cannot build a blur backlog.
@@ -763,9 +787,16 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
                 // from applying the critically damped resize spring to the
                 // authored lyric movement, which otherwise reads as a hitch.
                 group.isReflowing = false; group.reflowTarget = nil
-                let delay = seekCascade
-                    ? min(0.6,Double(max(0,i-firstVisible))*configuration.motion.clickStagger)
-                    : (focusChanged && !seekPreview ? stagger : 0)
+                let delay: Double
+                if seekCascade {
+                    if isReverseSeekCascade {
+                        delay = min(0.6, Double(max(0, reverseCascadeAnchor - i)) * reverseCascadeStep)
+                    } else {
+                        delay = min(0.6, Double(max(0, i - forwardCascadeAnchor)) * configuration.motion.clickStagger)
+                    }
+                } else {
+                    delay = focusChanged && !seekPreview ? stagger : 0
+                }
                 if seekCascade { group.cascadeStart = now+delay }
                 let remainingDelay = now < cascadeUntil ? max(0,group.cascadeStart-now) : delay
                 group.y.retarget(target,at:now,delay:remainingDelay,parameters:position)
@@ -916,8 +947,10 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
                 // settled check. Avoid walking every glyph again on every
                 // display tick while it remains in the static state.
                 && (group.isRasterized || group.settled(now))
-            // A blurred row is always rendered from its baked bitmap, and its
-            // radius is followed by re-baking.
+            // A blurred row is always rendered from its baked bitmap. Bake
+            // directly at `blurTarget` (let `bakeTransition()` handle the
+            // cross-fade) instead of re-capturing the layer tree on the main
+            // thread at every intermediate ramp radius.
             let canBake = group.isVisible
                 && !active
                 && !presentationActive
@@ -929,7 +962,7 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
                 // the visible rows sharp for seconds. The row's own content
                 // being static (checked below) is what a bake actually needs.
                 && !group.isReflowing
-                && blur > 0.01
+                && blurTarget > 0.01
                 // A hovered row would bake the hover tint into the bitmap and
                 // outlive the pointer, so leave it on the live path.
                 && !group.isHovered
@@ -994,9 +1027,9 @@ func usesVisualWordTiming(_ line: LyricLine, document: LyricsDocument) -> Bool {
             // here the bitmap is produced from the content that was just updated.
             // The one-row budget keeps baking from stacking synchronous
             // rasterization work into a single display tick.
-            let bakeScale = blur >= 1 ? max(1, backingScale*0.5) : backingScale
+            let bakeScale = blurTarget >= 1 ? max(1, backingScale*0.5) : backingScale
             if canBake, bakeBudget > 0,
-               group.bakeBlur(radius: blur, scale: bakeScale, renderScale: renderScale, colorSpace: displayColorSpace, tolerance: 0.3) {
+               group.bakeBlur(radius: blurTarget, scale: bakeScale, renderScale: renderScale, colorSpace: displayColorSpace, tolerance: 0.3) {
                 bakeBudget -= 1
             }
             // Keep rasterization for static sharp rows only: a baked row is a

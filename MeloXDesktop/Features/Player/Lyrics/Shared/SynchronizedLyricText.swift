@@ -430,12 +430,12 @@ struct SynchronizedLyricText: View {
     private var synchronizedPrimaryLyric: some View {
         TimelineView(
             .animation(
-                minimumInterval: effectiveLyricsRefreshRate.minimumInterval,
+                minimumInterval: effectiveLyricsRefreshRate.timelineMinimumInterval,
                 paused: !presentsTimedLyrics
                     || !player.isPlaying || !lyricsRenderingIsActive
             )
-        ) { _ in
-            let playbackTime = player.estimatedProgress(at: .now)
+        ) { timeline in
+            let playbackTime = player.estimatedProgress(at: timeline.date)
                 + settings.wordByWordLyricsAdvanceTime
                 + (motionProfile?.animationHeadstart ?? 0)
 

@@ -2,7 +2,12 @@ import SwiftUI
 
 /// Samples movement and focus at the same display timestamp. Keeping this
 /// container mounted also preserves the text's in-flight scale and layout.
-struct LyricRowPresentationTimeline<Content: View>: View {
+/// Rows that are only translating reuse their prebuilt `rowContent` across
+/// movement frames instead of rebuilding `SynchronizedLyricText` at 60–120 FPS.
+struct LyricRowPresentationTimeline<
+    RowContent: View,
+    PresentedContent: View
+>: View {
     @Environment(\.effectiveLyricsRefreshRate)
     private var effectiveLyricsRefreshRate
 
@@ -11,30 +16,68 @@ struct LyricRowPresentationTimeline<Content: View>: View {
     let movementPhase: LyricMovementPhase
     let focusTransition: LyricFocusColorTransition?
     let isActive: Bool
-    @ViewBuilder let content: (CGFloat, LyricFocusVisualProgress) -> Content
+    private let rowContent: (CGFloat) -> RowContent
+    private let presentation:
+        (RowContent, CGFloat, LyricFocusVisualProgress) -> PresentedContent
+
+    init(
+        lyricID: LyricLine.ID,
+        focusedLyricID: LyricLine.ID?,
+        movementPhase: LyricMovementPhase,
+        focusTransition: LyricFocusColorTransition?,
+        isActive: Bool,
+        @ViewBuilder rowContent: @escaping (CGFloat) -> RowContent,
+        @ViewBuilder presentation: @escaping (
+            RowContent,
+            CGFloat,
+            LyricFocusVisualProgress
+        ) -> PresentedContent
+    ) {
+        self.lyricID = lyricID
+        self.focusedLyricID = focusedLyricID
+        self.movementPhase = movementPhase
+        self.focusTransition = focusTransition
+        self.isActive = isActive
+        self.rowContent = rowContent
+        self.presentation = presentation
+    }
 
     var body: some View {
+        let animatesFocus = focusTransition?.includes(lyricID) == true
+        let staticFocus = stationaryFocusProgress
+        let cachedRow = animatesFocus ? nil : rowContent(staticFocus.color)
+
         TimelineView(
             .animation(
-                minimumInterval: effectiveLyricsRefreshRate.minimumInterval,
-                paused: !requiresContinuousUpdates || !isActive
+                minimumInterval:
+                    effectiveLyricsRefreshRate.timelineMinimumInterval,
+                paused: (!movementPhase.isAnimated && !animatesFocus)
+                    || !isActive
             )
         ) { context in
-            content(
-                movementPhase.presentation(at: context.date).offset,
-                focusProgress(at: context.date)
+            let movementOffset =
+                movementPhase.presentation(at: context.date).offset
+            let focus = animatesFocus
+                ? animatedFocusProgress(at: context.date)
+                : staticFocus
+            presentation(
+                cachedRow ?? rowContent(focus.color),
+                movementOffset,
+                focus
             )
         }
     }
 
-    private var requiresContinuousUpdates: Bool {
-        movementPhase.isAnimated || focusTransition?.includes(lyricID) == true
+    private var stationaryFocusProgress: LyricFocusVisualProgress {
+        let value: CGFloat = lyricID == focusedLyricID ? 1 : 0
+        return LyricFocusVisualProgress(color: value, blur: value)
     }
 
-    private func focusProgress(at date: Date) -> LyricFocusVisualProgress {
-        guard let focusTransition, focusTransition.includes(lyricID) else {
-            let value: CGFloat = lyricID == focusedLyricID ? 1 : 0
-            return LyricFocusVisualProgress(color: value, blur: value)
+    private func animatedFocusProgress(
+        at date: Date
+    ) -> LyricFocusVisualProgress {
+        guard let focusTransition else {
+            return stationaryFocusProgress
         }
         return LyricFocusVisualProgress(
             color: focusTransition.colorProgress(for: lyricID, at: date),

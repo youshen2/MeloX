@@ -298,7 +298,7 @@ struct EmphasisEnvelope {
         // boundary; sampling the full sine after 0.5 would otherwise make it
         // fall back to zero while the line is still being sung.
         let rising = min(0.5,progress)
-        return Curves.sampled(rising) { sin($0 * .pi) }
+        return sin(rising * .pi)
     }
     private func floatValue(
         at time: Double,
@@ -332,7 +332,7 @@ struct EmphasisEnvelope {
         // Keep the per-character rise, but hold its apex until the shared
         // line fall starts. The old full emphasis curve returned to zero per
         // character and was the remaining source of granular vertical motion.
-        return Curves.sampled(min(0.5,progress),value:Curves.emphasis)
+        return Curves.emphasis(min(0.5,progress))
     }
 
     private func emphasisYValue(
@@ -372,7 +372,7 @@ struct EmphasisEnvelope {
         if isLast { amount *= 1.6; blur *= 1.5; animatedDuration *= 1.2 }
         amount = min(1.2,amount); blur = min(0.8,blur)
         let delay = start + animatedDuration/2.5/Double(max(1,anchorCharacters))*Double(character)
-        let e = Curves.sampled((time-delay)/animatedDuration,value:Curves.emphasis)
+        let e = Curves.emphasis((time-delay)/animatedDuration)
         let yEmphasis = emphasisYValue(
             at: time,
             character: character,

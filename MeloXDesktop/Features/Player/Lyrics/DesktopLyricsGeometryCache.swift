@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// Keeps transient layout measurements out of SwiftUI's invalidation graph.
 ///
@@ -21,6 +22,59 @@ final class DesktopLyricsGeometryCache {
     private var lastNotifiedViewportSize: CGSize = .zero
     private var pendingLayoutSynchronization: Task<Void, Never>?
     private var pendingViewportSettlement: Task<Void, Never>?
+    private var frameWaiters: [LyricLine.ID: [UUID: () -> Void]] = [:]
+
+    func waitForFrameUpdate(
+        for id: LyricLine.ID,
+        timeout: Duration = .milliseconds(24)
+    ) async {
+        guard !Task.isCancelled else { return }
+        let token = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                var resumed = false
+                let resumeOnce: @MainActor () -> Void = { [weak self] in
+                    guard !resumed else { return }
+                    resumed = true
+                    self?.removeFrameWaiter(id: id, token: token)
+                    continuation.resume()
+                }
+                frameWaiters[id, default: [:]][token] = resumeOnce
+                Task { @MainActor in
+                    try? await Task.sleep(for: timeout)
+                    resumeOnce()
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.cancelFrameWaiter(id: id, token: token)
+            }
+        }
+    }
+
+    private func notifyFrameUpdated(for id: LyricLine.ID) {
+        guard let waiters = frameWaiters.removeValue(forKey: id) else {
+            return
+        }
+        for waiter in waiters.values {
+            waiter()
+        }
+    }
+
+    private func removeFrameWaiter(id: LyricLine.ID, token: UUID) {
+        frameWaiters[id]?.removeValue(forKey: token)
+        if frameWaiters[id]?.isEmpty == true {
+            frameWaiters.removeValue(forKey: id)
+        }
+    }
+
+    private func cancelFrameWaiter(id: LyricLine.ID, token: UUID) {
+        let waiter = frameWaiters[id]?.removeValue(forKey: token)
+        if frameWaiters[id]?.isEmpty == true {
+            frameWaiters.removeValue(forKey: id)
+        }
+        waiter?()
+    }
 
     /// Returns `true` only for a meaningful change after the initial size has
     /// been recorded. This lets the view debounce live-resize correction
@@ -68,6 +122,7 @@ final class DesktopLyricsGeometryCache {
 
         frameByID[id] = frame
         layoutHeightByID[id] = frame.height
+        notifyFrameUpdated(for: id)
         return FrameUpdate(
             frameChanged: frameChanged,
             layoutHeightChanged: layoutHeightChanged
@@ -113,6 +168,7 @@ final class DesktopLyricsGeometryCache {
         frameByID.removeValue(forKey: id)
         layoutHeightByID.removeValue(forKey: id)
         annotationHeightByID.removeValue(forKey: id)
+        notifyFrameUpdated(for: id)
     }
 
     func removeInterludeMeasurements(for id: LyricInterlude.ID) {
@@ -126,6 +182,13 @@ final class DesktopLyricsGeometryCache {
         interludeFrameByID.removeAll(keepingCapacity: true)
         layoutHeightByID.removeAll(keepingCapacity: true)
         annotationHeightByID.removeAll(keepingCapacity: true)
+        let pending = frameWaiters
+        frameWaiters.removeAll(keepingCapacity: true)
+        for waiters in pending.values {
+            for waiter in waiters.values {
+                waiter()
+            }
+        }
     }
 
     func cancelPendingLayoutSynchronization() {

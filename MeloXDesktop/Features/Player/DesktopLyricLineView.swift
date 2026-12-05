@@ -120,28 +120,23 @@ struct DesktopLyricLineView: View, Equatable {
         let dimAmount = min(max(model.settings.lyricsDimAmount, 0), 1)
         let isLineHovered = isHovered
 
-        DesktopTargetDrivenLyricBlur(
-            focusRadius: focusBlurRadius,
-            focusAnimation: focusEffectAnimation,
-            isHovered: isLineHovered
-        ) {
-            LyricRowPresentationTimeline(
+        let presentedRow = LyricRowPresentationTimeline(
                 lyricID: line.id,
                 focusedLyricID: visualHighlightedLyricID,
                 movementPhase: movementPhase,
                 focusTransition: focusColorTransition
-            ) { movementOffset, focusProgress in
+            ) { focusColorProgress in
                 Button {
                     if model.settings.lyricsTapToSeek {
-                        onSeek()
                         model.player.seek(to: line.time)
+                        onSeek()
                     }
                 } label: {
                     SynchronizedLyricText(
                         line: line,
                         isPlaybackLine: isPlaybackLine,
                         isVocalActive: isActualPlaybackLine,
-                        playbackFocusProgress: focusProgress.color,
+                        playbackFocusProgress: focusColorProgress,
                         usesPseudoTiming:
                             model.settings.lyricsPseudoWordByWord
                             && !hasSyllableSyncedLyrics,
@@ -195,64 +190,79 @@ struct DesktopLyricLineView: View, Equatable {
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(
-                    isHovered
-                        ? 1
-                        : isActiveIndependentVocalLine
+            } presentation: { rowContent, movementOffset, focusProgress in
+                rowContent
+                    .opacity(
+                        isHovered
                             ? 1
-                        : motionProfile == nil
-                            ? lyricEmphasis(
-                                focusProgress: focusProgress.color,
-                                dimAmount: dimAmount
-                            )
-                            : Self.appleMusicLyricFocusOpacity(
-                                focusProgress: focusProgress.color,
-                                motionProfile: motionProfile
-                            )
-                )
-                .visualEffect { content, geometry in
-                    let frame = geometry.frame(
-                        in: .scrollView(axis: .vertical)
-                    )
-                    let distance = abs(
-                        frame.midY
-                            + movementOffset
-                            - visualFocusAnchorY
-                    )
-                    let blurRadius = Self.lyricDistanceBlurRadius(
-                        forPixelDistance: distance,
-                        lyricStride: lyricStride,
-                        intensity: blurIntensity * distanceBlurScale,
-                        focusProgress: focusProgress.blur,
-                        usesNearestAppleMusicBlurRadius:
-                            isBlurFocusLine
-                                || isPrecedingFocusLine
-                                || isFollowingFocusLine,
-                        motionProfile: motionProfile
-                    )
-                    let opacity =
-                        isActiveIndependentVocalLine
-                            ? 1
+                            : isActiveIndependentVocalLine
+                                ? 1
                             : motionProfile == nil
-                                ? Self.lyricDistanceOpacity(
-                                    forPixelDistance: distance,
-                                    lyricStride: lyricStride,
-                                    dimAmount: dimAmount,
-                                    focusProgress: focusProgress.color
+                                ? lyricEmphasis(
+                                    focusProgress: focusProgress.color,
+                                    dimAmount: dimAmount
                                 )
-                                : 1
-                    return
-                        content
-                        .blur(
-                            radius:
-                                isLineHovered
-                                    || isActiveIndependentVocalLine
-                                    ? 0
-                                    : blurRadius
+                                : Self.appleMusicLyricFocusOpacity(
+                                    focusProgress: focusProgress.color,
+                                    motionProfile: motionProfile
+                                )
+                    )
+                    .visualEffect { content, geometry in
+                        let frame = geometry.frame(
+                            in: .scrollView(axis: .vertical)
                         )
-                        .opacity(isLineHovered ? 1 : opacity)
-                    .offset(y: movementOffset)
+                        let distance = abs(
+                            frame.midY
+                                + movementOffset
+                                - visualFocusAnchorY
+                        )
+                        let blurRadius = Self.lyricDistanceBlurRadius(
+                            forPixelDistance: distance,
+                            lyricStride: lyricStride,
+                            intensity: blurIntensity * distanceBlurScale,
+                            focusProgress: focusProgress.blur,
+                            usesNearestAppleMusicBlurRadius:
+                                isBlurFocusLine
+                                    || isPrecedingFocusLine
+                                    || isFollowingFocusLine,
+                            motionProfile: motionProfile
+                        )
+                        let opacity =
+                            isActiveIndependentVocalLine
+                                ? 1
+                                : motionProfile == nil
+                                    ? Self.lyricDistanceOpacity(
+                                        forPixelDistance: distance,
+                                        lyricStride: lyricStride,
+                                        dimAmount: dimAmount,
+                                        focusProgress: focusProgress.color
+                                    )
+                                    : 1
+                        return
+                            content
+                            .blur(
+                                radius:
+                                    isLineHovered
+                                        || isActiveIndependentVocalLine
+                                        ? 0
+                                        : blurRadius
+                            )
+                            .opacity(isLineHovered ? 1 : opacity)
+                            .offset(y: movementOffset)
+                    }
+            }
+
+        Group {
+            if motionProfile == nil {
+                DesktopTargetDrivenLyricBlur(
+                    focusRadius: focusBlurRadius,
+                    focusAnimation: focusEffectAnimation,
+                    isHovered: isLineHovered
+                ) {
+                    presentedRow
                 }
+            } else {
+                presentedRow
             }
         }
         .contentShape(.rect)

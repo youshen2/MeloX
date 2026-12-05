@@ -18,7 +18,7 @@ struct DesktopSynchronizedLyricText: View {
         TimelineView(
             .animation(
                 minimumInterval:
-                    model.settings.lyricsRefreshRate.minimumInterval,
+                    model.settings.lyricsRefreshRate.timelineMinimumInterval,
                 paused: !model.player.isPlaying
                     || !lyricsRenderingIsActive
             )

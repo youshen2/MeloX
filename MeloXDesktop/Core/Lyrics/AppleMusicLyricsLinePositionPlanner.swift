@@ -31,18 +31,19 @@ nonisolated enum AppleMusicLyricsLinePositionPlanner {
             : profile.forwardCascadeDelay
 
         // Music.app keeps the complete old/new viewport union in the
-        // position-descriptor array. Rows on the trailing side of the
-        // movement origin still animate, but they do not consume stagger
-        // positions before the source and adjacent destination rows.
-        if let animationOriginID,
+        // position-descriptor array. For forward movement, start stagger order
+        // at the movement origin when it is mounted so passed rows in the top
+        // fade do not consume stagger slots before the destination row and its
+        // neighbors. For reverse movement, stagger across the entire visible
+        // span bottom-to-top so rows below the previous focus still wave down.
+        if !isReverse,
+           let animationOriginID,
            let originIndex = mountedIDsInLyricOrder.firstIndex(
                of: animationOriginID
            ), (firstIndex...lastIndex).contains(originIndex) {
             return participatingIDs.enumerated().map { offset, id in
                 let index = firstIndex + offset
-                let order = isReverse
-                    ? max(originIndex - index, 0)
-                    : max(index - originIndex, 0)
+                let order = max(index - originIndex, 0)
                 return PlannedLine(
                     id: id,
                     order: order,

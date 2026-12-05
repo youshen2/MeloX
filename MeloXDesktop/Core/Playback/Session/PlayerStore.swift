@@ -1235,11 +1235,20 @@ final class PlayerStore {
             sample.position
         )
         progress = measuredProgress
-        reanchorPlaybackTimeline(
-            to: measuredProgress,
-            rate: sample.rate,
-            at: sample.sampledAt
-        )
+        if sample.origin == .periodic {
+            playbackTimelineClock.synchronizePeriodic(
+                to: measuredProgress,
+                rate: sample.rate,
+                at: sample.sampledAt,
+                duration: playbackDurationLimit
+            )
+        } else {
+            reanchorPlaybackTimeline(
+                to: measuredProgress,
+                rate: sample.rate,
+                at: sample.sampledAt
+            )
+        }
         updateNowPlayingLyricMetadata()
         updateLyricsLiveActivity()
         updateLyricsNotification()
