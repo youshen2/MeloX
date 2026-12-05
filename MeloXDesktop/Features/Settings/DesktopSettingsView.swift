@@ -21,6 +21,9 @@ struct DesktopSettingsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .tabItem { Label("ui.desktop.settings.tab.features", systemImage: "switch.2") }
                     .tag(DesktopSettingsTab.features)
+                MusicSourceSettingsView()
+                    .tabItem { Label("ui.sources.title", systemImage: "puzzlepiece.extension") }
+                    .tag(DesktopSettingsTab.musicSources)
                 DesktopPlaybackAndLyricsSettingsView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .tabItem { Label("ui.settings.playback.section.playback", systemImage: "play.circle") }
@@ -101,6 +104,7 @@ struct DesktopSettingsView: View {
 private enum DesktopSettingsTab: Hashable {
     case general
     case features
+    case musicSources
     case playback
     case files
     case advanced
@@ -109,6 +113,7 @@ private enum DesktopSettingsTab: Hashable {
         switch self {
         case .general: 570
         case .features: 480
+        case .musicSources: 480
         case .playback: 620
         case .files: 620
         case .advanced: 600
@@ -173,8 +178,6 @@ private struct DesktopGeneralSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-
-            MusicSourceSettingsSection()
 
             Section("ui.desktop.settings.appearance") {
                 Toggle("ui.settings.general.collection_track_artwork", isOn: $settings.showsCollectionTrackArtwork)

@@ -9,8 +9,10 @@
 /* Begin PBXBuildFile section */
 		A1D0AD000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		ACDD00000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
+		ADED00000000000000000001 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		ACDD00000000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
+		ADED00000000000000000002 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
 		B1000000000000000000000B /* MeloX Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MeloX Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000010 /* QRCode in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000012 /* QRCode */; };
@@ -170,6 +172,7 @@
 			files = (
 				A1D0AD000000000000000001 /* GRDB in Frameworks */,
 				ACDD00000000000000000001 /* ZIPFoundation in Frameworks */,
+				ADED00000000000000000001 /* MQTTNIO in Frameworks */,
 				AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */,
 				F60000000000000000000001 /* AudioStreaming in Frameworks */,
 				C20000000000000000000001 /* NukeUI in Frameworks */,
@@ -190,6 +193,7 @@
 			files = (
 				D3000000000000000000000B /* GRDB in Frameworks */,
 				ACDD00000000000000000002 /* ZIPFoundation in Frameworks */,
+				ADED00000000000000000002 /* MQTTNIO in Frameworks */,
 				AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */,
 				F60000000000000000000002 /* AudioStreaming in Frameworks */,
 			);
@@ -279,6 +283,7 @@
 			packageProductDependencies = (
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
+				ADED00000000000000000004 /* MQTTNIO */,
 				AD6900000000000000000004 /* MeloXLyricsRenderer */,
 				F60000000000000000000004 /* AudioStreaming */,
 				C20000000000000000000003 /* NukeUI */,
@@ -334,6 +339,7 @@
 			packageProductDependencies = (
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
+				ADED00000000000000000004 /* MQTTNIO */,
 				AD6900000000000000000004 /* MeloXLyricsRenderer */,
 				F60000000000000000000004 /* AudioStreaming */,
 			);
@@ -388,6 +394,7 @@
 			packageReferences = (
 				A1D0AD000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 				ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+				ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */,
 				B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */,
 				AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */,
 				F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */,
@@ -1038,6 +1045,14 @@
 				minimumVersion = 0.9.20;
 			};
 		};
+		ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sroebert/mqtt-nio.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.8.1;
+			};
+		};
 		C20000000000000000000002 /* XCRemoteSwiftPackageReference "Nuke" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/kean/Nuke.git";
@@ -1058,6 +1073,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
+		};
+		ADED00000000000000000004 /* MQTTNIO */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */;
+			productName = MQTTNIO;
 		};
 		B10000000000000000000012 /* QRCode */ = {
 			isa = XCSwiftPackageProductDependency;

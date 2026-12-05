@@ -9,6 +9,7 @@ enum SettingsRoute: Hashable {
     case general
     case tabLayout
     case contentFeatures
+    case musicSources
     case content
     case storage
     case skylineLyrics
@@ -103,6 +104,13 @@ enum SettingsCatalog {
                     systemImage: "switch.2",
                     keywords: L10n.keywords("ui.settings.catalog.features.keywords")
                         + L10n.keywords("ui.settings.background_mix.keywords")
+                ),
+                SettingsCatalogItem(
+                    route: .musicSources,
+                    title: L10n.string("ui.sources.title"),
+                    subtitle: L10n.string("ui.sources.settings.subtitle"),
+                    systemImage: "puzzlepiece.extension",
+                    keywords: L10n.keywords("ui.sources.settings.keywords")
                 ),
                 SettingsCatalogItem(
                     route: .content,

@@ -4,6 +4,7 @@
 
 ### 简体中文
 
+- 增加了独立的音乐插件源设置，支持 QQ 音乐扫码登录和插件提供的网页登录，搜索与播放可沿用已登录的账号
 - 增加了首页、音乐库和底部标签栏的独立显示开关与排序，同一页面可在多处显示，首页的推荐也可隐藏或移动
 - 增加了歌单、排行榜和专辑曲目列表的封面展示，封面与序号并排显示，可在通用设置中关闭
 - 增加了锁屏全屏封面，可在系统播放设置中开启。支持网易云动态封面，没有动态素材时显示静态封面（感谢 @Hurt-In-Dream）
@@ -18,6 +19,7 @@
 
 ### English
 
+- Added dedicated Music Sources settings with QR and web sign-in. Search and playback use the account signed in to each source, including QQ Music
 - Added independent visibility and ordering for pages in Home, Library, and the tab bar. Pages can appear in multiple locations, and For You can be moved or hidden on Home
 - Added artwork alongside track numbers in playlists, charts, and albums, with an option to hide it in General settings
 - Added optional full-screen Lock Screen artwork with animated NetEase covers and a static fallback (thanks to @Hurt-In-Dream)
@@ -34,6 +36,7 @@
 
 ### 简体中文
 
+- 增加了独立的音乐插件源设置，支持 QQ 音乐扫码登录和插件提供的网页登录，搜索与播放可沿用已登录的账号
 - 增加了专辑曲目封面，歌单和排行榜也统一在序号左侧显示封面，可在通用设置中关闭
 - 增加了歌手全部歌曲和专辑的浏览与搜索，可点击歌曲或专辑中的歌手署名进入详情页（感谢 @hellomyonly55）
 - 增加了悬浮歌词的上一首和下一首按钮，歌名跟随歌词对齐，前奏显示三点提示，背景透明度可调至零
@@ -44,6 +47,7 @@
 
 ### English
 
+- Added dedicated Music Sources settings with QR and web sign-in. Search and playback use the account signed in to each source, including QQ Music
 - Added artwork to album tracks and placed it before the track number in playlists and charts. Artwork can be hidden in General settings
 - Added browsing and search across an artist’s songs and albums. Select an artist credit to open their page (thanks to @hellomyonly55)
 - Added previous and next controls to floating lyrics, aligned the title with the lyrics, showed dots during intros, and allowed a fully transparent background

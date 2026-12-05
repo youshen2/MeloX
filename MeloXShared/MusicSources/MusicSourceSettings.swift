@@ -1,7 +1,15 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct MusicSourceSettingsSection: View {
+struct MusicSourceSettingsView: View {
+    var body: some View {
+        Form { MusicSourceSettingsSection() }
+            .formStyle(.grouped)
+            .navigationTitle("ui.sources.title")
+    }
+}
+
+private struct MusicSourceSettingsSection: View {
     private let library = MusicSourceLibrary.shared
     @State private var importing = false
     @State private var candidate: MusicSourcePackage?
@@ -53,6 +61,9 @@ private struct MusicSourceEditor: View {
         NavigationStack {
             Form {
                 LabeledContent("ui.sources.version", value: package.manifest.version)
+                if !package.loginMethods.isEmpty {
+                    MusicSourceAccountSection(package: package)
+                }
                 Section("ui.sources.network") {
                     ForEach(package.manifest.permissions.network, id: \.self) { Text(verbatim: $0) }
                 }
@@ -64,7 +75,7 @@ private struct MusicSourceEditor: View {
                         TextField(field.label, text: binding)
                     }
                 }
-                if !MusicSourceLibrary.shared.builtInIDs.contains(package.id) {
+                if !MusicSourceLibrary.shared.builtInDigests.contains(package.digest) {
                     Button("ui.sources.remove", role: .destructive) {
                         do { try MusicSourceLibrary.shared.remove(package); dismiss() }
                         catch { errorMessage = error.localizedDescription }
@@ -78,7 +89,7 @@ private struct MusicSourceEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("ui.common.cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("ui.common.done") {
-                        do { try MusicSourceConfiguration.save(values, for: package); dismiss() }
+                        do { try MusicSourceLibrary.shared.saveConfiguration(values, for: package); dismiss() }
                         catch { errorMessage = error.localizedDescription }
                     }
                 }
