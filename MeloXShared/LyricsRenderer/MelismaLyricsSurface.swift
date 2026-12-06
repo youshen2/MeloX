@@ -1,10 +1,5 @@
 import SwiftUI
-import MeloXLyricsRenderer
-#if os(iOS)
-import MobileMelismaKit
-#else
 import MelismaKit
-#endif
 
 struct MelismaLyricsSurface {
     @Environment(\.self) private var environment
@@ -37,16 +32,16 @@ struct MelismaLyricsSurface {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    @MainActor private func update(_ view: RendererView, state: Coordinator) {
+    @MainActor private func update(_ view: LyricsView, state: Coordinator) {
         let becameVisible = active && !view.automaticDisplayUpdates
         if active != view.automaticDisplayUpdates { view.automaticDisplayUpdates = active }
         guard active else { return }
 
         let color = foreground.resolve(in: environment)
-        func ink(_ alpha: Double) -> RendererColor {
-            RendererColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
+        func ink(_ alpha: Double) -> LyricsColor {
+            LyricsColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
         }
-        var config = RendererConfiguration()
+        var config = LyricsConfiguration()
         #if os(iOS)
         // The player already applies the lyric advance to the playback clock.
         // Follow the authored intervals and release each voice when it ends.
@@ -103,7 +98,7 @@ struct MelismaLyricsSurface {
         if changed || state.duration != duration {
             state.lines = lines
             state.duration = duration
-            view.install(document: RendererDocument(lines: lines, duration: duration), time: time, playing: playing)
+            view.install(document: LyricsDocument(lines: lines, duration: duration), time: time, playing: playing)
         } else {
             let seek = becameVisible || state.seekRevision != player.seekRevision
             let lyricTap = !becameVisible && seek && state.lyricTapRevision == player.seekRevision
@@ -118,14 +113,14 @@ struct MelismaLyricsSurface {
 
 #if os(iOS)
 extension MelismaLyricsSurface: UIViewRepresentable {
-    func makeUIView(context: Context) -> RendererView { RendererView(frame: .zero) }
-    func updateUIView(_ view: RendererView, context: Context) { update(view, state: context.coordinator) }
-    static func dismantleUIView(_ view: RendererView, coordinator: Coordinator) { view.releaseRenderingResources() }
+    func makeUIView(context: Context) -> LyricsView { LyricsView(frame: .zero) }
+    func updateUIView(_ view: LyricsView, context: Context) { update(view, state: context.coordinator) }
+    static func dismantleUIView(_ view: LyricsView, coordinator: Coordinator) { view.releaseRenderingResources() }
 }
 #else
 extension MelismaLyricsSurface: NSViewRepresentable {
-    func makeNSView(context: Context) -> RendererView { RendererView(frame: .zero) }
-    func updateNSView(_ view: RendererView, context: Context) { update(view, state: context.coordinator) }
-    static func dismantleNSView(_ view: RendererView, coordinator: Coordinator) { view.releaseRenderingResources() }
+    func makeNSView(context: Context) -> LyricsView { LyricsView(frame: .zero) }
+    func updateNSView(_ view: LyricsView, context: Context) { update(view, state: context.coordinator) }
+    static func dismantleNSView(_ view: LyricsView, coordinator: Coordinator) { view.releaseRenderingResources() }
 }
 #endif

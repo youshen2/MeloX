@@ -10,8 +10,8 @@
 		A1D0AD000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		ACDD00000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
 		ACDD00000000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
-		AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
-		AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MeloXLyricsRenderer */; };
+		AD6900000000000000000001 /* MelismaKit in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MelismaKit */; };
+		AD6900000000000000000002 /* MelismaKit in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MelismaKit */; };
 		ADED00000000000000000001 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		ADED00000000000000000002 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		B1000000000000000000000B /* MeloX Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MeloX Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -173,7 +173,7 @@
 				A1D0AD000000000000000001 /* GRDB in Frameworks */,
 				ACDD00000000000000000001 /* ZIPFoundation in Frameworks */,
 				ADED00000000000000000001 /* MQTTNIO in Frameworks */,
-				AD6900000000000000000001 /* MeloXLyricsRenderer in Frameworks */,
+				AD6900000000000000000001 /* MelismaKit in Frameworks */,
 				F60000000000000000000001 /* AudioStreaming in Frameworks */,
 				C20000000000000000000001 /* NukeUI in Frameworks */,
 			);
@@ -194,7 +194,7 @@
 				D3000000000000000000000B /* GRDB in Frameworks */,
 				ACDD00000000000000000002 /* ZIPFoundation in Frameworks */,
 				ADED00000000000000000002 /* MQTTNIO in Frameworks */,
-				AD6900000000000000000002 /* MeloXLyricsRenderer in Frameworks */,
+				AD6900000000000000000002 /* MelismaKit in Frameworks */,
 				F60000000000000000000002 /* AudioStreaming in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -284,7 +284,7 @@
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
 				ADED00000000000000000004 /* MQTTNIO */,
-				AD6900000000000000000004 /* MeloXLyricsRenderer */,
+				AD6900000000000000000004 /* MelismaKit */,
 				F60000000000000000000004 /* AudioStreaming */,
 				C20000000000000000000003 /* NukeUI */,
 			);
@@ -340,7 +340,7 @@
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
 				ADED00000000000000000004 /* MQTTNIO */,
-				AD6900000000000000000004 /* MeloXLyricsRenderer */,
+				AD6900000000000000000004 /* MelismaKit */,
 				F60000000000000000000004 /* AudioStreaming */,
 			);
 			productName = "MeloX Desktop";
@@ -396,7 +396,7 @@
 				ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */,
 				B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */,
-				AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */,
+				AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */,
 				F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */,
 				C20000000000000000000002 /* XCRemoteSwiftPackageReference "Nuke" */,
 			);
@@ -1014,10 +1014,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = vendor/MeloXLyricsRenderer;
-		};
 		B10000000000000000000011 /* XCLocalSwiftPackageReference "vendor/QRCode" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = vendor/QRCode;
@@ -1043,6 +1039,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 0.9.20;
+			};
+		};
+		AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kmgcc/melismakit.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.5.2;
 			};
 		};
 		ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */ = {
@@ -1074,10 +1078,10 @@
 			package = ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
 		};
-		AD6900000000000000000004 /* MeloXLyricsRenderer */ = {
+		AD6900000000000000000004 /* MelismaKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AD6900000000000000000003 /* XCLocalSwiftPackageReference "vendor/MeloXLyricsRenderer" */;
-			productName = MeloXLyricsRenderer;
+			package = AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */;
+			productName = MelismaKit;
 		};
 		ADED00000000000000000004 /* MQTTNIO */ = {
 			isa = XCSwiftPackageProductDependency;

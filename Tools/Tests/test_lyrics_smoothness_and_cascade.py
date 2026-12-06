@@ -164,41 +164,6 @@ nonisolated struct AppleMusicLyricsMotionProfile {
 }
 """
 
-MELISMA_MOTION_HARNESS = r"""
-import Foundation
-
-public enum LyricsProfile { case upstream, currentPlayer }
-
-@main struct Runner {
-    static func main() {
-        let env = EmphasisEnvelope(
-            start: 10.0,
-            duration: 2.0,
-            characters: 4,
-            anchorCharacters: 4,
-            isLast: false,
-            isBackground: false,
-            lineEnd: 12.5
-        )
-        let samples = (0...200).map { step -> EmphasisSample in
-            let t = 9.6 + Double(step) * (2.4 / 200.0)
-            return env.sample(t, character: 0, fontSize: 32, radiusScale: 1)
-        }
-        var maxScaleSecondDiff = 0.0
-        var maxFloatSecondDiff = 0.0
-        for i in 1..<(samples.count - 1) {
-            let sDiff = abs(samples[i + 1].scale - 2.0 * samples[i].scale + samples[i - 1].scale)
-            let fDiff = abs(samples[i + 1].floatY - 2.0 * samples[i].floatY + samples[i - 1].floatY)
-            if sDiff > maxScaleSecondDiff { maxScaleSecondDiff = sDiff }
-            if fDiff > maxFloatSecondDiff { maxFloatSecondDiff = fDiff }
-        }
-        precondition(maxScaleSecondDiff < 0.005, "Emphasis scale must be smooth (maxScaleSecondDiff=\(maxScaleSecondDiff))")
-        precondition(maxFloatSecondDiff < 0.05, "Emphasis floatY must be smooth (maxFloatSecondDiff=\(maxFloatSecondDiff))")
-        print("PASS: MobileMelismaKit EmphasisEnvelope continuous curve smoothness")
-    }
-}
-"""
-
 
 class LyricsSmoothnessAndCascadeTests(unittest.TestCase):
     def _compile_and_run(self, sources, harness_code, extra_flags=()):
@@ -240,14 +205,6 @@ class LyricsSmoothnessAndCascadeTests(unittest.TestCase):
             ],
             COMMON_HARNESS + MACOS_MAIN,
             extra_flags=("-default-isolation", "MainActor"),
-        )
-
-    def test_melisma_continuous_emphasis_envelope(self):
-        self._compile_and_run(
-            [
-                ROOT / "vendor/MeloXLyricsRenderer/Sources/MobileMelismaKit/Motion.swift",
-            ],
-            MELISMA_MOTION_HARNESS,
         )
 
 
