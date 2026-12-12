@@ -671,7 +671,6 @@
 "ui.accessibility.podcast_title_and_duration" = "%1$@, %2$@";
 "ui.accessibility.song_and_artist" = "%1$@, by %2$@";
 "ui.accessibility.lyric_eyebrow_and_text" = "%1$@, %2$@";
-"ui.comments.reply_content" = "@%1$@: %2$@";
 "ui.settings.storage.error.file_detail" = "%1$@: %2$@";
 "ui.beatnet.debug.matching_debounce_value" = "±%1$ld ms · %2$ld ms";
 "ui.legal.license.gnu_gpl_v3" = "GNU GPLv3";
@@ -1270,7 +1269,6 @@
 "ui.player.shuffle" = "Shuffle";
 "ui.comments.title" = "Comments";
 "ui.comments.view" = "View Comments";
-"ui.comments.ip_location" = "IP Location: %@";
 "ui.comments.popular" = "Popular Comments";
 "ui.comments.loading" = "Loading Comments";
 "ui.comments.load_failed" = "Could Not Load Comments";
@@ -1281,16 +1279,11 @@
 "ui.comments.reload_more" = "Reload More Comments";
 "ui.comments.loading_more" = "Loading More Comments";
 "ui.comments.close" = "Close Comments";
-"ui.comments.close_replies" = "Close Replies";
-"ui.comments.original" = "Original Comment";
-"ui.comments.all_replies" = "All Replies";
-"ui.comments.all_replies_count" = "All Replies · %ld";
-"ui.comments.replies.title" = "Comment Replies";
-"ui.comments.replies.loading" = "Loading Replies";
-"ui.comments.replies.load_failed" = "Could Not Load Replies";
 "ui.comments.replies.empty" = "No Replies";
-"ui.comments.replies.reload_more" = "Reload More Replies";
-"ui.comments.replies.loading_more" = "Loading More Replies";
+"ui.comments.expand_replies" = "Expand Replies (%ld)";
+"ui.comments.collapse_replies" = "Collapse Replies";
+"ui.comments.replying_to" = "↪︎ %1$@: %2$@";
+"ui.comments.replies.load_more" = "Load More Replies";
 "ui.song.wiki.title" = "Song Encyclopedia";
 "ui.song.wiki.loading" = "Loading Song Encyclopedia";
 "ui.song.wiki.empty" = "No Encyclopedia Information";

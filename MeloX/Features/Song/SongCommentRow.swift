@@ -2,6 +2,20 @@ import SwiftUI
 
 struct SongCommentRow: View {
     let comment: SongComment
+    /// Set when this row is a reply inside a floor thread. A reply that targets
+    /// the floor's own author needs no "replying to" line, because that comment
+    /// is already shown above the thread.
+    var floorOwnerUserID: Int?
+
+    private var replyingTo: SongCommentReply? {
+        guard let reply = comment.replies.first else { return nil }
+        if let floorOwnerUserID, reply.user?.id == floorOwnerUserID {
+            return nil
+        }
+        let text = reply.displayContent
+        guard !text.isEmpty else { return nil }
+        return reply
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -13,50 +27,52 @@ struct SongCommentRow: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
 
-                Text(comment.content)
+                Text(comment.displayContent)
                     .font(.body)
                     .textSelection(.enabled)
 
-                ForEach(Array(comment.replies.prefix(2).enumerated()), id: \.offset) { _, reply in
-                    Text(replyText(reply))
-                        .font(.subheadline)
+                if let replyingTo {
+                    Text(replyingToText(replyingTo))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                        .background(.secondary.opacity(0.1), in: .rect(cornerRadius: 8))
+                        .lineLimit(1)
                 }
 
                 HStack(spacing: 10) {
                     Text(commentDateText)
+                        .lineLimit(1)
 
                     if let location = comment.ipLocation?.location, !location.isEmpty {
-                        Text(L10n.format("ui.comments.ip_location", location))
+                        Text(location)
+                            .lineLimit(1)
                     }
 
                     Spacer(minLength: 8)
 
                     if comment.likedCount > 0 {
-                        Label(
-                            comment.likedCount.formatted(
-                                .number.locale(L10n.locale)
-                            ),
-                            systemImage: comment.isLiked ? "hand.thumbsup.fill" : "hand.thumbsup"
-                        )
+                        // `Label` leaves a wide gap between the glyph and its
+                        // title here, so the pair is laid out explicitly.
+                        HStack(spacing: 4) {
+                            Image(
+                                systemName: comment.isLiked
+                                    ? "hand.thumbsup.fill"
+                                    : "hand.thumbsup"
+                            )
+                            Text(
+                                comment.likedCount.formatted(
+                                    .number.locale(L10n.locale)
+                                )
+                            )
+                        }
+                        .lineLimit(1)
                     }
                 }
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             }
         }
-        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            L10n.format(
-                "ui.accessibility.author_and_content",
-                comment.user.nickname,
-                comment.content
-            )
-        )
+        .accessibilityLabel(accessibilityLabel)
     }
 
     private var commentDateText: String {
@@ -69,14 +85,21 @@ struct SongCommentRow: View {
         )
     }
 
-    private func replyText(_ reply: SongCommentReply) -> String {
-        guard let nickname = reply.user?.nickname, !nickname.isEmpty else {
-            return reply.content
-        }
-        return L10n.format(
-            "ui.comments.reply_content",
-            nickname,
-            reply.content
+    private func replyingToText(_ reply: SongCommentReply) -> String {
+        L10n.format(
+            "ui.comments.replying_to",
+            reply.user?.nickname ?? L10n.string("ui.metadata.netease_user"),
+            reply.displayContent
         )
+    }
+
+    private var accessibilityLabel: String {
+        let authorAndContent = L10n.format(
+            "ui.accessibility.author_and_content",
+            comment.user.nickname,
+            comment.displayContent
+        )
+        guard let replyingTo else { return authorAndContent }
+        return authorAndContent + "\n" + replyingToText(replyingTo)
     }
 }

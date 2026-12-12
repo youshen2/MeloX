@@ -671,7 +671,6 @@
 "ui.accessibility.podcast_title_and_duration" = "%1$@，%2$@";
 "ui.accessibility.song_and_artist" = "%1$@，歌手：%2$@";
 "ui.accessibility.lyric_eyebrow_and_text" = "%1$@，%2$@";
-"ui.comments.reply_content" = "@%1$@：%2$@";
 "ui.settings.storage.error.file_detail" = "%1$@：%2$@";
 "ui.beatnet.debug.matching_debounce_value" = "±%1$ld 毫秒 · %2$ld 毫秒";
 "ui.legal.license.gnu_gpl_v3" = "GNU GPLv3";
@@ -1270,7 +1269,6 @@
 "ui.player.shuffle" = "随机播放";
 "ui.comments.title" = "评论";
 "ui.comments.view" = "查看评论";
-"ui.comments.ip_location" = "IP 属地：%@";
 "ui.comments.popular" = "热门评论";
 "ui.comments.loading" = "正在载入评论";
 "ui.comments.load_failed" = "评论加载失败";
@@ -1281,16 +1279,11 @@
 "ui.comments.reload_more" = "重新载入更多评论";
 "ui.comments.loading_more" = "载入更多评论";
 "ui.comments.close" = "关闭评论";
-"ui.comments.close_replies" = "关闭回复";
-"ui.comments.original" = "原评论";
-"ui.comments.all_replies" = "全部回复";
-"ui.comments.all_replies_count" = "全部回复 · %ld";
-"ui.comments.replies.title" = "评论回复";
-"ui.comments.replies.loading" = "正在载入回复";
-"ui.comments.replies.load_failed" = "回复加载失败";
 "ui.comments.replies.empty" = "暂无回复";
-"ui.comments.replies.reload_more" = "重新载入更多回复";
-"ui.comments.replies.loading_more" = "载入更多回复";
+"ui.comments.expand_replies" = "展开回复 (%ld)";
+"ui.comments.collapse_replies" = "收起回复";
+"ui.comments.replying_to" = "↪︎ %1$@：%2$@";
+"ui.comments.replies.load_more" = "加载更多回复";
 "ui.song.wiki.title" = "歌曲百科";
 "ui.song.wiki.loading" = "正在载入歌曲百科";
 "ui.song.wiki.empty" = "暂无百科资料";

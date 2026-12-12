@@ -399,14 +399,14 @@ final class NeteaseAPI {
         ]
         let response: SongCommentsResponse
         do {
-            // @neteaseapireborn/api 对该路由使用 weapi。
-            response = try await client.weapi(path, data: data)
+            // eapi fills `showFloorComment`; weapi answers the same route with a
+            // valid body whose `showFloorComment` is null, which would drop every
+            // reply count. weapi stays as the empty-body fallback.
+            response = try await client.eapi(path, data: data)
         } catch is CancellationError {
             throw CancellationError()
         } catch APIError.emptyResponse {
-            // CFNetwork 请求部分网易云 weapi 路由时会得到 HTTP 200 空包；
-            // 保留完全相同的原始路由和参数，仅切换到其支持的 eapi 传输。
-            response = try await client.eapi(path, data: data)
+            response = try await client.weapi(path, data: data)
         }
         try validate(responseCode: response.code)
         return response
