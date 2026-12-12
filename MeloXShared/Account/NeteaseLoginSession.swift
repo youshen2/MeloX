@@ -17,7 +17,6 @@ final class NeteaseLoginSession {
 
     struct QR {
         let key: String
-        let chainID: String
         let url: URL
     }
 
@@ -26,20 +25,17 @@ final class NeteaseLoginSession {
     }
 
     func makeQR() async throws -> QR {
-        let reply = try await request("login/qrcode/unikey", form: ["type": "1"])
-        guard reply.code == 200, let key = reply.unikey, !key.isEmpty else { throw reply.error }
-        let device = cookies.cookies(for: Self.origin)?.first { $0.name == "sDeviceId" }?.value
-        let chainID = "v1_\(device ?? "unknown-" + String(Int.random(in: 0..<1_000_000)))_web_login_\(Int64(Date.now.timeIntervalSince1970 * 1000))"
-        let url = Self.origin.appending(path: "st/platform/scanlogin").appending(queryItems: [
-            .init(name: "codekey", value: key), .init(name: "chainId", value: chainID),
-            .init(name: "hdw_device", value: "web"), .init(name: "hdw_appid", value: "web"), .init(name: "hitExp", value: "1")
-        ])
-        return QR(key: key, chainID: chainID, url: url)
+        let reply = try await request("login/qrcode/unikey", form: ["type": "3"])
+        guard reply.code == 200, let key = reply.unikey ?? reply.data?.unikey, !key.isEmpty else {
+            throw reply.error
+        }
+        let url = Self.origin.appending(path: "login")
+            .appending(queryItems: [.init(name: "codekey", value: key)])
+        return QR(key: key, url: url)
     }
 
     func poll(_ qr: QR) async throws -> Status {
-        let reply = try await request("login/qrcode/client/login", form: ["key": qr.key, "type": "1"],
-                                      headers: ["X-loginMethod": "QrCode", "x-login-chain-id": qr.chainID])
+        let reply = try await request("login/qrcode/client/login", form: ["key": qr.key, "type": "3"])
         switch reply.code {
         case 800: return .expired
         case 801: return .waiting
@@ -100,6 +96,8 @@ final class NeteaseLoginSession {
     }
 
     private struct Reply: Decodable {
+        struct QRData: Decodable { let unikey: String? }
+        let data: QRData?
         struct Account: Decodable { let id: Int64 }
         let code: Int
         let unikey: String?

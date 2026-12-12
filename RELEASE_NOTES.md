@@ -6,12 +6,14 @@
 
 - 增加了播放页悬浮窗歌词按钮的显示开关，隐藏后可将投送按钮从音量条右侧移到该位置
 - 增加了悬浮窗歌词背景不透明度设置，可将歌词背景调至透明，画中画窗口的实际底色取决于系统
+- 修复了网易云音乐登录二维码失效的问题
 - 优化了 MelismaKit 歌词的排版和滚动效果，长按歌词可直接分享选中的句子（感谢 @kmgcc）
 
 ### English
 
 - Added an option to hide the Floating Lyrics button in the player and move AirPlay from the volume slider to its place
 - Added a background opacity slider for floating lyrics. The lyrics background can be fully transparent, while the system controls the Picture in Picture window backdrop
+- Fixed invalid QR codes when signing in to NetEase Cloud Music
 - Improved MelismaKit lyrics layout and scrolling. Touch and hold a line to share it (thanks to @kmgcc)
 
 ## macOS
@@ -21,6 +23,7 @@
 - 增加了 AirPods 系统空间音频支持，可在 macOS 中选择固定或头部跟踪模式（感谢 @zeyugao）
 - 增加了本地音乐库，可按歌手、专辑或歌曲浏览封面墙和列表，扫描 FLAC 等音乐文件，管理收藏、评分、普通歌单和智能歌单，并读取内嵌歌词与同名歌词文件（感谢 @Ultraw）
 - 修复了切换栏目时标题栏的侧边栏按钮短暂闪烁的问题（感谢 @zeyugao）
+- 修复了网易云音乐登录二维码失效的问题
 - 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
 - 优化了隐藏或最小化主窗口后的内存占用，释放曲库列表和封面缓存，后台继续播放并保存播放统计（感谢 @Ultraw）
 
@@ -29,5 +32,6 @@
 - Added support for Spatial Audio on AirPods, with Fixed and Head Tracked modes available in macOS (thanks to @zeyugao)
 - Added a local library with artist, album and song grids and lists, FLAC scanning, favorites, ratings, regular and smart playlists, and support for embedded and sidecar lyrics (thanks to @Ultraw)
 - Fixed the sidebar button briefly flashing in the title bar when switching sections (thanks to @zeyugao)
+- Fixed invalid QR codes when signing in to NetEase Cloud Music
 - Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)
 - Reduced memory use when the main window is hidden or minimized by releasing library views and artwork caches while playback and listening statistics continue (thanks to @Ultraw)
