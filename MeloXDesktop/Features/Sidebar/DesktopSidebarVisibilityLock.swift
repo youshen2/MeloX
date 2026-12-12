@@ -57,7 +57,7 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
         private weak var installedWindow: NSWindow?
         private weak var installedSidebarItem: NSSplitViewItem?
         private weak var installedSidebarScrollView: NSScrollView?
-        private var windowUpdateObserver: NSObjectProtocol?
+        private var windowObservers: [NSObjectProtocol] = []
         private var deferredConfigurationTask: Task<Void, Never>?
         private var frameReportingTask: Task<Void, Never>?
         private var reportedSidebarFrame: CGRect?
@@ -83,15 +83,32 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
             installedWindow = window
 
             guard let window else { return }
-            windowUpdateObserver = NotificationCenter.default.addObserver(
-                forName: NSWindow.didUpdateNotification,
-                object: window,
-                queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.configureWindow()
+            let notifications = NotificationCenter.default
+            windowObservers = [
+                notifications.addObserver(
+                    forName: NSWindow.didUpdateNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.configureWindow()
+                    }
+                },
+                // Tab changes can reinsert the toggle before the next window update.
+                notifications.addObserver(
+                    forName: NSToolbar.willAddItemNotification,
+                    object: nil,
+                    queue: nil
+                ) { [weak self] notification in
+                    MainActor.assumeIsolated {
+                        guard let self, let toolbar = notification.object as? NSToolbar,
+                              toolbar === self.installedWindow?.toolbar,
+                              let item = notification.userInfo?[NSToolbarUserInfoKey.itemKey.rawValue]
+                                as? NSToolbarItem else { return }
+                        self.hideSidebarToggle(item)
+                    }
                 }
-            }
+            ]
 
             configureWindow()
             deferredConfigurationTask = Task { @MainActor [weak self] in
@@ -107,10 +124,10 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
             frameReportingTask?.cancel()
             frameReportingTask = nil
 
-            if let windowUpdateObserver {
-                NotificationCenter.default.removeObserver(windowUpdateObserver)
+            for observer in windowObservers {
+                NotificationCenter.default.removeObserver(observer)
             }
-            windowUpdateObserver = nil
+            windowObservers.removeAll()
             restoreOriginalBottomContentInset()
             installedSidebarItem = nil
             installedSidebarScrollView = nil
@@ -121,7 +138,7 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
 
         private func configureWindow() {
             guard let window = installedWindow else { return }
-            removeSidebarToggle(from: window.toolbar)
+            window.toolbar?.items.forEach(hideSidebarToggle)
 
             if let installedSidebarItem,
                installedSidebarItem.viewController.view.window === window {
@@ -145,23 +162,18 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
             }
         }
 
-        private func removeSidebarToggle(from toolbar: NSToolbar?) {
-            guard let toolbar else { return }
+        private func hideSidebarToggle(_ item: NSToolbarItem) {
+            let identifier = item.itemIdentifier
+            let rawIdentifier = identifier.rawValue.lowercased()
+            guard identifier == .toggleSidebar
+                || (rawIdentifier.contains("sidebar") && rawIdentifier.contains("toggle")) else { return }
 
-            let indexes = toolbar.items.indices.filter { index in
-                let identifier = toolbar.items[index].itemIdentifier
-                if identifier == .toggleSidebar {
-                    return true
-                }
-
-                let rawIdentifier = identifier.rawValue.lowercased()
-                return rawIdentifier.contains("sidebar")
-                    && rawIdentifier.contains("toggle")
+            // The standard toggle needs its button border disabled on the view itself.
+            if let button = item.view as? NSButton, button.isBordered {
+                button.isBordered = false
             }
-
-            for index in indexes.reversed() {
-                toolbar.removeItem(at: index)
-            }
+            if let view = item.view, !view.isHidden { view.isHidden = true }
+            if !item.isHidden { item.isHidden = true }
         }
 
         private func lockSidebarItems(
