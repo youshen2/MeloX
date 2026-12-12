@@ -100,6 +100,12 @@ struct DesktopPlaybackControls: View {
         Button {
             model.player.togglePlayback()
         } label: {
+            // The glyph stays in the layout and the spinner is overlaid, so the
+            // button keeps the glyph's size and the symbol transition. Swapping
+            // the whole branch would make the row shrink to the spinner.
+            // Pressing during a load does not cancel: Desktop `togglePlayback`
+            // resolves to play whenever `isLoading`, so it is a no-op on an
+            // autoplay load and turns a restore load into playback.
             Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
                 .font(
                     .system(
@@ -113,14 +119,26 @@ struct DesktopPlaybackControls: View {
                         options: .speed(DesktopPlayerMotion.playbackSymbolSpeed)
                     )
                 )
+                .opacity(model.player.isLoading ? 0 : 1)
+                .overlay {
+                    if model.player.isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(controlScale)
+                    }
+                }
+                // A transparent glyph would shrink the hit area to the spinner.
+                .contentShape(Rectangle())
         }
         .keyboardShortcut(
             DesktopPlaybackKeyboardShortcuts.togglePlayback
         )
         .help(
-            model.player.isPlaying
-                ? L10n.string("ui.desktop.player.pause_space")
-                : L10n.string("ui.desktop.player.play_space")
+            model.player.isLoading
+                ? L10n.string("ui.downloads.preparing")
+                : model.player.isPlaying
+                    ? L10n.string("ui.desktop.player.pause_space")
+                    : L10n.string("ui.desktop.player.play_space")
         )
     }
 
