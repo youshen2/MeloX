@@ -420,6 +420,9 @@ final class LibraryStore {
             favoriteSongs = songs
             favoriteSongsNextOffset = requestedIDs.count
             favoriteSongsLoadMoreError = nil
+            // The full collection is now in memory; persist it so a cold start
+            // does not have to re-fetch every batch.
+            persistContentInBackground()
         }
         return songs
     }

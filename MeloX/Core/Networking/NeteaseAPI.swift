@@ -235,14 +235,39 @@ final class NeteaseAPI {
             uniquingKeysWith: { first, _ in first }
         )
         let missingIDs = ids.filter { detailsByID[$0] == nil }
+        guard !missingIDs.isEmpty else { return ids.compactMap { detailsByID[$0] } }
 
-        for start in stride(from: 0, to: missingIDs.count, by: 100) {
-            try Task.checkCancellation()
-            let end = min(start + 100, missingIDs.count)
-            for song in try await songDetails(
-                ids: Array(missingIDs[start..<end])
-            ) {
-                detailsByID[song.id] = song
+        try Task.checkCancellation()
+
+        // Batches run concurrently with a hard ceiling: NetEase rate-limits
+        // bursts, and each batch already carries weapi's empty-response
+        // retries plus the weapi -> eapi fallback inside `songDetails(ids:)`.
+        let batchSize = 100
+        let batches = stride(from: 0, to: missingIDs.count, by: batchSize).map { start in
+            Array(missingIDs[start..<min(start + batchSize, missingIDs.count)])
+        }
+        let maxConcurrentBatches = 4
+
+        try await withThrowingTaskGroup(of: [Song].self) { group in
+            var nextBatchIndex = 0
+
+            while nextBatchIndex < min(maxConcurrentBatches, batches.count) {
+                let batch = batches[nextBatchIndex]
+                nextBatchIndex += 1
+                group.addTask { try await self.songDetails(ids: batch) }
+            }
+
+            while let songs = try await group.next() {
+                try Task.checkCancellation()
+                // Prefetched entries stay authoritative.
+                for song in songs where detailsByID[song.id] == nil {
+                    detailsByID[song.id] = song
+                }
+                if nextBatchIndex < batches.count {
+                    let batch = batches[nextBatchIndex]
+                    nextBatchIndex += 1
+                    group.addTask { try await self.songDetails(ids: batch) }
+                }
             }
         }
 

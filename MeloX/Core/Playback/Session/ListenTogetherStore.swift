@@ -362,7 +362,7 @@ final class ListenTogetherStore {
         consecutiveSyncFailures = 0
         connectionState = .connected
         lastSyncDate = nil
-        player.beginListenTogetherSession()
+        player.beginListenTogetherSession(isHost: isHost)
     }
 
     func clearSession(notice: String? = nil) {
