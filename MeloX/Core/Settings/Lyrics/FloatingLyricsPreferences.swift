@@ -12,6 +12,7 @@ final class FloatingLyricsPreferences {
         static let movesAirPlay = "floatingLyrics.movesAirPlay"
         static let showsTranslation = "floatingLyrics.showsTranslation"
         static let showsNextLine = "floatingLyrics.showsNextLine"
+        static let backgroundOpacity = "floatingLyrics.backgroundOpacity"
         static let fontScale = "floatingLyrics.fontScale"
     }
 
@@ -37,6 +38,10 @@ final class FloatingLyricsPreferences {
         }
     }
 
+    var backgroundOpacity: Double {
+        didSet { defaults.set(backgroundOpacity, forKey: Key.backgroundOpacity) }
+    }
+
     var fontScale: Double {
         didSet {
             defaults.set(fontScale, forKey: Key.fontScale)
@@ -48,6 +53,7 @@ final class FloatingLyricsPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        backgroundOpacity = defaults.object(forKey: Key.backgroundOpacity) as? Double ?? 1
         showsPlayerButton = defaults.object(forKey: Key.showsPlayerButton) as? Bool ?? true
         movesAirPlay = defaults.bool(forKey: Key.movesAirPlay)
         showsTranslation = defaults.object(
@@ -71,6 +77,7 @@ final class FloatingLyricsPreferences {
         movesAirPlay = false
         showsTranslation = true
         showsNextLine = true
+        backgroundOpacity = 1
         fontScale = Self.defaultFontScale
     }
 }

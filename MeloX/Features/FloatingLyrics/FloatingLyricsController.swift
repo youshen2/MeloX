@@ -69,7 +69,8 @@ final class FloatingLyricsController: NSObject {
         super.init()
 
         displayLayer.videoGravity = .resizeAspect
-        displayLayer.backgroundColor = UIColor.black.cgColor
+        displayLayer.isOpaque = false
+        displayLayer.backgroundColor = UIColor.clear.cgColor
         configurePlaybackTimebase()
 
         guard isSupported else { return }
@@ -350,6 +351,7 @@ final class FloatingLyricsController: NSObject {
                 isPlaying: false,
                 usesPseudoTiming: false,
                 showsTranslation: false,
+                backgroundOpacity: settings.floatingLyrics.backgroundOpacity,
                 fontScale: settings.floatingLyrics.fontScale
             )
         }
@@ -410,6 +412,7 @@ final class FloatingLyricsController: NSObject {
             usesPseudoTiming: usesPseudoTiming,
             showsTranslation: settings.lyricsTranslationEnabled
                 && settings.floatingLyrics.showsTranslation,
+            backgroundOpacity: settings.floatingLyrics.backgroundOpacity,
             fontScale: settings.floatingLyrics.fontScale
         )
     }

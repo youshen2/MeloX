@@ -37,6 +37,7 @@ final class FloatingLyricsFrameRenderer {
             .environment(\.effectiveLyricsRefreshRate, .fps30)
 
         let imageRenderer = ImageRenderer(content: content)
+        imageRenderer.isOpaque = false
         imageRenderer.scale = 1
         imageRenderer.proposedSize = ProposedViewSize(Self.renderSize)
 

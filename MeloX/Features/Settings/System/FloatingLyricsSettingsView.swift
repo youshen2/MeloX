@@ -33,6 +33,12 @@ struct FloatingLyricsSettingsView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 8) {
+                    LabeledContent("ui.settings.floating_lyrics.opacity", value: L10n.percent(preferences.backgroundOpacity))
+                    Slider(value: $preferences.backgroundOpacity, in: 0...1, step: 0.05)
+                        .accessibilityLabel("ui.settings.floating_lyrics.opacity")
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
                     LabeledContent(
                         L10n.string("ui.settings.floating_lyrics.text_size"),
                         value: L10n.percent(preferences.fontScale)

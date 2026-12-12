@@ -437,6 +437,7 @@
 "ui.settings.floating_lyrics.pip" = "系统画中画";
 "ui.settings.floating_lyrics.show_translation" = "显示翻译";
 "ui.settings.floating_lyrics.show_next" = "显示下一句";
+"ui.settings.floating_lyrics.opacity" = "背景不透明度";
 "ui.settings.floating_lyrics.text_size" = "歌词大小";
 "ui.settings.floating_lyrics.text_size.accessibility" = "悬浮歌词大小";
 "ui.settings.floating_lyrics.display.footer" = "翻译仍会遵循播放器中的“显示歌词翻译”总开关。";

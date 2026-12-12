@@ -437,6 +437,7 @@
 "ui.settings.floating_lyrics.pip" = "System Picture in Picture";
 "ui.settings.floating_lyrics.show_translation" = "Show Translation";
 "ui.settings.floating_lyrics.show_next" = "Show Next Lyric";
+"ui.settings.floating_lyrics.opacity" = "Background Opacity";
 "ui.settings.floating_lyrics.text_size" = "Lyrics Size";
 "ui.settings.floating_lyrics.text_size.accessibility" = "Floating Lyrics Size";
 "ui.settings.floating_lyrics.display.footer" = "Translation also follows the main Show Lyrics Translation switch in the player.";

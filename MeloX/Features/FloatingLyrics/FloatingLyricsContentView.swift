@@ -12,6 +12,7 @@ struct FloatingLyricsPresentation: Equatable {
     let isPlaying: Bool
     let usesPseudoTiming: Bool
     let showsTranslation: Bool
+    let backgroundOpacity: Double
     let fontScale: Double
 }
 
@@ -21,7 +22,11 @@ struct FloatingLyricsContentView: View {
 
     var body: some View {
         ZStack {
-            ambientBackground
+            if presentation.backgroundOpacity > 0 {
+                ZStack { ambientBackground }
+                    .compositingGroup()
+                    .opacity(presentation.backgroundOpacity)
+            }
 
             HStack(spacing: 32) {
                 artworkPanel
@@ -238,6 +243,7 @@ struct FloatingLyricsContentView: View {
             isPlaying: true,
             usesPseudoTiming: false,
             showsTranslation: true,
+            backgroundOpacity: 1,
             fontScale: 1
         ),
         artworkImage: nil

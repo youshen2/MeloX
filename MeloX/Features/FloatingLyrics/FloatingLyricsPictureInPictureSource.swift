@@ -13,7 +13,8 @@ struct FloatingLyricsPictureInPictureSource: UIViewRepresentable {
     func makeUIView(context: Context) -> SourceView {
         let view = SourceView()
         view.controller = controller
-        view.backgroundColor = .black
+        view.isOpaque = false
+        view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
         view.layer.masksToBounds = true
         controller.attachDisplayLayer(
