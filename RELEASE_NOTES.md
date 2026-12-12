@@ -20,6 +20,7 @@
 - 增加了本地音乐库，可按歌手、专辑或歌曲浏览封面墙和列表，扫描 FLAC 等音乐文件，管理收藏、评分、普通歌单和智能歌单，并读取内嵌歌词与同名歌词文件（感谢 @Ultraw）
 - 修复了切换栏目时标题栏的侧边栏按钮短暂闪烁的问题（感谢 @zeyugao）
 - 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
+- 优化了隐藏或最小化主窗口后的内存占用，释放曲库列表和封面缓存，后台继续播放并保存播放统计（感谢 @Ultraw）
 
 ### English
 
@@ -27,3 +28,4 @@
 - Added a local library with artist, album and song grids and lists, FLAC scanning, favorites, ratings, regular and smart playlists, and support for embedded and sidecar lyrics (thanks to @Ultraw)
 - Fixed the sidebar button briefly flashing in the title bar when switching sections (thanks to @zeyugao)
 - Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)
+- Reduced memory use when the main window is hidden or minimized by releasing library views and artwork caches while playback and listening statistics continue (thanks to @Ultraw)

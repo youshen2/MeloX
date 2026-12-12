@@ -10,6 +10,14 @@ extension LocalLibraryPersistence {
     func save(_ state: LocalLibraryState, replacing previous: LocalLibraryState) async throws { try await save(state) }
 }
 
+/// Implementations read individual committed tracks and save statistics without
+/// diffing a full catalogue. Other persistence backends keep their full state.
+nonisolated protocol LocalPlaybackTrackPersistence: LocalLibraryPersistence {
+    func fetchPlaybackTrack(_ playbackID: Int64, revision: Int) async throws -> LocalTrack?
+    func savePlaybackChange(track: LocalTrack?, userContent: LocalLibraryUserContent?,
+                            replacingRevision: Int, schemaVersion: Int) async throws
+}
+
 actor LocalLibraryStore {
     static let playbackIDs = Int64(Int.min / 2)..<Int64(Int.min / 4)
     private let persistence: any LocalLibraryPersistence
@@ -17,6 +25,16 @@ actor LocalLibraryStore {
     private var writing = false
     private var writers: [CheckedContinuation<Void, Never>] = []
     private var activeTrash = Set<UUID>()
+    private var playbackCatalog: PlaybackCatalog?
+    private var backgroundPlaybackIDs: Set<Int>?
+    private var fullCatalogJobs = 0
+
+    private struct PlaybackCatalog {
+        let order: [UUID]
+        let activePlaybackIDs: Set<Int64>
+        var queued: [Int64: LocalTrack]
+        let reader: any LocalPlaybackTrackPersistence
+    }
 
     private init(persistence: any LocalLibraryPersistence, state: LocalLibraryState) {
         self.persistence = persistence
@@ -27,25 +45,138 @@ actor LocalLibraryStore {
         try validate(state)
         return LocalLibraryStore(persistence: persistence, state: state)
     }
-    func snapshot() -> LocalLibraryState { state }
+    func snapshot() async -> LocalLibraryState {
+        guard playbackCatalog != nil else { return state }
+        await acquireWriter()
+        defer { releaseWriter() }
+        do {
+            let full = try await materializedState()
+            if backgroundPlaybackIDs == nil || fullCatalogJobs > 0 { installFullState(full) }
+            return full
+        }
+        catch {
+            // Keep the queue and bookmarks usable during a transient storage
+            // failure. All write paths independently require a successful read.
+            var recovery = state
+            if let catalog = playbackCatalog {
+                let byID = Dictionary(uniqueKeysWithValues: catalog.queued.values.map { ($0.id, $0) })
+                recovery.tracks = catalog.order.compactMap { byID[$0] }
+            }
+            recovery.readOnlyReason = "曲库读取失败：" + error.localizedDescription
+            return recovery
+        }
+    }
+
+    private func materializedState() async throws -> LocalLibraryState {
+        guard let catalog = playbackCatalog else { return state }
+        var full = try await persistence.load()
+        guard full.revision == state.revision, full.tracks.count == catalog.order.count,
+              full.readOnlyReason == nil else { throw LocalLibraryError.conflict }
+        if !zip(full.tracks, catalog.order).allSatisfy({ $0.0.id == $0.1 }) {
+            let indices = Dictionary(uniqueKeysWithValues: full.tracks.indices.map { (full.tracks[$0].id, $0) })
+            full.tracks = try catalog.order.map {
+                guard let index = indices[$0] else { throw LocalLibraryError.conflict }
+                return full.tracks[index]
+            }
+        }
+        return full
+    }
+
+    func setBackgroundPlayback(_ background: Bool, retainingPlaybackIDs ids: Set<Int> = []) async {
+        await acquireWriter()
+        defer { releaseWriter() }
+        backgroundPlaybackIDs = background ? ids : nil
+        if background, fullCatalogJobs == 0 { compactIfNeeded(retaining: ids) }
+    }
+
+    // A scan or cloud write may cross a window transition and access several
+    // complete snapshots. Restore the requested residency once the last job ends.
+    func beginFullCatalogJob() { fullCatalogJobs += 1 }
+
+    func endFullCatalogJob() async {
+        fullCatalogJobs -= 1
+        await releaseInactiveCatalog()
+    }
+
+    func releaseInactiveCatalog() async {
+        await acquireWriter()
+        defer { releaseWriter() }
+        if fullCatalogJobs == 0, let ids = backgroundPlaybackIDs { compactIfNeeded(retaining: ids) }
+    }
+
+    private func compactIfNeeded(retaining retainedPlaybackIDs: Set<Int>) {
+        guard playbackCatalog == nil, state.readOnlyReason == nil, state.tracks.count >= 64,
+              let reader = persistence as? any LocalPlaybackTrackPersistence else { return }
+        var queued: [Int64: LocalTrack] = [:]
+        var order: [UUID] = []
+        var activePlaybackIDs = Set<Int64>()
+        order.reserveCapacity(state.tracks.count)
+        activePlaybackIDs.reserveCapacity(state.tracks.count)
+        for track in state.tracks {
+            order.append(track.id)
+            activePlaybackIDs.insert(track.playbackID)
+            if retainedPlaybackIDs.contains(Int(track.playbackID)) {
+                queued[track.playbackID] = track
+            }
+        }
+        playbackCatalog = PlaybackCatalog(order: order, activePlaybackIDs: activePlaybackIDs, queued: queued, reader: reader)
+        state.tracks = []
+    }
+
+    private func installFullState(_ full: LocalLibraryState) {
+        state = full
+        playbackCatalog = nil
+    }
+
+    private func activeTrack(_ playbackID: Int64) async throws -> LocalTrack? {
+        guard let catalog = playbackCatalog else { return state.tracks.first { $0.playbackID == playbackID } }
+        guard catalog.activePlaybackIDs.contains(playbackID) else { return nil }
+        if let cached = catalog.queued[playbackID] { return cached }
+        return try await catalog.reader.fetchPlaybackTrack(playbackID, revision: state.revision)
+    }
+
+    func playbackTrack(_ playbackID: Int64, includingRemoved: Bool = true) async throws -> LocalTrack? {
+        let removed = includingRemoved ? state.userContent.removals.first { $0.track.playbackID == playbackID }?.track : nil
+        guard let catalog = playbackCatalog else { return state.tracks.first { $0.playbackID == playbackID } ?? removed }
+        if let cached = catalog.queued[playbackID] { return cached }
+        guard catalog.activePlaybackIDs.contains(playbackID) else { return removed }
+        // An uncached database read must see the same committed revision as
+        // the store. Cached queue sources remain available during a write or
+        // full-catalogue restoration.
+        await acquireWriter()
+        defer { releaseWriter() }
+        if let active = try await activeTrack(playbackID) { return active }
+        return includingRemoved ? state.userContent.removals.first { $0.track.playbackID == playbackID }?.track : nil
+    }
+
+    func playbackFolder(_ id: UUID) -> LocalLibraryFolder? { state.folders.first { $0.id == id } }
 
     // Acquire before taking the snapshot. Waiting on an already-built replacement
     // would overwrite a writer that committed while this actor was suspended.
-    private func mutate<Result: Sendable>(_ body: (inout LocalLibraryState) throws -> Result) async throws -> Result {
+    private func acquireWriter() async {
         if writing { await withCheckedContinuation { writers.append($0) } }
         else { writing = true }
+    }
+    private func releaseWriter() {
+        if writers.isEmpty { writing = false }
+        else { writers.removeFirst().resume() }
+    }
+    private func mutate<Result: Sendable>(_ body: (inout LocalLibraryState) throws -> Result) async throws -> Result {
+        await acquireWriter()
         defer {
-            if writers.isEmpty { writing = false }
-            else { writers.removeFirst().resume() }
+            if fullCatalogJobs == 0, let ids = backgroundPlaybackIDs { compactIfNeeded(retaining: ids) }
+            releaseWriter()
         }
         if let reason = state.readOnlyReason { throw LocalLibraryError.recoveryRequired(reason) }
-        var next = state
+        let previous = try await materializedState()
+        if playbackCatalog != nil { installFullState(previous) }
+        var next = previous
         let result = try body(&next)
-        guard next != state else { return result }
-        next.revision = state.revision + 1
+        guard next != previous else { return result }
+        next.revision = previous.revision + 1
         try Self.validate(next)
-        try await persistence.save(next, replacing: state)
-        state = next
+        try await persistence.save(next, replacing: previous)
+        installFullState(next)
         return result
     }
     func register(_ folder: LocalLibraryFolder) async throws {
@@ -139,16 +270,57 @@ actor LocalLibraryStore {
         }
     }
     func recordPlayback(_ id: Int64, played: Bool, skipped: Bool, at date: Date) async throws {
-        try await mutate { next in
-            if let index = next.tracks.firstIndex(where: { $0.playbackID == id }) {
-                guard (!played || next.tracks[index].playCount < Int.max), (!skipped || next.tracks[index].skipCount < Int.max) else { throw LocalLibraryError.invalidState }
-                if played { next.tracks[index].playCount += 1; next.tracks[index].lastPlayedAt = date }
-                if skipped { next.tracks[index].skipCount += 1 }
-            } else if let index = next.userContent.removals.firstIndex(where: { $0.track.playbackID == id }) {
-                guard (!played || next.userContent.removals[index].track.playCount < Int.max), (!skipped || next.userContent.removals[index].track.skipCount < Int.max) else { throw LocalLibraryError.invalidState }
-                if played { next.userContent.removals[index].track.playCount += 1; next.userContent.removals[index].track.lastPlayedAt = date }
-                if skipped { next.userContent.removals[index].track.skipCount += 1 }
-            } else { return }
+        await acquireWriter()
+        defer { releaseWriter() }
+        if let reason = state.readOnlyReason { throw LocalLibraryError.recoveryRequired(reason) }
+        guard played || skipped else { return }
+        let live = state.tracks.firstIndex { $0.playbackID == id }
+        var next = state
+        var changedTrack: LocalTrack?
+        let track: LocalTrack?
+        if let live { track = state.tracks[live] }
+        else { track = try await activeTrack(id) }
+        if let track {
+            var updated = track
+            try update(&updated)
+            if updated != track {
+                if let live { next.tracks[live] = updated }
+                changedTrack = updated
+            }
+        } else if let removed = state.userContent.removals.firstIndex(where: { $0.track.playbackID == id }) {
+            var updated = state.userContent.removals[removed].track
+            try update(&updated)
+            next.userContent.removals[removed].track = updated
+        } else {
+            return
+        }
+        guard changedTrack != nil || next.userContent != state.userContent else { return }
+        // Only playback counters and timestamps can change here. All IDs, paths and
+        // relationships are from the previously validated state.
+        next.revision += 1
+        try await persistPlaybackChange(next, track: changedTrack)
+        state = next
+        if let changedTrack, playbackCatalog?.queued[id] != nil { playbackCatalog?.queued[id] = changedTrack }
+
+        func update(_ track: inout LocalTrack) throws {
+            if played {
+                guard track.playCount < Int.max else { throw LocalLibraryError.invalidState }
+                track.playCount += 1
+                track.lastPlayedAt = date
+            }
+            if skipped {
+                guard track.skipCount < Int.max else { throw LocalLibraryError.invalidState }
+                track.skipCount += 1
+            }
+        }
+    }
+    private func persistPlaybackChange(_ next: LocalLibraryState, track: LocalTrack?) async throws {
+        if let indexed = persistence as? any LocalPlaybackTrackPersistence {
+            let content = state.userContent == next.userContent ? nil : next.userContent
+            try await indexed.savePlaybackChange(track: track, userContent: content,
+                                                 replacingRevision: state.revision, schemaVersion: state.schemaVersion)
+        } else {
+            try await persistence.save(next, replacing: state)
         }
     }
     func setFavorite(_ favorites: Set<LocalLibraryFavorite>, enabled: Bool) async throws {

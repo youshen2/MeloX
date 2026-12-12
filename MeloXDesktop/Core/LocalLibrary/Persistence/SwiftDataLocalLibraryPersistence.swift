@@ -2,8 +2,21 @@ import Foundation
 import SwiftData
 
 @ModelActor
-actor SwiftDataLocalLibraryPersistence: LocalLibraryPersistence {
+actor SwiftDataLocalLibraryPersistence: LocalPlaybackTrackPersistence {
+    func fetchPlaybackTrack(_ id: Int64, revision: Int) throws -> LocalTrack? {
+        let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
+        let info = try context.fetch(FetchDescriptor<LocalLibrarySchemaV1.LibraryInfo>()).first
+        guard (info?.revision ?? 0) == revision else { throw LocalLibraryError.conflict }
+        var query = FetchDescriptor<LocalLibrarySchemaV1.TrackRecord>(predicate: #Predicate { $0.playbackID == id })
+        query.fetchLimit = 1
+        return try context.fetch(query).first?.snapshot()
+    }
     func load() async throws -> LocalLibraryState {
+        // Snapshots contain values only. Do not retain thousands of fetched
+        // SwiftData models for the lifetime of the playback process.
+        let modelContext = ModelContext(modelContainer)
+        modelContext.autosaveEnabled = false
         var state = LocalLibraryState()
         var problems: [String] = []
         func decode<T: Decodable>(_ type: T.Type, _ data: Data, fallback: T, name: String) -> T {
@@ -22,18 +35,32 @@ actor SwiftDataLocalLibraryPersistence: LocalLibraryPersistence {
             catch { problems.append("文件夹 \(record.id)：" + error.localizedDescription) }
         }
         var ids = Set<UUID>(), playbackIDs = Set<Int64>(), paths = Set<String>()
-        let records = try modelContext.fetch(FetchDescriptor<LocalLibrarySchemaV1.TrackRecord>())
-        for record in records {
-            do {
-                let track = try record.snapshot()
-                var check = LocalLibraryState(); check.folders = state.folders; check.tracks = [track]
-                try LocalLibraryStore.validate(check)
-                guard ids.insert(track.id).inserted, playbackIDs.insert(track.playbackID).inserted,
-                      paths.insert(track.fileURL.standardizedFileURL.path).inserted else { throw LocalLibraryError.invalidState }
-                state.tracks.append(track)
-            } catch { problems.append("曲目 \(record.id)：" + error.localizedDescription) }
+        // SwiftData's enumerate(batchSize:) can keep fetched models alive until
+        // enumeration finishes. Bound each fetch and drain its bridged objects.
+        let pageSize = 64
+        state.tracks.reserveCapacity(try modelContext.fetchCount(FetchDescriptor<LocalLibrarySchemaV1.TrackRecord>()))
+        var lastPlaybackID: Int64?
+        while true {
+            let count = try autoreleasepool {
+                var query = FetchDescriptor<LocalLibrarySchemaV1.TrackRecord>(sortBy: [SortDescriptor(\.playbackID)])
+                if let lastPlaybackID { query.predicate = #Predicate { $0.playbackID > lastPlaybackID } }
+                query.fetchLimit = pageSize
+                let records = try modelContext.fetch(query)
+                for record in records {
+                    do {
+                        let track = try record.snapshot()
+                        var check = LocalLibraryState(); check.folders = state.folders; check.tracks = [track]
+                        try LocalLibraryStore.validate(check)
+                        guard ids.insert(track.id).inserted, playbackIDs.insert(track.playbackID).inserted,
+                              paths.insert(track.fileURL.standardizedFileURL.path).inserted else { throw LocalLibraryError.invalidState }
+                        state.tracks.append(track)
+                    } catch { problems.append("曲目 \(record.id)：" + error.localizedDescription) }
+                }
+                lastPlaybackID = records.last?.playbackID
+                return records.count
+            }
+            if count < pageSize { break }
         }
-        state.tracks.sort { $0.playbackID < $1.playbackID }
         for record in try modelContext.fetch(FetchDescriptor<LocalLibrarySchemaV2.SmartPlaylistRecord>()) {
             do {
                 let playlist = try JSONDecoder().decode(LocalSmartPlaylist.self, from: record.data)
@@ -70,8 +97,38 @@ actor SwiftDataLocalLibraryPersistence: LocalLibraryPersistence {
     func save(_ state: LocalLibraryState, replacing previous: LocalLibraryState) async throws {
         try persist(state, previous: previous)
     }
+    func savePlaybackChange(track: LocalTrack?, userContent: LocalLibraryUserContent?,
+                            replacingRevision revision: Int, schemaVersion: Int) async throws {
+        let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
+        do {
+            try context.transaction {
+                if let track {
+                    let id = track.id
+                    let query = FetchDescriptor<LocalLibrarySchemaV1.TrackRecord>(predicate: #Predicate { $0.id == id })
+                    guard let record = try context.fetch(query).first else { throw LocalLibraryError.conflict }
+                    record.playCount = track.playCount
+                    record.skipCount = track.skipCount
+                    record.lastPlayedAt = track.lastPlayedAt
+                }
+                let info = try context.fetch(FetchDescriptor<LocalLibrarySchemaV1.LibraryInfo>()).first ?? LocalLibrarySchemaV1.LibraryInfo()
+                guard info.revision == revision else { throw LocalLibraryError.conflict }
+                if info.modelContext == nil { context.insert(info) }
+                info.revision = revision + 1
+                info.schemaVersion = schemaVersion
+                if let userContent {
+                    if let content = try context.fetch(FetchDescriptor<LocalLibrarySchemaV3.UserContentRecord>()).first {
+                        content.data = try JSONEncoder().encode(userContent)
+                    } else { context.insert(try LocalLibrarySchemaV3.UserContentRecord(userContent)) }
+                }
+                try context.save()
+            }
+        } catch { context.rollback(); throw error }
+    }
     private func persist(_ state: LocalLibraryState, previous: LocalLibraryState?) throws {
         if let reason = state.readOnlyReason { throw LocalLibraryError.recoveryRequired(reason) }
+        let modelContext = ModelContext(modelContainer)
+        modelContext.autosaveEnabled = false
         do {
             try modelContext.transaction {
                 let oldTracks = Dictionary((previous?.tracks ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

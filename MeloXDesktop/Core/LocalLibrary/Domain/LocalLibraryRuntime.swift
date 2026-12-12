@@ -6,6 +6,8 @@ actor LocalLibraryRuntime {
     static let shared = LocalLibraryRuntime()
     nonisolated let legacyRoot: URL
     private var startup: Task<(LocalLibraryStore, LocalLibraryScanner), Error>?
+    private var backgroundPlayback = false
+    private var retainedPlaybackIDs = Set<Int>()
     private var authorizations: [UUID: LocalLibraryFolder] = [:]
     private var blockedFolders = Set<UUID>()
     private var recordedEvents = Set<String>()
@@ -37,6 +39,7 @@ actor LocalLibraryRuntime {
                     backupDirectory: directory.appending(path: "MigrationBackups"), authorizedFolders: authorizations, needsAuthorization: { id in await self.needsAuthorization(id) })
                 await LocalLibraryTrashService.recover(store: store)
                 }
+                if backgroundPlayback { await store.setBackgroundPlayback(true, retainingPlaybackIDs: retainedPlaybackIDs) }
                 return (store, LocalLibraryScanner(store: store, reader: TagLibMetadataReader(), artworkDirectory: directory.appending(path: "Artwork")))
             }
         }
@@ -46,6 +49,12 @@ actor LocalLibraryRuntime {
             startup = nil
             throw error
         }
+    }
+    func setBackgroundPlayback(_ background: Bool, retainingPlaybackIDs ids: Set<Int> = []) async {
+        backgroundPlayback = background
+        retainedPlaybackIDs = ids
+        guard let startup, let (store, _) = try? await startup.value, backgroundPlayback == background else { return }
+        await store.setBackgroundPlayback(background, retainingPlaybackIDs: retainedPlaybackIDs)
     }
     private func needsAuthorization(_ id: UUID) { blockedFolders.insert(id) }
     func addFolder(_ url: URL) async throws -> LocalLibraryFolder {
@@ -58,9 +67,7 @@ actor LocalLibraryRuntime {
     }
     func track(_ playbackID: Int) async throws -> LocalTrack? {
         let (store, _) = try await open()
-        let state = await store.snapshot()
-        return state.tracks.first { $0.playbackID == Int64(playbackID) }
-            ?? state.userContent.removals.first { $0.track.playbackID == Int64(playbackID) }?.track
+        return try await store.playbackTrack(Int64(playbackID))
     }
     struct SourceInfo: Sendable {
         var url: URL
@@ -71,7 +78,7 @@ actor LocalLibraryRuntime {
         guard let track = try await track(playbackID) else { return nil }
         guard track.availability == .available else { throw LocalLibraryError.missingPermission }
         let (store, _) = try await open()
-        guard let folder = await store.snapshot().folders.first(where: { $0.id == track.folderID }) else { throw LocalLibraryError.invalidState }
+        guard let folder = await store.playbackFolder(track.folderID) else { throw LocalLibraryError.invalidState }
         let access = try LocalLibraryFolderAccess.resolve(folder)
         let url = access.url.appending(path: track.relativePath).resolvingSymlinksInPath().standardizedFileURL
         guard LocalLibraryFiles.contains(url, in: access.url) else { throw LocalLibraryError.outsideFolder }

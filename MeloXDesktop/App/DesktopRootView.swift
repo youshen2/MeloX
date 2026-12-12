@@ -7,16 +7,16 @@ struct DesktopRootView: View {
     @State private var isNowPlayingLayerMounted = false
     @State private var isNowPlayingRenderingActive = false
     @State private var isWindowFullScreen = false
+    @State private var isContentVisible = true
 
     var body: some View {
         @Bindable var ui = model.ui
 
         ZStack {
-            DesktopSidebar()
+            if isContentVisible { DesktopSidebar() }
 
             GeometryReader { proxy in
-                if ui.isNowPlayingPresented
-                    || isNowPlayingLayerMounted {
+                if isContentVisible && (ui.isNowPlayingPresented || isNowPlayingLayerMounted) {
                     nowPlayingLayer(
                         isPresented: ui.isNowPlayingPresented,
                         isRenderingActive: isNowPlayingRenderingActive
@@ -64,7 +64,8 @@ struct DesktopRootView: View {
                 DesktopMainWindowConfiguration(
                     isPlayerSidePanelPresented: ui.inspector != nil,
                     isPlayerPresented: ui.isNowPlayingPresented,
-                    isFullScreen: $isWindowFullScreen
+                    isFullScreen: $isWindowFullScreen,
+                    isContentVisible: $isContentVisible
                 )
 
                 DesktopNowPlayingLeadingAccessoryInstaller(
@@ -107,6 +108,13 @@ struct DesktopRootView: View {
             }
         }
         .task { await model.bootstrap() }
+        .task(id: isContentVisible) {
+            model.library.setBrowsingVisible(isContentVisible)
+            if !isContentVisible { LocalMusicImageCache.shared.releaseImages() }
+            var ids = isContentVisible ? [] : model.player.queue.prefix(64).map(\.id)
+            if let id = model.player.currentSong?.id { ids.append(id) }
+            await LocalLibraryRuntime.shared.setBackgroundPlayback(!isContentVisible, retainingPlaybackIDs: Set(ids))
+        }
         .task(id: ui.isNowPlayingPresented) {
             await updateNowPlayingLifecycle(
                 isPresented: ui.isNowPlayingPresented

@@ -49,11 +49,11 @@ struct LocalMusicArtworkView: View {
 
 /// NSCache is thread-safe. A bounded operation queue keeps image decompression
 /// off the main actor without serializing every visible cover behind one actor.
-nonisolated private final class LocalMusicImageCache: @unchecked Sendable {
+nonisolated final class LocalMusicImageCache: @unchecked Sendable {
     static let shared = LocalMusicImageCache()
     private let cache: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
-        cache.totalCostLimit = 96 * 1024 * 1024
+        cache.totalCostLimit = 40 * 1024 * 1024
         return cache
     }()
     private let decoders: OperationQueue = {
@@ -62,6 +62,10 @@ nonisolated private final class LocalMusicImageCache: @unchecked Sendable {
         queue.qualityOfService = .userInitiated
         return queue
     }()
+    func releaseImages() {
+        decoders.addBarrierBlock { self.cache.removeAllObjects() }
+    }
+
     func image(for url: URL, pixels: Int) async -> CGImage? {
         let cancelled = DecodeCancellation()
         return await withTaskCancellationHandler {

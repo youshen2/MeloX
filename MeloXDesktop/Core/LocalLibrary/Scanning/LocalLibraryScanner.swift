@@ -39,6 +39,17 @@ actor LocalLibraryScanner {
     /// Roots are scanned serially; each root's changed files are read concurrently with a fixed limit.
     func scanAll(concurrency: Int = 4,
                  progress: (@Sendable (LocalLibraryScanProgress) async -> Void)? = nil) async throws -> [LocalLibraryScanReport] {
+        await store.beginFullCatalogJob()
+        do {
+            let reports = try await scanFolders(concurrency: concurrency, progress: progress)
+            await store.endFullCatalogJob()
+            return reports
+        } catch {
+            await store.endFullCatalogJob()
+            throw error
+        }
+    }
+    private func scanFolders(concurrency: Int, progress: (@Sendable (LocalLibraryScanProgress) async -> Void)?) async throws -> [LocalLibraryScanReport] {
         var reports: [LocalLibraryScanReport] = []
         for folder in await store.snapshot().folders {
             try Task.checkCancellation()
