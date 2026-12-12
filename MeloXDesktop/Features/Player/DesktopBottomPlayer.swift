@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 /// Renders one persistent player above the sidebar's native tab host.
@@ -124,6 +125,12 @@ struct DesktopBottomPlayer: View {
                         width: DesktopBottomPlayerMetrics
                             .trailingControlSpacing
                     )
+
+                    DesktopAirPlayPicker()
+                        .frame(width: 36, height: 36)
+                        .help("AirPlay")
+
+                    Color.clear.frame(width: DesktopBottomPlayerMetrics.trailingControlSpacing)
                 }
 
                 DesktopVolumeControl(isExpanded: $isVolumeExpanded)
@@ -158,4 +165,18 @@ struct DesktopBottomPlayer: View {
                 : L10n.string("ui.common.not_selected")
         )
     }
+}
+
+/// Leave the picker on the same default audio route as the sample-buffer
+/// renderers, including both decks during an AutoMix transition.
+private struct DesktopAirPlayPicker: NSViewRepresentable {
+    func makeNSView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.isRoutePickerButtonBordered = false
+        picker.setRoutePickerButtonColor(.labelColor, for: .normal)
+        picker.setRoutePickerButtonColor(.systemRed, for: .active)
+        return picker
+    }
+
+    func updateNSView(_ picker: AVRoutePickerView, context: Context) {}
 }
