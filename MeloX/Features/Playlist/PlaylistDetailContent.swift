@@ -18,6 +18,7 @@ struct PlaylistDetailContent: View {
     let onRefresh: () async -> Void
     let onLoadMore: () async -> Void
     let onPlayAll: (Bool) async -> Void
+    var onPlaySong: ((Song) async -> Void)?
     var onRemoveSong: ((Song) -> Void)?
     var highlightedSongID: Int?
 
@@ -81,6 +82,7 @@ struct PlaylistDetailContent: View {
                 downloadSelection: downloadCoordinator,
                 onRetry: onRetry,
                 onLoadMore: onLoadMore,
+                onPlaySong: onPlaySong,
                 onRemoveSong: onRemoveSong,
                 highlightedSongID: highlightedSongID
             )
@@ -115,6 +117,7 @@ struct MusicCollectionTrackContent: View {
     var downloadSelection: MusicCollectionDownloadCoordinator? = nil
     let onRetry: () -> Void
     var onLoadMore: () async -> Void = {}
+    var onPlaySong: ((Song) async -> Void)?
     var onRemoveSong: ((Song) -> Void)?
     var highlightedSongID: Int?
 
@@ -138,6 +141,7 @@ struct MusicCollectionTrackContent: View {
                         searchQuery: searchQuery,
                         sourceID: sourceID,
                         albumArtworkURL: albumArtworkURL,
+                        onPlaySong: onPlaySong,
                         onRemoveSong: onRemoveSong,
                         downloadSelection: downloadSelection,
                         highlightedSongID: highlightedSongID
@@ -366,8 +370,9 @@ struct MusicCollectionPrimaryActions: View {
                             await onPlayAll(true)
                         } else {
                             await player.playAll(
-                                tracks.shuffled(),
-                                sourceID: sourceID
+                                tracks,
+                                sourceID: sourceID,
+                                shuffled: true
                             )
                         }
                     }

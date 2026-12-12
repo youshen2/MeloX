@@ -17,6 +17,7 @@ final class WatchPlaybackStore: ObservableObject {
         WatchStreamingQuality?
 
     private let api: WatchNeteaseAPI
+    private let shuffle = CloudShuffle()
     private let player = WatchAudioPlaybackEngine()
     private var clockTask: Task<Void, Never>?
     private var interruptionObserver: NSObjectProtocol?
@@ -56,14 +57,22 @@ final class WatchPlaybackStore: ObservableObject {
         _ song: WatchSong,
         in songs: [WatchSong]? = nil
     ) async {
+        shuffle.cancel()
         if let songs, !songs.isEmpty {
             let index =
                 songs.firstIndex(where: { $0.id == song.id }) ?? 0
-            playbackQueue.replace(with: songs, startingAt: index)
+            var order: [Int]?
+            if isShuffled {
+                do {
+                    order = try await shuffle.order(for: songs.map { $0.id }, keeping: index, client: api.client)
+                } catch is CancellationError { return }
+                catch { errorMessage = error.localizedDescription; return }
+            }
+            playbackQueue.replace(with: songs, startingAt: index, shuffleOrder: order)
         } else if let index = queue.firstIndex(where: { $0.id == song.id }) {
             playbackQueue.select(index: index)
         } else {
-            playbackQueue.replace(with: [song], startingAt: 0)
+            playbackQueue.replace(with: [song], startingAt: 0, shuffleOrder: isShuffled ? [0] : nil)
         }
         currentSong = playbackQueue.currentSong
         await loadCurrentSong(
@@ -160,20 +169,38 @@ final class WatchPlaybackStore: ObservableObject {
     }
 
     func toggleShuffle() {
-        playbackQueue.setShuffleEnabled(!isShuffled)
-        persistSession()
+        setShuffleEnabled(!isShuffled && !shuffle.isPending)
     }
 
     func setShuffleEnabled(_ isEnabled: Bool) {
-        playbackQueue.setShuffleEnabled(isEnabled)
-        persistSession()
+        shuffle.cancel()
+        guard isEnabled != isShuffled else { return }
+        guard isEnabled else {
+            playbackQueue.setShuffleOrder(nil)
+            persistSession()
+            return
+        }
+        let songs = queue
+        let index = currentIndex
+        Task {
+            do {
+                let order = try await shuffle.order(
+                    for: songs.map { $0.id }, keeping: songs.indices.contains(index) ? index : nil,
+                    client: api.client
+                )
+                guard songs == queue, index == currentIndex else { return }
+                playbackQueue.setShuffleOrder(order)
+                persistSession()
+            } catch is CancellationError { return }
+            catch { errorMessage = error.localizedDescription }
+        }
     }
 
     func setPlaybackMode(
         isShuffled: Bool,
         repeatMode: WatchRepeatMode
     ) {
-        playbackQueue.setShuffleEnabled(isShuffled)
+        setShuffleEnabled(isShuffled)
         self.repeatMode = repeatMode
         persistSession()
     }
@@ -215,6 +242,7 @@ final class WatchPlaybackStore: ObservableObject {
         autoplay: Bool,
         restorePosition: TimeInterval? = nil
     ) async {
+        shuffle.cancel()
         guard let currentSong else { return }
         loadGeneration += 1
         let generation = loadGeneration
@@ -245,6 +273,7 @@ final class WatchPlaybackStore: ObservableObject {
             progress = player.currentTime
             isLoading = false
             isPlaying = player.isPlaying
+            if isPlaying, isShuffled { shuffle.remember(currentSong.id) }
             persistSession()
         } catch {
             guard generation == loadGeneration else { return }

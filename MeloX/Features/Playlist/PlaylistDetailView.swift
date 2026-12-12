@@ -92,6 +92,7 @@ struct PlaylistDetailView: View {
                 onPlayAll: { shuffled in
                     await playAll(shuffled: shuffled)
                 },
+                onPlaySong: { song in await playAll(shuffled: false, startingAt: song) },
                 onRemoveSong: library.canDelete(displayedPlaylist)
                     && !isLoadingMoreTracks && songToLocate == nil
                     ? { pendingRemoval = $0 }
@@ -646,7 +647,7 @@ struct PlaylistDetailView: View {
         )
     }
 
-    private func playAll(shuffled: Bool) async {
+    private func playAll(shuffled: Bool, startingAt song: Song? = nil) async {
         guard let currentPlaylist = playlist,
               !isPreparingPlayback else {
             return
@@ -668,10 +669,11 @@ struct PlaylistDetailView: View {
             }
             try Task.checkCancellation()
             guard playlist?.id == currentPlaylist.id else { return }
-            await player.playAll(
-                shuffled ? songs.shuffled() : songs,
-                sourceID: currentPlaylist.id
-            )
+            if let song {
+                await player.play(song, in: songs, sourceID: currentPlaylist.id)
+            } else {
+                await player.playAll(songs, sourceID: currentPlaylist.id, shuffled: shuffled)
+            }
         } catch is CancellationError {
             return
         } catch {

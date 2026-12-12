@@ -87,25 +87,13 @@ struct PlaybackQueue {
         self.currentIndex = songs.isEmpty
             ? 0
             : min(max(currentIndex, 0), songs.count - 1)
-        self.isShuffled = isShuffled
-
-        if isShuffled, isValidShuffleOrder(shuffledOrder) {
-            self.shuffledOrder = shuffledOrder
-            shuffledPosition = shuffledOrder.firstIndex(of: self.currentIndex) ?? 0
-        } else if isShuffled {
-            rebuildShuffleOrder()
-        } else {
-            self.shuffledOrder = []
-            shuffledPosition = 0
-        }
+        setShuffleOrder(isShuffled ? shuffledOrder : nil)
     }
 
-    mutating func replace(with songs: [Song], startingAt index: Int) {
+    mutating func replace(with songs: [Song], startingAt index: Int, shuffleOrder: [Int]? = nil) {
         self.songs = songs
         currentIndex = songs.isEmpty ? 0 : min(max(index, 0), songs.count - 1)
-        if isShuffled {
-            rebuildShuffleOrder()
-        }
+        setShuffleOrder(shuffleOrder)
     }
 
     mutating func select(index: Int) -> Bool {
@@ -144,14 +132,16 @@ struct PlaybackQueue {
         return order.indices.contains(position + offset) || wraps
     }
 
-    mutating func toggleShuffle() {
-        isShuffled.toggle()
-        if isShuffled {
-            rebuildShuffleOrder()
-        } else {
+    mutating func setShuffleOrder(_ order: [Int]?) {
+        guard let order, isValidShuffleOrder(order) else {
+            isShuffled = false
             shuffledOrder = []
             shuffledPosition = 0
+            return
         }
+        isShuffled = true
+        shuffledOrder = order
+        shuffledPosition = order.firstIndex(of: currentIndex) ?? 0
     }
 
     mutating func append(_ song: Song) {
@@ -164,8 +154,7 @@ struct PlaybackQueue {
         songs.append(contentsOf: newSongs)
         guard isShuffled else { return }
 
-        let newIndices = Array(firstNewIndex..<songs.count).shuffled()
-        shuffledOrder.append(contentsOf: newIndices)
+        shuffledOrder.append(contentsOf: firstNewIndex..<songs.count)
     }
 
     mutating func insertNext(_ song: Song) {
@@ -244,22 +233,12 @@ struct PlaybackQueue {
         }
     }
 
-    private mutating func rebuildShuffleOrder() {
-        guard songs.indices.contains(currentIndex) else {
-            shuffledOrder = []
-            shuffledPosition = 0
-            return
-        }
-        shuffledOrder = [currentIndex] + songs.indices.filter { $0 != currentIndex }.shuffled()
-        shuffledPosition = 0
-    }
-
     private mutating func alignShufflePosition() {
         guard isShuffled else { return }
         if let position = shuffledOrder.firstIndex(of: currentIndex) {
             shuffledPosition = position
         } else {
-            rebuildShuffleOrder()
+            setShuffleOrder(nil)
         }
     }
 

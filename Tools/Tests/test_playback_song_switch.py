@@ -69,6 +69,11 @@ struct Downloads {
         func begin(_ id: Int64, duration: Double, position: Double, at date: Date) {}
     }
     let localStatistics = Statistics()
+    struct Shuffle {
+        var pending = true
+        mutating func cancel() { pending = false }
+    }
+    var shuffle = Shuffle()
     var playbackQueue = Queue()
     var loadGeneration = 0
     var playbackRecoveryAttempts = 0
@@ -155,6 +160,7 @@ struct Downloads {
                             }
                         }
                         await store.run(startAt: start, autoplay: autoplay)
+                        precondition(!store.shuffle.pending)
                         let expected = seekDuringResolution ? 15.0 : start
                         if store.engine.loadedPosition != expected ||
                            store.engine.loadedAutoplay != autoplay {

@@ -21,7 +21,7 @@ struct LibrarySongsView: View {
         ScrollViewReader { proxy in
             List {
                 if !displayedSongs.isEmpty {
-                    Button(action: playDisplayedSongs) {
+                    Button(action: { playDisplayedSongs() }) {
                         HStack {
                             Label(
                                 isSearching
@@ -38,6 +38,11 @@ struct LibrarySongsView: View {
                     }
                     .disabled(isPreparingPlayback)
 
+                    Button("ui.player.shuffle", systemImage: "shuffle") {
+                        playDisplayedSongs(shuffled: true)
+                    }
+                    .disabled(isPreparingPlayback || isPreparingSearchResults)
+
                     if !isSearching {
                         heartModeButton
                     }
@@ -45,7 +50,7 @@ struct LibrarySongsView: View {
 
                 ForEach(displayedSongs) { song in
                     Button {
-                        Task { await player.play(song, in: displayedSongs) }
+                        playDisplayedSongs(startingAt: song)
                     } label: {
                         TrackRowView(song: song, showsArtwork: true)
                     }
@@ -329,7 +334,7 @@ struct LibrarySongsView: View {
         }
     }
 
-    private func playDisplayedSongs() {
+    private func playDisplayedSongs(startingAt song: Song? = nil, shuffled: Bool = false) {
         guard !isPreparingPlayback else { return }
         isPreparingPlayback = true
         playbackErrorMessage = nil
@@ -343,7 +348,12 @@ struct LibrarySongsView: View {
                     try await library.favoriteSongsForPlayback()
                 }
                 try Task.checkCancellation()
-                await player.playAll(songs)
+                let sourceID = library.likedPlaylistID
+                if let song {
+                    await player.play(song, in: songs, sourceID: sourceID)
+                } else {
+                    await player.playAll(songs, sourceID: sourceID, shuffled: shuffled)
+                }
             } catch is CancellationError {
                 return
             } catch {

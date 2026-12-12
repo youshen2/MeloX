@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 final class WatchNeteaseAPI {
-    private let client: WatchNeteaseClient
+    let client: WatchNeteaseClient
     private let amllLyricsClient = WatchAMLLLyricsClient()
 
     init(client: WatchNeteaseClient) {

@@ -6,6 +6,7 @@ struct PlaylistTrackList: View {
     let searchQuery: String
     let sourceID: Int
     let albumArtworkURL: URL?
+    var onPlaySong: ((Song) async -> Void)?
     var onRemoveSong: ((Song) -> Void)?
     var downloadSelection: MusicCollectionDownloadCoordinator?
     var highlightedSongID: Int?
@@ -29,6 +30,7 @@ struct PlaylistTrackList: View {
                         showsArtwork: settings.showsCollectionTrackArtwork,
                         albumArtworkURL: albumArtworkURL,
                         downloadSelection: downloadSelection,
+                        onPlaySong: keywords.isEmpty ? onPlaySong : nil,
                         onRemoveSong: onRemoveSong,
                         isHighlighted: highlightedSongID == song.id
                     )
@@ -62,6 +64,7 @@ private struct PlaylistTrackRow: View {
     let showsArtwork: Bool
     let albumArtworkURL: URL?
     let downloadSelection: MusicCollectionDownloadCoordinator?
+    let onPlaySong: ((Song) async -> Void)?
     let onRemoveSong: ((Song) -> Void)?
     let isHighlighted: Bool
 
@@ -347,6 +350,8 @@ private struct PlaylistTrackRow: View {
     private func playOrPause() {
         if isCurrentSong {
             player.togglePlayback()
+        } else if let onPlaySong {
+            Task { await onPlaySong(song) }
         } else {
             Task { await player.play(song, in: tracks, sourceID: sourceID) }
         }

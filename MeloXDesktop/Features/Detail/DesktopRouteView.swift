@@ -196,8 +196,9 @@ struct DesktopCollectionHeader: View {
                         await onPlayAll(true)
                     } else {
                         await model.player.playAll(
-                            songs.shuffled(),
-                            sourceID: sourceID
+                            songs,
+                            sourceID: sourceID,
+                            shuffled: true
                         )
                     }
                 }

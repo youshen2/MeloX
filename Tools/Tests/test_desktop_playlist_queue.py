@@ -54,7 +54,9 @@ enum Failure: Error { case offline }
     func play(_ song: Song, in songs: [Song], sourceID: Int?) async {
         queue = songs; selectedID = song.id; self.sourceID = sourceID; calls += 1
     }
-    func playAll(_ songs: [Song], sourceID: Int?) async {
+    var requestedShuffle = false
+    func playAll(_ songs: [Song], sourceID: Int?, shuffled: Bool) async {
+        requestedShuffle = shuffled
         queue = songs; selectedID = songs.first?.id
         self.sourceID = sourceID; calls += 1
     }
@@ -98,7 +100,8 @@ enum Failure: Error { case offline }
         precondition(view.model.player.queue.map(\.id) == Array(1...300))
         precondition(view.model.player.selectedID == 1)
         await view.playAllTracks(shuffled: true)
-        precondition(Set(view.model.player.queue.map(\.id)) == Set(1...300))
+        precondition(view.model.player.requestedShuffle)
+        precondition(view.model.player.queue.map(\.id) == Array(1...300))
         precondition(view.model.player.queue.count == 300)
         print("PASS: normal and shuffled Play All retain all songs")
 

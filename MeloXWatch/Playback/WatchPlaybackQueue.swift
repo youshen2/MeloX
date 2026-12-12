@@ -20,17 +20,10 @@ struct WatchPlaybackQueue {
         return shuffledOrder
     }
 
-    mutating func replace(
-        with songs: [WatchSong],
-        startingAt index: Int
-    ) {
+    mutating func replace(with songs: [WatchSong], startingAt index: Int, shuffleOrder: [Int]? = nil) {
         self.songs = songs
-        currentIndex = songs.isEmpty
-            ? 0
-            : min(max(index, 0), songs.count - 1)
-        if isShuffled {
-            rebuildShuffleOrder()
-        }
+        currentIndex = songs.isEmpty ? 0 : min(max(index, 0), songs.count - 1)
+        setShuffleOrder(shuffleOrder)
     }
 
     @discardableResult
@@ -64,15 +57,16 @@ struct WatchPlaybackQueue {
         return true
     }
 
-    mutating func setShuffleEnabled(_ isEnabled: Bool) {
-        guard isShuffled != isEnabled else { return }
-        isShuffled = isEnabled
-        if isEnabled {
-            rebuildShuffleOrder()
-        } else {
+    mutating func setShuffleOrder(_ order: [Int]?) {
+        guard let order, isValidShuffleOrder(order) else {
+            isShuffled = false
             shuffledOrder = []
             shuffledPosition = 0
+            return
         }
+        isShuffled = true
+        shuffledOrder = order
+        shuffledPosition = order.firstIndex(of: currentIndex) ?? 0
     }
 
     mutating func restore(
@@ -85,31 +79,7 @@ struct WatchPlaybackQueue {
         self.currentIndex = songs.isEmpty
             ? 0
             : min(max(currentIndex, 0), songs.count - 1)
-        self.isShuffled = isShuffled
-
-        if isShuffled, isValidShuffleOrder(shuffledOrder) {
-            self.shuffledOrder = shuffledOrder
-            shuffledPosition =
-                shuffledOrder.firstIndex(of: self.currentIndex) ?? 0
-        } else if isShuffled {
-            rebuildShuffleOrder()
-        } else {
-            self.shuffledOrder = []
-            shuffledPosition = 0
-        }
-    }
-
-    private mutating func rebuildShuffleOrder() {
-        guard songs.indices.contains(currentIndex) else {
-            shuffledOrder = []
-            shuffledPosition = 0
-            return
-        }
-        shuffledOrder = [currentIndex]
-            + songs.indices
-            .filter { $0 != currentIndex }
-            .shuffled()
-        shuffledPosition = 0
+        setShuffleOrder(isShuffled ? shuffledOrder : nil)
     }
 
     private mutating func alignShufflePosition() {
@@ -117,7 +87,7 @@ struct WatchPlaybackQueue {
         if let position = shuffledOrder.firstIndex(of: currentIndex) {
             shuffledPosition = position
         } else {
-            rebuildShuffleOrder()
+            setShuffleOrder(nil)
         }
     }
 
