@@ -12,6 +12,7 @@
 - 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
 - 修复了大歌单随机播放容易重复开场的问题。网易云歌曲按云端顺序播放，起点会避开最近听过的歌曲，收藏歌曲页也可直接随机播放
 - 优化了 MelismaKit 歌词的排版和滚动效果，长按歌词可直接分享选中的句子（感谢 @kmgcc）
+- iOS 默认开启 MelismaKit 歌词渲染，保留已保存的开关设置
 
 ### English
 
@@ -23,6 +24,7 @@
 - Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
 - Fixed repetitive openings when shuffling large playlists. NetEase tracks follow the cloud order, starting past recently played songs. Shuffle is also available in Liked Songs
 - Improved MelismaKit lyrics layout and scrolling. Touch and hold a line to share it (thanks to @kmgcc)
+- MelismaKit is now enabled by default on iOS. Your saved preference is preserved
 
 ## macOS
 
@@ -37,6 +39,7 @@
 - 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
 - 修复了大歌单随机播放容易重复开场的问题。网易云歌曲按云端顺序播放，起点会避开最近听过的歌曲，收藏歌曲页也可直接随机播放
 - 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
+- 默认开启 MelismaKit 歌词渲染，保留已保存的开关设置
 - 优化了隐藏或最小化主窗口后的内存占用，释放曲库列表和封面缓存，后台继续播放并保存播放统计（感谢 @Ultraw）
 
 ### English
@@ -50,4 +53,5 @@
 - Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
 - Fixed repetitive openings when shuffling large playlists. NetEase tracks follow the cloud order, starting past recently played songs. Shuffle is also available in Liked Songs
 - Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)
+- MelismaKit is now enabled by default. Your saved preference is preserved
 - Reduced memory use when the main window is hidden or minimized by releasing library views and artwork caches while playback and listening statistics continue (thanks to @Ultraw)

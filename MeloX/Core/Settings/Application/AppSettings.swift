@@ -1370,7 +1370,7 @@ final class AppSettings {
             forKey: Key.playerBackgroundSaturation
         ) as? Double ?? Self.defaultPlayerBackgroundSaturation
         shrinksPausedArtwork = defaults.object(forKey: Key.shrinksPausedArtwork) as? Bool ?? true
-        usesMelismaRenderer = defaults.bool(forKey: "lyrics.useMelisma")
+        usesMelismaRenderer = defaults.object(forKey: "lyrics.useMelisma") as? Bool ?? true
         let storedLyricsStyle = defaults.string(forKey: Key.lyricsStyle) ?? ""
         switch storedLyricsStyle {
         case "spotlight":
@@ -1846,7 +1846,7 @@ final class AppSettings {
         playerBackgroundSaturation =
             Self.defaultPlayerBackgroundSaturation
         shrinksPausedArtwork = true
-        usesMelismaRenderer = false
+        usesMelismaRenderer = true
         lyricsStyle = .appleMusic
         lyricsInterlude.reset()
         appleMusicLyricsInterfaceAutoHideDelay =
