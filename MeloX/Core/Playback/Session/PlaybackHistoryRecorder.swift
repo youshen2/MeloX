@@ -43,7 +43,7 @@ final class PlaybackHistoryRecorder {
     ) {
         let duration = max(song.durationMS / 1_000, 0)
         let elapsed = playbackTime.isFinite ? max(Int(playbackTime), 0) : 0
-        let recordedTime = completed
+        let recordedTime = completed && duration > 0
             ? duration
             : (duration > 0 ? min(elapsed, duration) : elapsed)
         let resolvedSourceID = sourceID ?? song.album?.id ?? 0
