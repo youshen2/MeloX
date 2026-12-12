@@ -432,6 +432,8 @@
 "ui.settings.equalizer.band.accessibility" = "%@ band";
 "ui.settings.equalizer.band.hint" = "Adjusts the band gain vertically";
 
+"ui.settings.floating_lyrics.player_button" = "Show Floating Lyrics Button in Player";
+"ui.settings.floating_lyrics.airplay_slot" = "Move AirPlay from Volume to the Floating Lyrics Button Position";
 "ui.settings.floating_lyrics.pip" = "System Picture in Picture";
 "ui.settings.floating_lyrics.show_translation" = "Show Translation";
 "ui.settings.floating_lyrics.show_next" = "Show Next Lyric";

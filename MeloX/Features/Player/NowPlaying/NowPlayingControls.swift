@@ -328,8 +328,9 @@ struct NowPlayingVolumeControl: View {
                     .layoutPriority(1)
                 Image(systemName: "speaker.wave.3.fill").font(.caption)
             }
-            AudioRoutePicker()
-                .frame(width: 44, height: 44)
+            if !settings.floatingLyrics.usesAirPlaySlot || player.currentSong?.isPodcastProgram == true {
+                AudioRoutePicker().frame(width: 44, height: 44)
+            }
         }
         .foregroundStyle(.white.opacity(0.62))
     }
@@ -356,7 +357,7 @@ struct NowPlayingVolumeControl: View {
     }
 }
 
-private struct AudioRoutePicker: UIViewRepresentable {
+struct AudioRoutePicker: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
         picker.tintColor = .white
@@ -407,6 +408,7 @@ private struct SystemVolumeSlider: UIViewRepresentable {
 }
 
 struct NowPlayingPageSelector: View {
+    @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion)
     private var accessibilityReduceMotion
     @Environment(PlayerStore.self) private var player
@@ -441,9 +443,13 @@ struct NowPlayingPageSelector: View {
 
                     Spacer()
 
-                    FloatingLyricsButton()
-
-                    Spacer()
+                    if settings.floatingLyrics.showsPlayerButton {
+                        FloatingLyricsButton()
+                        Spacer()
+                    } else if settings.floatingLyrics.usesAirPlaySlot {
+                        AudioRoutePicker().frame(width: 44, height: 44)
+                        Spacer()
+                    }
 
                     pageButton(
                         page: .queue,

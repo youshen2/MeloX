@@ -16,6 +16,13 @@ struct FloatingLyricsSettingsView: View {
                         : L10n.string("ui.common.unsupported")
                 )
 
+                Toggle("ui.settings.floating_lyrics.player_button", isOn: $preferences.showsPlayerButton)
+                if !preferences.showsPlayerButton {
+                    Toggle("ui.settings.floating_lyrics.airplay_slot", isOn: $preferences.movesAirPlay)
+                }
+            }
+
+            Section {
                 Toggle(
                     "ui.settings.floating_lyrics.show_translation",
                     isOn: $preferences.showsTranslation
@@ -43,13 +50,15 @@ struct FloatingLyricsSettingsView: View {
                 Text("ui.settings.floating_lyrics.display.footer")
             }
 
-            Section {
-                Label(
-                    "ui.settings.floating_lyrics.usage.description",
-                    systemImage: "pip"
-                )
-            } header: {
-                Text("ui.settings.floating_lyrics.usage.section")
+            if preferences.showsPlayerButton {
+                Section {
+                    Label(
+                        "ui.settings.floating_lyrics.usage.description",
+                        systemImage: "pip"
+                    )
+                } header: {
+                    Text("ui.settings.floating_lyrics.usage.section")
+                }
             }
         }
         .navigationTitle("ui.settings.catalog.floating.title")

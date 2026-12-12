@@ -75,10 +75,16 @@ struct NowPlayingAdaptiveView: View {
         }
         .visibilityPriority(.high)
 
-        ToolbarItem(placement: .bottomBar) {
-            FloatingLyricsButton()
+        if settings.floatingLyrics.showsPlayerButton || (settings.floatingLyrics.usesAirPlaySlot && !song.isPodcastProgram) {
+            ToolbarItem(placement: .bottomBar) {
+                if settings.floatingLyrics.showsPlayerButton {
+                    FloatingLyricsButton()
+                } else {
+                    AudioRoutePicker().frame(width: 44, height: 44)
+                }
+            }
+            .axisBehavior(.verticalPreferred)
         }
-        .axisBehavior(.verticalPreferred)
 
         if page == .lyrics {
             if lyrics.contains(where: { $0.hasTranslation || $0.hasRomanization }) {

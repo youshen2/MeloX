@@ -8,10 +8,22 @@ final class FloatingLyricsPreferences {
     static let defaultFontScale = 1.0
 
     private enum Key {
+        static let showsPlayerButton = "floatingLyrics.showsPlayerButton"
+        static let movesAirPlay = "floatingLyrics.movesAirPlay"
         static let showsTranslation = "floatingLyrics.showsTranslation"
         static let showsNextLine = "floatingLyrics.showsNextLine"
         static let fontScale = "floatingLyrics.fontScale"
     }
+
+    var showsPlayerButton: Bool {
+        didSet { defaults.set(showsPlayerButton, forKey: Key.showsPlayerButton) }
+    }
+
+    var movesAirPlay: Bool {
+        didSet { defaults.set(movesAirPlay, forKey: Key.movesAirPlay) }
+    }
+
+    var usesAirPlaySlot: Bool { !showsPlayerButton && movesAirPlay }
 
     var showsTranslation: Bool {
         didSet {
@@ -36,6 +48,8 @@ final class FloatingLyricsPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        showsPlayerButton = defaults.object(forKey: Key.showsPlayerButton) as? Bool ?? true
+        movesAirPlay = defaults.bool(forKey: Key.movesAirPlay)
         showsTranslation = defaults.object(
             forKey: Key.showsTranslation
         ) as? Bool ?? true
@@ -53,6 +67,8 @@ final class FloatingLyricsPreferences {
     }
 
     func reset() {
+        showsPlayerButton = true
+        movesAirPlay = false
         showsTranslation = true
         showsNextLine = true
         fontScale = Self.defaultFontScale

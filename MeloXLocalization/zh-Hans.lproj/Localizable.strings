@@ -432,6 +432,8 @@
 "ui.settings.equalizer.band.accessibility" = "%@ 频段";
 "ui.settings.equalizer.band.hint" = "上下调整频段增益";
 
+"ui.settings.floating_lyrics.player_button" = "在播放页显示悬浮窗按钮";
+"ui.settings.floating_lyrics.airplay_slot" = "将投送按钮从音量右侧移到悬浮窗按钮的位置";
 "ui.settings.floating_lyrics.pip" = "系统画中画";
 "ui.settings.floating_lyrics.show_translation" = "显示翻译";
 "ui.settings.floating_lyrics.show_next" = "显示下一句";
