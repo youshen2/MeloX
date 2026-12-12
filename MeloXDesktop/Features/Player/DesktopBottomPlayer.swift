@@ -7,23 +7,11 @@ struct DesktopGlobalBottomPlayer: View {
 
     var body: some View {
         if model.player.currentSong != nil {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                DesktopBottomPlayer()
-                    .frame(width: DesktopBottomPlayerMetrics.outerWidth)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.leading, 24)
-            .padding(.trailing, 24 + reservedTrailingWidth)
-            .padding(.bottom, 10)
+            DesktopBottomPlayer()
+                .frame(maxWidth: DesktopBottomPlayerMetrics.outerWidth)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 10)
         }
-    }
-
-    private var reservedTrailingWidth: CGFloat {
-        model.ui.inspector == nil
-            ? 0
-            : DesktopMainWindowMetrics.playerSidePanelWidth
     }
 }
 
@@ -141,10 +129,7 @@ struct DesktopBottomPlayer: View {
                 DesktopVolumeControl(isExpanded: $isVolumeExpanded)
             }
             .padding(.horizontal, DesktopBottomPlayerMetrics.horizontalInset)
-            .frame(
-                width: DesktopBottomPlayerMetrics.outerWidth,
-                height: DesktopBottomPlayerMetrics.outerHeight
-            )
+            .frame(height: DesktopBottomPlayerMetrics.outerHeight)
         }
     }
 

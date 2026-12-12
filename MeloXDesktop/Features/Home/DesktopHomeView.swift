@@ -17,13 +17,11 @@ struct DesktopHomeView: View {
 
         static func shelfLayout(
             containerWidth: CGFloat,
-            reservedTrailingWidth: CGFloat,
             minimumCardWidth: CGFloat,
             spacing: CGFloat
         ) -> ShelfLayout {
             let usableWidth = max(
                 containerWidth
-                    - reservedTrailingWidth
                     - horizontalPadding * 2,
                 0
             )
@@ -46,19 +44,13 @@ struct DesktopHomeView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let isInspectorPresented = model.ui.inspector != nil
-            let reservedTrailingWidth = isInspectorPresented
-                ? DesktopMainWindowMetrics.playerSidePanelWidth
-                : 0
             let heroLayout = Metrics.shelfLayout(
                 containerWidth: proxy.size.width,
-                reservedTrailingWidth: reservedTrailingWidth,
                 minimumCardWidth: Metrics.heroMinimumCardWidth,
                 spacing: Metrics.heroSpacing
             )
             let mediaLayout = Metrics.shelfLayout(
                 containerWidth: proxy.size.width,
-                reservedTrailingWidth: reservedTrailingWidth,
                 minimumCardWidth: Metrics.mediaMinimumCardWidth,
                 spacing: Metrics.mediaSpacing
             )
@@ -71,13 +63,11 @@ struct DesktopHomeView: View {
                     DesktopHomeQuickActionsView(
                         cardWidth: heroLayout.cardWidth,
                         spacing: Metrics.heroSpacing,
-                        visibleItemCount: heroLayout.visibleItemCount,
-                        trailingOverlayInset: reservedTrailingWidth
+                        visibleItemCount: heroLayout.visibleItemCount
                     )
 
                     heroSection(
-                        layout: heroLayout,
-                        trailingOverlayInset: reservedTrailingWidth
+                        layout: heroLayout
                     )
 
                     if model.settings.isContentFeatureEnabled(
@@ -86,30 +76,26 @@ struct DesktopHomeView: View {
                         songCardSection(
                             title: L10n.string("ui.navigation.library.history"),
                             songs: Array(recentSongs.prefix(8)),
-                            layout: mediaLayout,
-                            trailingOverlayInset: reservedTrailingWidth
+                            layout: mediaLayout
                         )
                     }
 
                     if !model.home.recommendedPlaylists.isEmpty {
                         playlistSection(
-                            layout: mediaLayout,
-                            trailingOverlayInset: reservedTrailingWidth
+                            layout: mediaLayout
                         )
                     }
 
                     if !model.home.newAlbums.isEmpty {
                         albumSection(
-                            layout: mediaLayout,
-                            trailingOverlayInset: reservedTrailingWidth
+                            layout: mediaLayout
                         )
                     }
 
                     if model.settings.isContentFeatureEnabled(.podcasts),
                        !model.home.podcastPrograms.isEmpty {
                         podcastProgramSection(
-                            layout: mediaLayout,
-                            trailingOverlayInset: reservedTrailingWidth
+                            layout: mediaLayout
                         )
                     }
 
@@ -133,8 +119,7 @@ struct DesktopHomeView: View {
 
     @ViewBuilder
     private func heroSection(
-        layout: Metrics.ShelfLayout,
-        trailingOverlayInset: CGFloat
+        layout: Metrics.ShelfLayout
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             DesktopSectionHeader(title: L10n.string("ui.home.section.recommended_playlists"))
@@ -149,8 +134,7 @@ struct DesktopHomeView: View {
                     items: Array(model.home.recommendedPlaylists.prefix(7)),
                     cardWidth: layout.cardWidth,
                     spacing: Metrics.heroSpacing,
-                    visibleItemCount: layout.visibleItemCount,
-                    trailingOverlayInset: trailingOverlayInset
+                    visibleItemCount: layout.visibleItemCount
                 ) { playlist in
                     DesktopHeroCard(
                         title: playlist.name,
@@ -176,8 +160,7 @@ struct DesktopHomeView: View {
     private func songCardSection(
         title: String,
         songs: [Song],
-        layout: Metrics.ShelfLayout,
-        trailingOverlayInset: CGFloat
+        layout: Metrics.ShelfLayout
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             DesktopSectionHeader(title: title)
@@ -185,8 +168,7 @@ struct DesktopHomeView: View {
                 items: songs,
                 cardWidth: layout.cardWidth,
                 spacing: Metrics.mediaSpacing,
-                visibleItemCount: layout.visibleItemCount,
-                trailingOverlayInset: trailingOverlayInset
+                visibleItemCount: layout.visibleItemCount
             ) { song in
                 DesktopMediaCard(
                     title: song.markedName,
@@ -202,8 +184,7 @@ struct DesktopHomeView: View {
     }
 
     private func playlistSection(
-        layout: Metrics.ShelfLayout,
-        trailingOverlayInset: CGFloat
+        layout: Metrics.ShelfLayout
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             DesktopSectionHeader(
@@ -216,8 +197,7 @@ struct DesktopHomeView: View {
                 items: Array(model.home.recommendedPlaylists.prefix(12)),
                 cardWidth: layout.cardWidth,
                 spacing: Metrics.mediaSpacing,
-                visibleItemCount: layout.visibleItemCount,
-                trailingOverlayInset: trailingOverlayInset
+                visibleItemCount: layout.visibleItemCount
             ) { playlist in
                 DesktopMediaCard(
                     title: playlist.name,
@@ -233,8 +213,7 @@ struct DesktopHomeView: View {
     }
 
     private func albumSection(
-        layout: Metrics.ShelfLayout,
-        trailingOverlayInset: CGFloat
+        layout: Metrics.ShelfLayout
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             DesktopSectionHeader(
@@ -247,8 +226,7 @@ struct DesktopHomeView: View {
                 items: Array(model.home.newAlbums.prefix(12)),
                 cardWidth: layout.cardWidth,
                 spacing: Metrics.mediaSpacing,
-                visibleItemCount: layout.visibleItemCount,
-                trailingOverlayInset: trailingOverlayInset
+                visibleItemCount: layout.visibleItemCount
             ) { album in
                 DesktopMediaCard(
                     title: album.markedName,
@@ -262,8 +240,7 @@ struct DesktopHomeView: View {
     }
 
     private func podcastProgramSection(
-        layout: Metrics.ShelfLayout,
-        trailingOverlayInset: CGFloat
+        layout: Metrics.ShelfLayout
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             DesktopSectionHeader(
@@ -276,8 +253,7 @@ struct DesktopHomeView: View {
                 items: Array(model.home.podcastPrograms.prefix(8)),
                 cardWidth: layout.cardWidth,
                 spacing: Metrics.mediaSpacing,
-                visibleItemCount: layout.visibleItemCount,
-                trailingOverlayInset: trailingOverlayInset
+                visibleItemCount: layout.visibleItemCount
             ) { program in
                 DesktopMediaCard(
                     title: program.name,

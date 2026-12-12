@@ -135,7 +135,6 @@ final class DesktopUIState {
     }
     var path: [DesktopRoute] = []
     var inspector: DesktopInspector?
-    private(set) var retainedInspector: DesktopInspector = .lyrics
     var sheet: DesktopSheet?
     var isSearchPresented = false
     var isPlayerHovered = false
@@ -153,12 +152,7 @@ final class DesktopUIState {
     }
 
     func toggleInspector(_ requested: DesktopInspector) {
-        if inspector == requested {
-            inspector = nil
-        } else {
-            retainedInspector = requested
-            inspector = requested
-        }
+        inspector = inspector == requested ? nil : requested
     }
 
     func setContextualLoadingMessage(

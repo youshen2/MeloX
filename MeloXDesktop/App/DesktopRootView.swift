@@ -13,7 +13,18 @@ struct DesktopRootView: View {
         @Bindable var ui = model.ui
 
         ZStack {
-            if isContentVisible { DesktopSidebar() }
+            if isContentVisible {
+                HStack(spacing: 0) {
+                    DesktopSidebar()
+                        .frame(minWidth: 0, maxWidth: .infinity)
+
+                    if let selection = ui.inspector {
+                        DesktopPlayerSidePanel(selection: selection)
+                            .frame(width: DesktopMainWindowMetrics.playerSidePanelWidth)
+                            .transition(.identity)
+                    }
+                }
+            }
 
             GeometryReader { proxy in
                 if isContentVisible && (ui.isNowPlayingPresented || isNowPlayingLayerMounted) {
