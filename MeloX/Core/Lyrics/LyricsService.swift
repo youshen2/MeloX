@@ -17,6 +17,7 @@ final class LyricsService {
     }
 
     private let api: NeteaseAPI
+    private let library: LibraryStore
     private let settings: AppSettings
     private let amllClient: AMLLLyricsClient
     private let qqMusicClient: QQMusicLyricsClient
@@ -26,10 +27,12 @@ final class LyricsService {
     init(
         api: NeteaseAPI,
         settings: AppSettings,
+        library: LibraryStore,
         amllClient: AMLLLyricsClient = AMLLLyricsClient(),
         qqMusicClient: QQMusicLyricsClient = QQMusicLyricsClient()
     ) {
         self.api = api
+        self.library = library
         self.settings = settings
         self.amllClient = amllClient
         self.qqMusicClient = qqMusicClient
@@ -48,6 +51,15 @@ final class LyricsService {
             }
         }
         let preference = settings.lyricsSourcePreference
+        if song.isCloudUpload, song.id > 0, library.isLoggedIn,
+           preference == .automatic || preference == .netease {
+            let embedded = try? await api.cloudLyrics(songID: song.id, userID: library.profile?.id)
+            try Task.checkCancellation()
+            if let embedded {
+                onUpdate(embedded)
+                return embedded
+            }
+        }
         let usesAMLL = song.id > 0 && preference.usesSource(
             .amll,
             enabledInAuto: settings.lyricsAMLLSourceEnabled

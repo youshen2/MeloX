@@ -56,7 +56,7 @@ final class DesktopAppModel {
             player: player
         )
         listenTogether = ListenTogetherStore(api: api, player: player)
-        let lyricService = LyricsService(api: api, settings: settings)
+        let lyricService = LyricsService(api: api, settings: settings, library: library)
         let lyrics = LyricsStore(service: lyricService)
         self.lyrics = lyrics
         lyricsSynchronizer = DesktopLyricsSynchronizer(

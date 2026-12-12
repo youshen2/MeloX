@@ -73,9 +73,11 @@ struct LyricsSongMetadata: Hashable, Sendable {
     let album: String
     let artist: String
     let durationSeconds: Int
+    let isCloudUpload: Bool
 
     init(song: Song) {
         id = song.id
+        isCloudUpload = song.isCloudUpload
         title = song.name
         album = song.album?.name ?? ""
         artist = song.artists.map(\.name).joined(separator: ",")

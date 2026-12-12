@@ -8,6 +8,7 @@
 - 增加了悬浮窗歌词背景不透明度设置，可将歌词背景调至透明，画中画窗口的实际底色取决于系统
 - 修复了网易云音乐登录二维码失效的问题
 - 修复了歌曲播放结束或切歌后，听歌时长未正确上报到网易云音乐的问题
+- 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
 - 优化了 MelismaKit 歌词的排版和滚动效果，长按歌词可直接分享选中的句子（感谢 @kmgcc）
 
 ### English
@@ -16,6 +17,7 @@
 - Added a background opacity slider for floating lyrics. The lyrics background can be fully transparent, while the system controls the Picture in Picture window backdrop
 - Fixed invalid QR codes when signing in to NetEase Cloud Music
 - Fixed listening time reporting to NetEase Cloud Music when a track finishes or is skipped
+- Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
 - Improved MelismaKit lyrics layout and scrolling. Touch and hold a line to share it (thanks to @kmgcc)
 
 ## macOS
@@ -27,6 +29,7 @@
 - 修复了切换栏目时标题栏的侧边栏按钮短暂闪烁的问题（感谢 @zeyugao）
 - 修复了网易云音乐登录二维码失效的问题
 - 修复了歌曲播放结束或切歌后，听歌时长未正确上报到网易云音乐的问题
+- 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
 - 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
 - 优化了隐藏或最小化主窗口后的内存占用，释放曲库列表和封面缓存，后台继续播放并保存播放统计（感谢 @Ultraw）
 
@@ -37,5 +40,6 @@
 - Fixed the sidebar button briefly flashing in the title bar when switching sections (thanks to @zeyugao)
 - Fixed invalid QR codes when signing in to NetEase Cloud Music
 - Fixed listening time reporting to NetEase Cloud Music when a track finishes or is skipped
+- Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
 - Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)
 - Reduced memory use when the main window is hidden or minimized by releasing library views and artwork caches while playback and listening statistics continue (thanks to @Ultraw)

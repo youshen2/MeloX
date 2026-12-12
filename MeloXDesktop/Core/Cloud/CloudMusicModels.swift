@@ -19,7 +19,9 @@ struct CloudSong: Decodable, Hashable, Identifiable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        simpleSong = try container.decode(Song.self, forKey: .simpleSong)
+        var song = try container.decode(Song.self, forKey: .simpleSong)
+        if song.disc == nil { song.isCloudUpload = true }
+        simpleSong = song
         songID = container.lossyInt(forKey: .songID) ?? simpleSong.id
         songName = try container.decodeIfPresent(String.self, forKey: .songName) ?? simpleSong.name
         artist = try container.decodeIfPresent(String.self, forKey: .artist) ?? simpleSong.artistText

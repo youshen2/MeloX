@@ -62,7 +62,7 @@ struct MeloXApp: App {
         let phoneWatchSync = PhoneWatchSyncService(
             settings: settings
         )
-        let lyricService = LyricsService(api: api, settings: settings)
+        let lyricService = LyricsService(api: api, settings: settings, library: library)
         let lyrics = LyricsStore(service: lyricService)
         let floatingLyrics = FloatingLyricsController(
             player: player,
