@@ -13,6 +13,7 @@ final class AudioPlayerRenderProcessor: NSObject {
 
     /// A block that notifies if the audio entry has finished playing
     var audioFinishedPlaying: ((_ entry: AudioEntry?) -> Void)?
+    var offlineInput: AVAudioPCMBuffer?
 
     private let playerContext: AudioPlayerContext
     private let rendererContext: AudioRendererContext
@@ -66,11 +67,13 @@ final class AudioPlayerRenderProcessor: NSObject {
         let start = bufferContext.frameStartIndex
         let end = (bufferContext.frameStartIndex + bufferContext.frameUsedCount) % bufferContext.totalFrameCount
         let signal = rendererContext.waiting.value && used < bufferContext.totalFrameCount / 2
+        var inputEnded = false
 
         if let playingEntry = playingEntry {
             playingEntry.lock.lock()
             let framesState = playingEntry.framesState
             playingEntry.lock.unlock()
+            inputEnded = framesState.lastFrameQueued >= 0
 
             if state == .waitingForData {
                 var requiredFramesToStart = rendererContext.framesRequiredToStartPlaying
@@ -101,6 +104,14 @@ final class AudioPlayerRenderProcessor: NSObject {
             }
         }
         rendererContext.lock.unlock()
+
+        if let offlineInput {
+            guard playingEntry != nil, state.contains(.running), state != .paused, !waitForBuffer,
+                  inputEnded || used >= inNumberFrames,
+                  inNumberFrames <= offlineInput.frameCapacity else { return nil }
+            offlineInput.frameLength = inNumberFrames
+            bufferList = offlineInput.audioBufferList.pointee
+        }
 
         var totalFramesCopied: UInt32 = 0
         if used > 0 && !waitForBuffer && playingEntry != nil && state.contains(.running) && state != .paused {
@@ -164,7 +175,7 @@ final class AudioPlayerRenderProcessor: NSObject {
                 rendererContext.lock.unlock()
             }
 
-            if playerContext.internalState != .playing {
+            if offlineInput == nil, playerContext.internalState != .playing {
                 playerContext.setInternalState(to: .playing, when: { state -> Bool in
                     state.contains(.running) && state != .paused
                 })
@@ -177,7 +188,8 @@ final class AudioPlayerRenderProcessor: NSObject {
                 memset(mData + Int(totalFramesCopied * frameSizeInBytes), 0, Int(delta * frameSizeInBytes))
             }
 
-            if !(playingEntry == nil || state == .waitingForDataAfterSeek || state == .waitingForData || state == .rebuffering) {
+            if offlineInput == nil,
+               !(playingEntry == nil || state == .waitingForDataAfterSeek || state == .waitingForData || state == .rebuffering) {
                 if playerContext.internalState != .rebuffering {
                     playerContext.setInternalState(to: .rebuffering, when: { state -> Bool in
                         state.contains(.running) && state != .paused
@@ -247,7 +259,8 @@ final class AudioPlayerRenderProcessor: NSObject {
         }
 
         rendererContext.inOutAudioBufferList[0].mBuffers.mData = bufferList.mBuffers.mData
-        rendererContext.inOutAudioBufferList[0].mBuffers.mDataByteSize = bufferList.mBuffers.mDataByteSize
+        rendererContext.inOutAudioBufferList[0].mBuffers.mDataByteSize =
+            offlineInput == nil ? bufferList.mBuffers.mDataByteSize : inNumberFrames * frameSizeInBytes
         rendererContext.inOutAudioBufferList[0].mBuffers.mNumberChannels = outputAudioFormat.mChannelsPerFrame
 
         return UnsafePointer(rendererContext.inOutAudioBufferList)

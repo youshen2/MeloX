@@ -104,6 +104,7 @@ public enum AudioSystemError: LocalizedError, Equatable, Sendable {
     case engineFailure
     case playerNotFound
     case playerStartError
+    case sampleBufferOutput
     case fileStreamError(AudioFileStreamError)
     case converterError(AudioConverterError)
 
@@ -112,6 +113,7 @@ public enum AudioSystemError: LocalizedError, Equatable, Sendable {
         case .engineFailure: return "Audio engine couldn't start"
         case .playerNotFound: return "Player not found"
         case .playerStartError: return "Player couldn't start"
+        case .sampleBufferOutput: return "System audio output failed"
         case let .fileStreamError(error):
             return "Audio file stream error'd: \(error)"
         case let .converterError(error):

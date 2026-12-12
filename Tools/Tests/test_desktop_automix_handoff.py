@@ -105,7 +105,7 @@ struct PreparedAutoMixContext {
     var onPlaybackHandoff: ((PreparedAutoMixContext) -> Void)?
     var onTransitionCompleted: ((PreparedAutoMixContext) -> Void)?
     init(engine: AudioPlaybackEngine) { self.engine = engine; bindEngine() }
-    func handlePreparationFailure(incomingSongID: Int) {}
+    func handlePreparationFailure(incomingSongID: Int, error: Error) {}
     // COORDINATOR_BIND
 }
 @MainActor final class Fixture {
