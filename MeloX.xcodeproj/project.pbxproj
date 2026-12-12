@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A1D0AD000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
+		A71000000000000000000002 /* TagLibSwift in Frameworks */ = {isa = PBXBuildFile; productRef = A71000000000000000000003 /* TagLibSwift */; };
+		A71000000000000000000005 /* MeloXShared/Playback/CloudShuffle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000006 /* MeloXShared/Playback/CloudShuffle.swift */; };
 		ACDD00000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
 		ACDD00000000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = ACDD00000000000000000004 /* ZIPFoundation */; };
 		AD6900000000000000000001 /* MelismaKit in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MelismaKit */; };
@@ -21,8 +23,6 @@
 		D3000000000000000000000B /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		F60000000000000000000001 /* AudioStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = F60000000000000000000004 /* AudioStreaming */; };
 		F60000000000000000000002 /* AudioStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = F60000000000000000000004 /* AudioStreaming */; };
-		A71000000000000000000002 /* TagLibSwift in Frameworks */ = {isa = PBXBuildFile; productRef = A71000000000000000000003 /* TagLibSwift */; };
-		A71000000000000000000005 /* CloudShuffle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A71000000000000000000006 /* CloudShuffle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,9 +70,9 @@
 /* Begin PBXFileReference section */
 		2572AEB5A5B04809878AE645 /* MeloXLyricsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeloXLyricsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6DB1D882300F5FA000FB3AEE /* MeloX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeloX.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A71000000000000000000006 /* MeloXShared/Playback/CloudShuffle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeloXShared/Playback/CloudShuffle.swift; sourceTree = SOURCE_ROOT; };
 		B10000000000000000000002 /* MeloX Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MeloX Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D30000000000000000000001 /* MeloX Desktop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MeloX Desktop.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		A71000000000000000000006 /* CloudShuffle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeloXShared/Playback/CloudShuffle.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -206,6 +206,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		6D9D36B630CD1DDC0098EB83 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				A71000000000000000000006 /* MeloXShared/Playback/CloudShuffle.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		6DB1D879300F5FA000FB3AEE = {
 			isa = PBXGroup;
 			children = (
@@ -218,6 +226,7 @@
 				CCEB73D46F0F496D8CBFF0CE /* MeloXLyricsWidget */,
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
 				6DB1D883300F5FA000FB3AEE /* Products */,
+				6D9D36B630CD1DDC0098EB83 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -516,7 +525,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A71000000000000000000005 /* CloudShuffle.swift in Sources */,
+				A71000000000000000000005 /* MeloXShared/Playback/CloudShuffle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -711,7 +720,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110600;
+				CURRENT_PROJECT_VERSION = 9110601;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -753,7 +762,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110600;
+				CURRENT_PROJECT_VERSION = 9110601;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -794,7 +803,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110600;
+				CURRENT_PROJECT_VERSION = 9110601;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -834,7 +843,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110600;
+				CURRENT_PROJECT_VERSION = 9110601;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -874,7 +883,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100600;
+				CURRENT_PROJECT_VERSION = 9100601;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -888,8 +897,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.6.0;
-				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				MARKETING_VERSION = 0.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -898,6 +906,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -910,7 +919,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100600;
+				CURRENT_PROJECT_VERSION = 9100601;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -924,8 +933,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.6.0;
-				SWIFT_OBJC_INTEROP_MODE = objcxx;
+				MARKETING_VERSION = 0.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -934,6 +942,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1042,6 +1051,14 @@
 				minimumVersion = 7.10.0;
 			};
 		};
+		A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jeonghi/TagLibSwift.git";
+			requirement = {
+				kind = revision;
+				revision = a36e48f43a4cea1fd41baa0c90acdb6f35444800;
+			};
+		};
 		ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
@@ -1074,11 +1091,6 @@
 				minimumVersion = 13.0.6;
 			};
 		};
-		A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/jeonghi/TagLibSwift.git";
-			requirement = {kind = revision; revision = a36e48f43a4cea1fd41baa0c90acdb6f35444800; };
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1086,6 +1098,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1D0AD000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
 			productName = GRDB;
+		};
+		A71000000000000000000003 /* TagLibSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */;
+			productName = TagLibSwift;
 		};
 		ACDD00000000000000000004 /* ZIPFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1116,11 +1133,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */;
 			productName = AudioStreaming;
-		};
-		A71000000000000000000003 /* TagLibSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */;
-			productName = TagLibSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
