@@ -17,8 +17,7 @@ enum DesktopPlayerMotion {
     )
     // Music 1.6.6 uses one 0.25-second NSViewAnimation for both width
     // directions of the bottom-player volume area.
-    static let volumeExpand = Animation.easeInOut(duration: 0.25)
-    static let volumeCollapse = Animation.easeInOut(duration: 0.25)
+    static let volume = Animation.easeInOut(duration: 0.25)
     static let nowPlayingPresentation = Animation.spring(
         duration: 0.30,
         bounce: 0.02
@@ -26,9 +25,5 @@ enum DesktopPlayerMotion {
 
     static func progress(expanded: Bool) -> Animation {
         expanded ? progressExpand : progressCollapse
-    }
-
-    static func volume(expanded: Bool) -> Animation {
-        expanded ? volumeExpand : volumeCollapse
     }
 }

@@ -37,6 +37,7 @@ struct DesktopTabBottomPlayerInset: View {
 
 struct DesktopBottomPlayer: View {
     @Environment(DesktopAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVolumeExpanded = false
 
     var body: some View {
@@ -103,40 +104,46 @@ struct DesktopBottomPlayer: View {
                 Color.clear
                     .frame(width: DesktopBottomPlayerMetrics.clusterSpacing)
 
-                if !isVolumeExpanded {
-                    inspectorButton(
-                        .lyrics,
-                        systemImage: "quote.bubble",
-                        title: L10n.string("ui.desktop.commands.show_lyrics")
-                    )
-
-                    Color.clear.frame(
-                        width: DesktopBottomPlayerMetrics
-                            .trailingControlSpacing
-                    )
-
-                    inspectorButton(
-                        .queue,
-                        systemImage: "list.bullet",
-                        title: L10n.string("ui.desktop.commands.show_queue")
-                    )
-
-                    Color.clear.frame(
-                        width: DesktopBottomPlayerMetrics
-                            .trailingControlSpacing
-                    )
-
-                    DesktopAirPlayPicker()
-                        .frame(width: 36, height: 36)
-                        .help("AirPlay")
-
-                    Color.clear.frame(width: DesktopBottomPlayerMetrics.trailingControlSpacing)
-                }
-
-                DesktopVolumeControl(isExpanded: $isVolumeExpanded)
+                trailingControls
             }
             .padding(.horizontal, DesktopBottomPlayerMetrics.horizontalInset)
             .frame(height: DesktopBottomPlayerMetrics.outerHeight)
+        }
+    }
+
+    private var trailingControls: some View {
+        let spacing = DesktopBottomPlayerMetrics.trailingControlSpacing
+        let volumeSlot = DesktopBottomPlayerMetrics.trailingControlWidth + spacing
+        let expanded = isVolumeExpanded && model.playbackVolume.isControlVisible
+
+        return ZStack(alignment: .trailing) {
+            HStack(spacing: spacing) {
+                inspectorButton(
+                    .lyrics,
+                    systemImage: "quote.bubble",
+                    title: L10n.string("ui.desktop.commands.show_lyrics")
+                )
+
+                inspectorButton(
+                    .queue,
+                    systemImage: "list.bullet",
+                    title: L10n.string("ui.desktop.commands.show_queue")
+                )
+
+                DesktopAirPlayPicker()
+                    .frame(width: DesktopBottomPlayerMetrics.trailingControlWidth, height: 36)
+                    .help("AirPlay")
+            }
+            .padding(.trailing, model.playbackVolume.isControlVisible ? volumeSlot : 0)
+            .opacity(expanded ? 0 : 1)
+            .allowsHitTesting(!expanded)
+            .accessibilityHidden(expanded)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: expanded)
+
+            DesktopVolumeControl(isExpanded: $isVolumeExpanded)
+        }
+        .onChange(of: model.playbackVolume.isControlVisible) { _, visible in
+            if !visible { isVolumeExpanded = false }
         }
     }
 
@@ -153,7 +160,7 @@ struct DesktopBottomPlayer: View {
             Image(systemName: systemImage)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(isSelected ? Color.red : Color.primary)
-                .frame(width: 36, height: 36)
+                .frame(width: DesktopBottomPlayerMetrics.trailingControlWidth, height: 36)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
