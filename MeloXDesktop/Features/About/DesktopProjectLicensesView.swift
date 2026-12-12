@@ -54,6 +54,11 @@ struct DesktopProjectLicensesView: View {
                     document: .sourceHanSerif
                 )
                 licenseLink(
+                    title: "TagLibSwift / TagLib / utfcpp",
+                    license: "MIT / LGPL 2.1 / BSL 1.0",
+                    document: .tagLib
+                )
+                licenseLink(
                     title: "BeatNet",
                     license: L10n.string("ui.legal.license.cc_by"),
                     document: .beatNet
@@ -157,6 +162,7 @@ enum DesktopLegalDocument: String, Identifiable {
     case pvTool
     case sourceHanSerif
     case beatNet
+    case tagLib
 
     var id: String { rawValue }
 
@@ -167,6 +173,7 @@ enum DesktopLegalDocument: String, Identifiable {
         case .neteaseAPI: L10n.string("ui.legal.document.netease_api.title")
         case .pvTool: L10n.string("ui.legal.document.pv_tool.title")
         case .sourceHanSerif: L10n.string("ui.legal.document.source_han_serif.title")
+        case .tagLib: "TagLibSwift / TagLib / utfcpp"
         case .beatNet: L10n.string("ui.legal.document.beatnet.title")
         }
     }
@@ -188,6 +195,8 @@ enum DesktopLegalDocument: String, Identifiable {
                 subdirectories: ["Fonts", "Resources/Fonts"]
             )
                 ?? L10n.string("ui.legal.document.source_han_serif.fallback")
+        case .tagLib:
+            Self.bundledText(named: "TagLibSwift-LICENSE", extension: "txt", subdirectories: ["Resources"]) ?? title
         case .beatNet:
             Self.bundledText(
                 named: "BeatNet-NOTICE",
@@ -210,6 +219,8 @@ enum DesktopLegalDocument: String, Identifiable {
             URL(string: "https://github.com/DanteAlighieri13210914/pv-tool")
         case .sourceHanSerif:
             URL(string: "https://openfontlicense.org/open-font-license-official-text/")
+        case .tagLib:
+            URL(string: "https://github.com/jeonghi/TagLibSwift")
         case .beatNet:
             URL(string: "https://github.com/mjhydri/BeatNet")
         }

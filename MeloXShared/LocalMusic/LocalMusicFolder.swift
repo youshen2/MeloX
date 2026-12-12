@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct LocalMusicLocation: Codable, Equatable {
+nonisolated struct LocalMusicLocation: Codable, Hashable, Sendable {
     let folderID: UUID
     let relativePath: String
     let modified: Date?
@@ -11,9 +11,11 @@ nonisolated struct LocalMusicLocation: Codable, Equatable {
 nonisolated final class LocalMusicFolderAccess: Equatable, Sendable {
     let url: URL
     private let scoped: Bool
+    private let retainedAccess: (any Sendable)?
 
-    init(_ url: URL) {
+    init(_ url: URL, retaining access: (any Sendable)? = nil) {
         self.url = url
+        retainedAccess = access
         scoped = url.startAccessingSecurityScopedResource()
     }
 

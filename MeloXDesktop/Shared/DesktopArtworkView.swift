@@ -7,26 +7,31 @@ struct DesktopArtworkView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .empty:
-                    placeholder(systemImage: "music.note")
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: contentMode)
-                case .failure:
-                    Image("MeloXLogo")
-                        .resizable()
-                        .scaledToFit()
-                        .padding(18)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.quaternary.opacity(0.35))
-                @unknown default:
-                    EmptyView()
+            if url?.isFileURL == true {
+                LocalMusicArtworkView(url: url)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            } else {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .empty:
+                        placeholder(systemImage: "music.note")
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: contentMode)
+                    case .failure:
+                        Image("MeloXLogo")
+                            .resizable()
+                            .scaledToFit()
+                            .padding(18)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(.quaternary.opacity(0.35))
+                    @unknown default:
+                        EmptyView()
+                    }
                 }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
     }

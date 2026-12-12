@@ -5,6 +5,8 @@ func makeArtworkURL(from source: String?, dimension: Int = 1_024) -> URL? {
     guard var source = source?.trimmingCharacters(in: .whitespacesAndNewlines),
           !source.isEmpty else { return nil }
 
+    if let fileURL = URL(string: source), fileURL.isFileURL { return fileURL }
+
     if source.hasPrefix("//") {
         source = "https:\(source)"
     } else if !source.contains("://") {

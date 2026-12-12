@@ -15,11 +15,13 @@
 ### 简体中文
 
 - 增加了 AirPods 系统空间音频支持，可在 macOS 中选择固定或头部跟踪模式（感谢 @zeyugao）
+- 增加了本地音乐库，可按歌手、专辑或歌曲浏览封面墙和列表，扫描 FLAC 等音乐文件，管理收藏、评分、普通歌单和智能歌单，并读取内嵌歌词与同名歌词文件（感谢 @Ultraw）
 - 修复了切换栏目时标题栏的侧边栏按钮短暂闪烁的问题（感谢 @zeyugao）
 - 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
 
 ### English
 
 - Added support for Spatial Audio on AirPods, with Fixed and Head Tracked modes available in macOS (thanks to @zeyugao)
+- Added a local library with artist, album and song grids and lists, FLAC scanning, favorites, ratings, regular and smart playlists, and support for embedded and sidecar lyrics (thanks to @Ultraw)
 - Fixed the sidebar button briefly flashing in the title bar when switching sections (thanks to @zeyugao)
 - Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)

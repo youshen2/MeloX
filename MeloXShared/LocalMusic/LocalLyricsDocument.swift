@@ -46,11 +46,12 @@ nonisolated struct LocalLyricsDocument: Codable {
         let content = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{feff}")))
         guard !content.isEmpty else { throw LyricSourceError.noLyrics }
         let isTTML = format == .ttml || (format == nil && content.hasPrefix("<"))
-        let lines = isTTML ? TTMLLyricParser.parse(content) : LyricParser.parse(yrc: "", lrc: content)
+        let lines = isTTML ? TTMLLyricParser.parse(content) : LyricParser.parse(yrc: "", lrc: LocalLibraryLRC.applyingOffset(to: content))
         if !lines.isEmpty {
             return ResolvedLyrics(source: .local, quality: .localSynchronized, lines: lines, isPureMusic: false)
         }
-        guard !isTTML, format != .lrc else { throw LyricSourceError.noLyrics }
-        return ResolvedLyrics(source: .local, quality: .fallback, lines: [], isPureMusic: false, plainText: content)
+        let plainText = LocalLibraryLRC.plainText(content)
+        guard !isTTML, !plainText.isEmpty else { throw LyricSourceError.noLyrics }
+        return ResolvedLyrics(source: .local, quality: .fallback, lines: [], isPureMusic: false, plainText: plainText)
     }
 }

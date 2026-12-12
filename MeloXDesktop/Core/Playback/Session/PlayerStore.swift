@@ -195,6 +195,9 @@ final class PlayerStore {
     private var hasRecordedCurrentStart = false
 
     @ObservationIgnored
+    private var localStatistics = LocalPlaybackStatistics()
+
+    @ObservationIgnored
     private var isUsingDownloadedSource = false
 
     @ObservationIgnored
@@ -630,6 +633,24 @@ final class PlayerStore {
         prepareAutoMixIfNeeded()
     }
 
+    func addLocalSongsToQueue(_ songs: [Song], playNext: Bool) async {
+        guard !songs.isEmpty else { return }
+        if playNext, currentSong == nil {
+            await play(songs[0], in: songs)
+            return
+        }
+        cancelAutoMixPreparation()
+        if playNext {
+            for song in songs.reversed() { playbackQueue.insertNext(song) }
+        } else { playbackQueue.append(contentsOf: songs) }
+        if currentSong == nil {
+            hasRecordedCurrentStart = false
+            await loadCurrentSong(autoplay: false)
+        }
+        persistSnapshot()
+        prepareAutoMixIfNeeded()
+    }
+
     func clearUpcomingQueue() {
         cancelAutoMixPreparation()
         playbackQueue.clearUpcoming()
@@ -691,6 +712,7 @@ final class PlayerStore {
 
     func seek(to seconds: TimeInterval) {
         let clamped = clampedPlaybackPosition(seconds)
+        localStatistics.resetClock(position: clamped, at: Date())
         cancelAutoMixPreparation()
         progress = clamped
         reanchorPlaybackTimeline(to: clamped, rate: 0)
@@ -1038,6 +1060,7 @@ final class PlayerStore {
         duration = TimeInterval(song.durationMS) / 1_000
         let playbackStartPosition = clampedPlaybackPosition(startAt)
         progress = playbackStartPosition
+        localStatistics.begin(Int64(song.id), duration: duration, position: playbackStartPosition, at: Date())
         reanchorPlaybackTimeline(
             to: playbackStartPosition,
             rate: 0
@@ -1235,6 +1258,8 @@ final class PlayerStore {
             sample.position
         )
         progress = measuredProgress
+        publishLocalStatistics(localStatistics.sample(position: measuredProgress, rate: sample.rate,
+            at: sample.sampledAt, discontinuity: sample.origin == .seekCompleted || sample.origin == .activeItemChanged))
         if sample.origin == .periodic {
             playbackTimelineClock.synchronizePeriodic(
                 to: measuredProgress,
@@ -1595,6 +1620,7 @@ final class PlayerStore {
     }
 
     private func recordCurrentPlayback(completed: Bool = false) {
+        publishLocalStatistics(localStatistics.finish(manuallySkipped: !completed, at: Date()))
         guard hasRecordedCurrentStart,
               let currentSong, currentSong.id > 0,
               !currentSong.isPodcastProgram else {
@@ -1610,6 +1636,7 @@ final class PlayerStore {
 
     private func recordCurrentPlaybackStartIfNeeded() {
         guard !hasRecordedCurrentStart, let currentSong else { return }
+        localStatistics.begin(Int64(currentSong.id), duration: duration, position: progress, at: Date())
         hasRecordedCurrentStart = true
         guard currentSong.id > 0, !currentSong.isPodcastProgram else { return }
         historyRecorder.recordRecentPlayback(
@@ -1617,6 +1644,11 @@ final class PlayerStore {
             sourceID: historySourceID
         )
         downloads.recordPlayback(currentSong)
+    }
+
+    private func publishLocalStatistics(_ events: [LocalPlaybackEvent]) {
+        guard !events.isEmpty else { return }
+        Task { await LocalLibraryRuntime.shared.record(events) }
     }
 
     private func persistSnapshot() {
@@ -1775,6 +1807,7 @@ final class PlayerStore {
         duration = engine.currentPlaybackDuration
             ?? TimeInterval(context.incomingSong.durationMS) / 1_000
         progress = clampedPlaybackPosition(engine.currentPlaybackTime ?? 0)
+        localStatistics.begin(Int64(context.incomingSong.id), duration: duration, position: progress, at: Date())
         reanchorPlaybackTimeline(
             to: progress,
             rate: engine.state == .playing ? 1 : 0

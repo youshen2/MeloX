@@ -65,6 +65,10 @@ struct Downloads {
     }
 }
 @MainActor final class Store {
+    struct Statistics {
+        func begin(_ id: Int64, duration: Double, position: Double, at date: Date) {}
+    }
+    let localStatistics = Statistics()
     var playbackQueue = Queue()
     var loadGeneration = 0
     var playbackRecoveryAttempts = 0

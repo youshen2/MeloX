@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 
+#if !os(macOS)
 nonisolated struct LocalMusicTrack: Codable, Identifiable {
     let id: Int
     let title: String
@@ -18,6 +19,17 @@ extension LocalMusicTrack {
              album: album.map { Album(id: id, name: $0) }, durationMS: durationMS)
     }
 }
+
+#else
+extension LocalMusicTrack {
+    var song: Song {
+        Song(id: id, name: title,
+             artists: artist.map { [Artist(id: artistID, name: $0)] } ?? [],
+             album: album.map { Album(id: albumID, name: $0, picURL: artworkURL?.absoluteString) },
+             durationMS: durationMS, trackNumber: trackNumber, disc: discNumber.map(String.init))
+    }
+}
+#endif
 
 actor LocalMusicLibrary {
     static let shared = LocalMusicLibrary()
@@ -90,7 +102,10 @@ actor LocalMusicLibrary {
         try FileManager.default.removeItem(at: folder(id))
     }
 
-    func source(for id: Int) throws -> PlaybackSource {
+    func source(for id: Int) async throws -> PlaybackSource {
+        #if os(macOS)
+        if let source = try await LocalLibraryRuntime.shared.source(id) { return source }
+        #endif
         let directory = folder(id)
         let track = try readTrack(in: directory)
         let ext = track.fileExtension

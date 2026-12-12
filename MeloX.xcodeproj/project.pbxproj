@@ -21,6 +21,7 @@
 		D3000000000000000000000B /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A1D0AD000000000000000003 /* GRDB */; };
 		F60000000000000000000001 /* AudioStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = F60000000000000000000004 /* AudioStreaming */; };
 		F60000000000000000000002 /* AudioStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = F60000000000000000000004 /* AudioStreaming */; };
+		A71000000000000000000002 /* TagLibSwift in Frameworks */ = {isa = PBXBuildFile; productRef = A71000000000000000000003 /* TagLibSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -192,6 +193,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D3000000000000000000000B /* GRDB in Frameworks */,
+				A71000000000000000000002 /* TagLibSwift in Frameworks */,
 				ACDD00000000000000000002 /* ZIPFoundation in Frameworks */,
 				ADED00000000000000000002 /* MQTTNIO in Frameworks */,
 				AD6900000000000000000002 /* MelismaKit in Frameworks */,
@@ -337,6 +339,7 @@
 			);
 			name = "MeloX Desktop";
 			packageProductDependencies = (
+				A71000000000000000000003 /* TagLibSwift */,
 				A1D0AD000000000000000003 /* GRDB */,
 				ACDD00000000000000000004 /* ZIPFoundation */,
 				ADED00000000000000000004 /* MQTTNIO */,
@@ -392,6 +395,7 @@
 			mainGroup = 6DB1D879300F5FA000FB3AEE;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */,
 				A1D0AD000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 				ACDD00000000000000000003 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				ADED00000000000000000003 /* XCRemoteSwiftPackageReference "mqtt-nio" */,
@@ -882,6 +886,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.6.0;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -917,6 +922,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.6.0;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -1065,6 +1071,11 @@
 				minimumVersion = 13.0.6;
 			};
 		};
+		A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jeonghi/TagLibSwift.git";
+			requirement = {kind = revision; revision = a36e48f43a4cea1fd41baa0c90acdb6f35444800; };
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1102,6 +1113,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F60000000000000000000003 /* XCLocalSwiftPackageReference "vendor/AudioStreaming" */;
 			productName = AudioStreaming;
+		};
+		A71000000000000000000003 /* TagLibSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A71000000000000000000004 /* XCRemoteSwiftPackageReference "TagLibSwift" */;
+			productName = TagLibSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

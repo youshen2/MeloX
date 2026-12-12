@@ -101,6 +101,14 @@
       }
     },
     {
+      "identity" : "taglibswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jeonghi/TagLibSwift.git",
+      "state" : {
+        "revision" : "a36e48f43a4cea1fd41baa0c90acdb6f35444800"
+      }
+    },
+    {
       "identity" : "zipfoundation",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/weichsel/ZIPFoundation.git",
