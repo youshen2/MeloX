@@ -366,7 +366,7 @@ private struct NowPlayingQueueRow: View {
                 .frame(width: 48, height: 48)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.song.name)
+                    entry.song.markedTitle
                         .font(.body)
                         .lineLimit(1)
 

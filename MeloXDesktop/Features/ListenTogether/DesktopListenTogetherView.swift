@@ -170,7 +170,7 @@ struct DesktopListenTogetherView: View {
                             Text("ui.listen_together.syncing")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                            Text(song.name)
+                            song.markedTitle
                                 .font(.title3.bold())
                             Text(song.artistText)
                                 .foregroundStyle(.secondary)

@@ -86,7 +86,7 @@ struct TabletMiniPlayerView: View {
                     )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(song.name)
+                    song.markedTitle
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     Text(song.artistText)
@@ -98,7 +98,7 @@ struct TabletMiniPlayerView: View {
             }
             .contentShape(.rect)
         }
-        .accessibilityLabel(Text(verbatim: song.name))
+        .accessibilityLabel(Text(verbatim: song.accessibleName))
         .accessibilityValue(Text(verbatim: song.artistText))
         .accessibilityIdentifier("tablet-mini-open")
     }

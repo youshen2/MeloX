@@ -179,7 +179,7 @@ struct DesktopSongRecognitionView: View {
                             DesktopArtworkView(url: result.song.album?.artworkURL, cornerRadius: 7)
                                 .frame(width: 54, height: 54)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(result.song.name)
+                                result.song.markedTitle
                                     .font(.headline)
                                     .lineLimit(1)
                                 Text(

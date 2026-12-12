@@ -38,7 +38,7 @@ struct DesktopSongDetailView: View {
                             kind: song.isPodcastProgram
                                 ? L10n.string("ui.podcasts.episode")
                                 : L10n.string("ui.common.songs"),
-                            title: song.name,
+                            title: song.markedName,
                             artists: song.artists,
                             album: song.album,
                             linksEnabled: !song.isPodcastProgram,

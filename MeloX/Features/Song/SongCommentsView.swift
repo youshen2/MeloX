@@ -50,7 +50,7 @@ struct SongCommentsView: View {
                     .frame(width: 54, height: 54)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(song.name)
+                    song.markedTitle
                         .font(.headline)
                         .lineLimit(1)
                     Text(song.artistText)

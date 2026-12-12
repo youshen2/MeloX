@@ -37,7 +37,7 @@ struct ArtistReleasesSection: View {
                             let route = MusicRoute.album(album)
                             NavigationLink(value: route) {
                                 MediaCardView(
-                                    title: album.name,
+                                    title: album.markedName,
                                     subtitle: albumSubtitle(album),
                                     artworkURL: album.artworkURL,
                                     artworkSize: cardSize
@@ -93,7 +93,7 @@ struct ArtistAlbumsGridView: View {
                             let route = MusicRoute.album(album)
                             NavigationLink(value: route) {
                                 MediaCardView(
-                                    title: album.name,
+                                    title: album.markedName,
                                     subtitle: albumSubtitle(album),
                                     artworkURL: album.artworkURL,
                                     artworkSize: grid.itemWidth

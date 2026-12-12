@@ -19,7 +19,7 @@ struct ArtistLatestReleaseCard: View {
                             .lineLimit(1)
                     }
 
-                    Text(album.name)
+                    album.markedTitle
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)

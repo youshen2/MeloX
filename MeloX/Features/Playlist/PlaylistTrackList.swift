@@ -120,7 +120,7 @@ private struct PlaylistTrackRow: View {
                         .frame(width: showsArtwork ? 28 : 40)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(song.name)
+                        song.markedTitle
                             .font(.body)
                             .lineLimit(1)
 
@@ -314,7 +314,7 @@ private struct PlaylistTrackRow: View {
     private var primaryActionAccessibilityLabel: String {
         L10n.format(
             "ui.accessibility.song_and_artist",
-            song.name,
+            song.accessibleName,
             song.artistText
         )
     }

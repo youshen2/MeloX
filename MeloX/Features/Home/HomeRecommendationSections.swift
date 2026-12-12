@@ -119,7 +119,7 @@ private struct HomeSongCard: View {
 
     var body: some View {
         MediaCardView(
-            title: song.name,
+            title: song.markedName,
             subtitle: song.artistText,
             artworkURL: song.album?.artworkURL,
             artworkSize: layout.artworkSize(compact: 154)

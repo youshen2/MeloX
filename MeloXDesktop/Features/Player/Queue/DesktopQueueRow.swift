@@ -20,7 +20,7 @@ struct DesktopQueueRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Button(action: playEntry) {
-                        Text(entry.song.name)
+                        entry.song.markedTitle
                             .font(metrics.rowTitleFont)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)

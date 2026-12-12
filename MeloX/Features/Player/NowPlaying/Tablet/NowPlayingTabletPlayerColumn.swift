@@ -47,7 +47,7 @@ private struct NowPlayingTabletMetadata: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(song.name)
+                song.markedTitle
                     .font(.title2.weight(.bold))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)

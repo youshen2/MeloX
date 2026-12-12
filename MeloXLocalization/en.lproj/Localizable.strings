@@ -167,6 +167,7 @@
 "ui.service.netease" = "NetEase Cloud Music";
 "ui.metadata.netease_host" = "NetEase Host";
 "ui.metadata.netease_user" = "NetEase User";
+"ui.metadata.explicit" = "Explicit";
 "ui.metadata.unknown_album" = "Unknown Album";
 "ui.metadata.unknown_artist" = "Unknown Artist";
 "ui.metadata.unknown_playlist" = "Unknown Playlist";

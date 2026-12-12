@@ -19,7 +19,7 @@ struct LibraryAlbumsView: View {
                     ArtworkImage(url: album.artworkURL, cornerRadius: 7)
                         .frame(width: 54, height: 54)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(album.name)
+                        album.markedTitle
                             .lineLimit(1)
                         Text(album.artistText)
                             .font(.caption)

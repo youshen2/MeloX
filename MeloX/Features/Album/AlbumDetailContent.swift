@@ -23,7 +23,7 @@ struct AlbumDetailContent: View {
         ) {
             StandardMusicCollectionDetailHero(
                 artworkURL: album.artworkURL,
-                title: album.name,
+                title: album.markedName,
                 subtitle: album.artistText,
                 metadataText: metadataText,
                 descriptionText: album.albumDescription?.nonemptyAlbumMetadata,

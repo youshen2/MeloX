@@ -31,7 +31,7 @@ struct TrackRowView: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(song.name)
+                song.markedTitle
                     .font(.body)
                     .lineLimit(1)
                 Text(subtitleText)

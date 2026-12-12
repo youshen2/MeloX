@@ -167,6 +167,7 @@
 "ui.service.netease" = "网易云音乐";
 "ui.metadata.netease_host" = "网易云主播";
 "ui.metadata.netease_user" = "网易云用户";
+"ui.metadata.explicit" = "含露骨内容";
 "ui.metadata.unknown_album" = "未知专辑";
 "ui.metadata.unknown_artist" = "未知艺术家";
 "ui.metadata.unknown_playlist" = "未知歌单";

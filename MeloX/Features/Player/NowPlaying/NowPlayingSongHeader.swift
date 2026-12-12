@@ -69,7 +69,7 @@ struct NowPlayingSongHeader: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
-                    Text(song.name)
+                    song.markedTitle
                         .font(
                             usesReferenceLayout
                                 ? .title3.weight(.semibold)
@@ -140,7 +140,7 @@ struct NowPlayingLandscapeSongHeader: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
-                    Text(song.name)
+                    song.markedTitle
                         .font(.headline)
                         .lineLimit(1)
                         .layoutPriority(1)

@@ -142,7 +142,7 @@ final class NeteaseAPI {
 
     func album(id: Int) async throws -> (Album, [Song]) {
         let response: AlbumDetailResponse = try await client.eapi("/api/v1/album/\(id)")
-        return (response.album, response.songs)
+        return (response.album, try await albumTracksWithMarks(response.songs))
     }
 
     func albumSubscriptionStatus(id: Int) async throws -> Bool {

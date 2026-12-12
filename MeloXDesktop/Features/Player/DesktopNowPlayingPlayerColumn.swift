@@ -54,7 +54,7 @@ struct DesktopNowPlayingPlayerColumn: View {
 
     private func metadata(elementScale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 5 * elementScale) {
-            Text(model.player.currentSong?.name ?? L10n.string("ui.desktop.player.not_playing"))
+            Text(model.player.currentSong?.markedName ?? L10n.string("ui.desktop.player.not_playing"))
                 .font(
                     .system(
                         size: 18 * elementScale,

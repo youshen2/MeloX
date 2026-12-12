@@ -14,7 +14,7 @@ struct SongCreditsHeaderView: View {
                     L10n.format("ui.song.artwork_accessibility", song.name)
                 )
 
-            Text(song.name)
+            song.markedTitle
                 .font(.title2.weight(.bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)

@@ -22,7 +22,7 @@ struct MiniPlayerView: View {
                             )
 
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(song.name)
+                            song.markedTitle
                                 .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
 
@@ -38,7 +38,7 @@ struct MiniPlayerView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: song.name))
+                .accessibilityLabel(Text(verbatim: song.accessibleName))
                 .accessibilityValue(Text(verbatim: song.artistText))
 
                 if player.isLoading {

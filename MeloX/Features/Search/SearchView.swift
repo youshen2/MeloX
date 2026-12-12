@@ -154,7 +154,7 @@ struct SearchView: View {
                 ForEach(albums) { album in
                     NavigationLink(value: MusicRoute.album(album)) {
                         SearchMediaRow(
-                            title: album.name,
+                            title: album.markedName,
                             subtitle: album.artistText,
                             artworkURL: album.artworkURL,
                             circular: false

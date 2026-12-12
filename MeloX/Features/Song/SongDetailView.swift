@@ -132,7 +132,7 @@ struct SongDetailView: View {
                         ArtworkImage(url: album.artworkURL, cornerRadius: 8)
                             .frame(width: 44, height: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(album.name)
+                            album.markedTitle
                                 .font(.body.weight(.medium))
                                 .lineLimit(1)
                             if let publishTime = song.publishTime ?? album.publishTime,

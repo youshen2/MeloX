@@ -90,7 +90,7 @@ struct ArtistTopSongRow: View {
                         .frame(width: 50, height: 50)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(song.name)
+                        song.markedTitle
                             .font(.body.weight(.medium))
                             .foregroundStyle(.primary)
                             .lineLimit(1)

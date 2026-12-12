@@ -63,7 +63,7 @@ struct DesktopTrackRow: View {
             .help(L10n.format("ui.common.play_named", song.name))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(song.name)
+                song.markedTitle
                     .font(.system(size: 13.5, weight: isCurrent ? .semibold : .regular))
                     .foregroundStyle(isCurrent ? .red : .primary)
                     .lineLimit(1)

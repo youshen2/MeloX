@@ -261,7 +261,7 @@ struct DesktopMiniPlayerWindow: View {
                 .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.player.currentSong?.name ?? L10n.string("ui.desktop.player.not_playing"))
+                    Text(model.player.currentSong?.markedName ?? L10n.string("ui.desktop.player.not_playing"))
                         .font(.system(size: 16, weight: .semibold))
                         .lineLimit(1)
                     DesktopMusicCredits(song: model.player.currentSong, opensMainWindow: true)
@@ -469,7 +469,7 @@ struct DesktopMiniPlayerWindow: View {
     private var largeArtworkMetadata: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.player.currentSong?.name ?? L10n.string("ui.desktop.player.not_playing"))
+                Text(model.player.currentSong?.markedName ?? L10n.string("ui.desktop.player.not_playing"))
                     .font(.system(size: 17, weight: .bold))
                     .lineLimit(1)
                 DesktopMusicCredits(song: model.player.currentSong, opensMainWindow: true, color: .white.opacity(0.88))

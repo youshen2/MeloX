@@ -31,7 +31,7 @@ struct NewAlbumsView: View {
                             ForEach(albums) { album in
                                 NavigationLink(value: MusicRoute.album(album)) {
                                     MediaCardView(
-                                        title: album.name,
+                                        title: album.markedName,
                                         subtitle: album.artistText,
                                         artworkURL: album.artworkURL,
                                         artworkSize: layout.itemWidth

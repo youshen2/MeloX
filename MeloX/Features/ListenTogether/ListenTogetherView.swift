@@ -188,7 +188,7 @@ struct ListenTogetherView: View {
                     songArtwork(song)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(song.name)
+                        song.markedTitle
                             .font(.headline)
                             .lineLimit(1)
                         Text(song.artistText)

@@ -328,7 +328,7 @@ struct DesktopSearchView: View {
             LazyVGrid(columns: columns, spacing: 24) {
                 ForEach(albums) { album in
                     DesktopMediaCard(
-                        title: album.name,
+                        title: album.markedName,
                         creditArtists: album.artists,
                         artworkURL: album.artworkURL,
                         action: { model.ui.navigate(to: .album(album.id)) },

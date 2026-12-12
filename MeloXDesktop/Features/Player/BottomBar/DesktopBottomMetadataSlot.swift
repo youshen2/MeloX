@@ -58,7 +58,7 @@ struct DesktopBottomMetadataSlot: View {
                     .accessibilityLabel("ui.player.now_playing")
                 VStack(alignment: .leading, spacing: 1) {
                     Button(action: openNowPlaying) {
-                        Text(song.name)
+                        song.markedTitle
                             .font(.system(size: 12.5, weight: .semibold))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)

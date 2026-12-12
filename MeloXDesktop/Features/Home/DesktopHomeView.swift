@@ -189,7 +189,7 @@ struct DesktopHomeView: View {
                 trailingOverlayInset: trailingOverlayInset
             ) { song in
                 DesktopMediaCard(
-                    title: song.name,
+                    title: song.markedName,
                     subtitle: song.artistText,
                     artworkURL: song.album?.artworkURL,
                     action: { model.ui.navigate(to: .song(song.id)) },
@@ -251,7 +251,7 @@ struct DesktopHomeView: View {
                 trailingOverlayInset: trailingOverlayInset
             ) { album in
                 DesktopMediaCard(
-                    title: album.name,
+                    title: album.markedName,
                     creditArtists: album.artists,
                     artworkURL: album.artworkURL,
                     action: { model.ui.navigate(to: .album(album.id)) },
