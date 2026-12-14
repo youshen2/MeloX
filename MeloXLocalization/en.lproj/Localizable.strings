@@ -860,6 +860,12 @@
 "ui.settings.storage.device_available" = "Available: %@";
 "ui.settings.storage.section.items" = "Storage Items";
 "ui.settings.storage.downloads_cache" = "Downloads & Automatic Cache";
+"ui.desktop.cache.network" = "Network Cache";
+"ui.desktop.cache.clear_network" = "Clear Network Cache";
+"ui.desktop.cache.limit" = "Cache Limits";
+"ui.desktop.cache.images" = "Image Cache";
+"ui.desktop.cache.audio" = "Audio Cache";
+"ui.desktop.cache.unlimited" = "Unlimited";
 "ui.settings.storage.network_cache" = "Network & Artwork Cache";
 "ui.settings.storage.network_cache.subtitle" = "Artwork and network responses, fetched again as needed";
 "ui.settings.storage.temporary_files" = "Temporary Playback Files";

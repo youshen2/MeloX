@@ -47,7 +47,7 @@ struct DesktopFloatingLyricsBackground: View {
     }
 
     private func blurredArtwork(in size: CGSize) -> some View {
-        AsyncImage(url: artworkURL) { phase in
+        CachedArtworkImage(url: artworkURL) { phase in
             if case .success(let image) = phase {
                 image
                     .resizable()

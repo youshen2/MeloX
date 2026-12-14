@@ -168,24 +168,7 @@ private final class DesktopAppleMusicBackdropArtworkCache {
         from url: URL
     ) async -> NSImage? {
         do {
-            var request = URLRequest(url: url)
-            request.timeoutInterval = 20
-            // Artwork URLs are content-addressed per song/album, so normal
-            // HTTP cache handling avoids re-downloading the same 300pt JPEG
-            // on every backdrop remount.
-            request.cachePolicy = .useProtocolCachePolicy
-            request.setValue("MeloX/1.0", forHTTPHeaderField: "User-Agent")
-
-            let (data, response) = try await URLSession.shared.data(
-                for: request
-            )
-            if let httpResponse = response as? HTTPURLResponse,
-               !(200..<300).contains(httpResponse.statusCode) {
-                appleMusicBackdropLogger.error(
-                    "Artwork request failed with HTTP \(httpResponse.statusCode) for \(url, privacy: .public)"
-                )
-                return nil
-            }
+            let data = try await ArtworkDataLoader.data(from: url)
             guard let image = NSImage(data: data) else {
                 appleMusicBackdropLogger.error(
                     "Artwork data could not be decoded for \(url, privacy: .public)"

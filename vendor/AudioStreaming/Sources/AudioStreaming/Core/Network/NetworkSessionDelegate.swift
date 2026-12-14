@@ -5,7 +5,15 @@
 
 import Foundation
 
+/// Receives a single HTTP body's ordered chunks on the serial network delegate queue.
+public protocol AudioStreamRecorder: AnyObject {
+    func append(_ data: Data)
+    func finish()
+}
+
 final class NetworkSessionDelegate: NSObject, URLSessionDataDelegate {
+    var makeRecorder: ((HTTPURLResponse) -> AudioStreamRecorder?)?
+    private var recorders: [Int: AudioStreamRecorder] = [:]
     weak var taskProvider: StreamTaskProvider?
 
     func stream(for task: URLSessionTask) -> NetworkDataStream? {
@@ -21,6 +29,7 @@ final class NetworkSessionDelegate: NSObject, URLSessionDataDelegate {
         guard let stream = stream(for: dataTask) else {
             return
         }
+        recorders[dataTask.taskIdentifier]?.append(data)
         stream.didReceive(data: data,
                           response: dataTask.response as? HTTPURLResponse)
     }
@@ -29,6 +38,9 @@ final class NetworkSessionDelegate: NSObject, URLSessionDataDelegate {
                     task: URLSessionTask,
                     didCompleteWithError error: Error?)
     {
+        if let recorder = recorders.removeValue(forKey: task.taskIdentifier), error == nil {
+            recorder.finish()
+        }
         guard let stream = stream(for: task) else {
             return
         }
@@ -43,6 +55,9 @@ final class NetworkSessionDelegate: NSObject, URLSessionDataDelegate {
         guard let stream = stream(for: dataTask) else {
             completionHandler(.cancel)
             return
+        }
+        if let http = response as? HTTPURLResponse, let makeRecorder {
+            recorders[dataTask.taskIdentifier] = makeRecorder(http)
         }
         stream.didReceive(response: response as? HTTPURLResponse)
         completionHandler(.allow)

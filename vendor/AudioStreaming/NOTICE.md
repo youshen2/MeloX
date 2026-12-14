@@ -5,6 +5,7 @@ Version: 1.2.8 (`4d9bb98aed4c4a3962fb31d4f7bb44c6696610de`)
 License: MIT; see LICENSE.
 
 MeloX changes:
+- Expose an optional per-response recorder for caching streamed audio without a second request.
 - Seek using exact packet offsets and discard decoded frames up to the requested sample. When the parser cannot supply an exact offset, decode from the beginning of the audio data.
 - Report buffering until decoded audio is ready and expose the pending seek state for the playback clock.
 - Trim codec priming and remainder samples using the packet table, matching the native file timeline.

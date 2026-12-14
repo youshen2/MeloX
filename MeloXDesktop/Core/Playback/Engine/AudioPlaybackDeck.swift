@@ -18,6 +18,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     private var spatializationFormats: AVAudioSpatializationFormats = .monoStereoAndMultichannel
     private var loadContinuation: CheckedContinuation<Bool, Never>?
     private var source: PlaybackSource?
+    private var cachedTrack: CachedTrack?
     private var finishedPosition: TimeInterval?
     private var currentEntryID: AudioEntryId?
     private var initialSeek: TimeInterval?
@@ -76,9 +77,29 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         initialSeek = max(startAt, 0)
         isSeeking = true
         transition(to: .loading)
-        let format = await AudioPlaybackFormat.load(from: source.url)
+        let cache = MediaDiskCache.audio
+        var entry: MediaDiskCache.Entry?
+        var track: CachedTrack?
+        if let key = source.cacheKey {
+            let ext = (source.format ?? source.url.pathExtension).lowercased()
+            if ["mp3", "flac", "m4a", "aac", "wav", "alac"].contains(ext) {
+                entry = await cache.entry(for: key, extension: ext)
+                if let entry { track = await cache.track(entry) }
+            }
+        }
+        var format = await AudioPlaybackFormat.load(from: track?.url ?? source.url)
+        if format == nil, track != nil, let entry, !Task.isCancelled {
+            await cache.discard(entry)
+            track = nil
+            format = await AudioPlaybackFormat.load(from: source.url)
+        }
         guard itemID == id, !Task.isCancelled else { return false }
+        cachedTrack = track
+        let record: ((HTTPURLResponse) -> AudioStreamRecorder?)? = entry.map { entry in
+            { response in AudioCacheRecorder(response, entry: entry) }
+        }
         let player = AudioStreaming.AudioPlayer(
+            makeRecorder: record,
             configuration: AudioPlayerConfiguration(
                 bufferSizeInSeconds: max(source.preferredForwardBufferDuration, 8),
                 secondsRequiredToStartPlaying: 0.3, gracePeriodAfterSeekInSeconds: 0.1),
@@ -97,7 +118,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 loadContinuation = continuation
-                player.play(url: source.url, headers: source.headers)
+                player.play(url: cachedTrack?.url ?? source.url, headers: source.headers)
             }
         } onCancel: {
             Task { @MainActor [weak self] in
@@ -136,7 +157,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         if player.state == .stopped, let source {
             initialSeek = max(seconds, 0)
             currentEntryID = nil
-            player.play(url: source.url, headers: source.headers)
+            player.play(url: cachedTrack?.url ?? source.url, headers: source.headers)
             return
         }
         player.seek(to: max(seconds, 0))
@@ -165,6 +186,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         player?.delegate = nil
         player?.stop()
         player = nil
+        cachedTrack = nil
         initialSeek = nil
         isSeeking = false
         wantsPlayback = false

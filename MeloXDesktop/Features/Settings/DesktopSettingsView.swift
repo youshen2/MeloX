@@ -502,18 +502,43 @@ private struct DesktopFileSettingsView: View {
     @State private var statusMessage: String?
 
     var body: some View {
+        ScrollView {
+            fileSettings
+                .padding()
+        }
+        .task {
+            await refreshUsage()
+            // New entries can finish while the Files tab is open. Only poll
+            // in-memory totals here, without rescanning the downloads folder.
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                let images = await MediaDiskCache.images.usage()
+                let audio = await MediaDiskCache.audio.usage()
+                if images != usage.imageCacheBytes { usage.imageCacheBytes = images }
+                if audio != usage.audioCacheBytes { usage.audioCacheBytes = audio }
+            }
+        }
+    }
+
+    private var fileSettings: some View {
         @Bindable var settings = model.settings
 
-        Form {
+        return Form {
             Section("ui.settings.storage.title") {
                 LabeledContent("ui.settings.storage.downloads_cache") { Text(bytes(usage.downloadsBytes)) }
-                LabeledContent("ui.settings.storage.network_cache") { Text(bytes(usage.networkCacheBytes)) }
+                LabeledContent("ui.desktop.cache.network") { Text(bytes(usage.networkCacheBytes)) }
                 LabeledContent("ui.settings.storage.temporary_files") { Text(bytes(usage.temporaryFilesBytes)) }
                 LabeledContent("ui.settings.storage.database") { Text(bytes(usage.databaseBytes)) }
                 LabeledContent("ui.settings.storage.managed_content") {
                     Text(bytes(usage.totalManagedBytes)).fontWeight(.semibold)
                 }
             }
+
+            Section("ui.desktop.cache.limit") {
+                cacheRow(.images, title: "ui.desktop.cache.images", used: usage.imageCacheBytes)
+                cacheRow(.audio, title: "ui.desktop.cache.audio", used: usage.audioCacheBytes)
+            }
+            .disabled(isWorking)
 
             Section("ui.common.download") {
                 LabeledContent("ui.desktop.settings.downloaded_songs") {
@@ -557,8 +582,8 @@ private struct DesktopFileSettingsView: View {
             }
 
             Section("ui.desktop.settings.cleanup") {
-                Button("ui.settings.storage.clear_network_cache") {
-                    StorageMaintenance.clearNetworkAndArtworkCaches()
+                Button("ui.desktop.cache.clear_network") {
+                    URLCache.shared.removeAllCachedResponses()
                     Task { await refreshUsage() }
                 }
                 Button("ui.settings.storage.clear_temporary_files") {
@@ -573,8 +598,46 @@ private struct DesktopFileSettingsView: View {
             }
         }
         .formStyle(.columns)
-        .padding()
-        .task { await refreshUsage() }
+    }
+
+    private func cacheRow(_ kind: MediaCacheKind, title: LocalizedStringKey, used: Int64) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 12) {
+                Text(bytes(used)).foregroundStyle(.secondary).monospacedDigit()
+                    .frame(width: 92, alignment: .trailing)
+                Picker("ui.desktop.cache.limit", selection: Binding(
+                    get: { kind.limitMB },
+                    set: { limit in updateCache(kind, limitMB: limit) }
+                )) {
+                    ForEach(kind.optionsMB, id: \.self) { limit in
+                        Text(limit == 0 ? L10n.string("ui.desktop.cache.unlimited")
+                             : bytes(Int64(limit) * 1_000_000)).tag(limit)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 112)
+                Button("ui.common.clear") { updateCache(kind, limitMB: nil) }
+                    .disabled(used == 0)
+            }
+        }
+    }
+
+    private func updateCache(_ kind: MediaCacheKind, limitMB: Int?) {
+        isWorking = true
+        statusMessage = nil
+        Task {
+            defer { isWorking = false }
+            do {
+                if let limitMB {
+                    UserDefaults.standard.set(limitMB, forKey: kind.preference)
+                    try await kind.cache.setLimit(Int64(limitMB) * 1_000_000)
+                } else {
+                    try await kind.cache.clear()
+                    if kind == .images { StorageMaintenance.clearArtworkMemoryCaches() }
+                }
+            } catch { statusMessage = error.localizedDescription }
+            await refreshUsage()
+        }
     }
 
     private func refreshUsage() async {

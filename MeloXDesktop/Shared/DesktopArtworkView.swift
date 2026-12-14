@@ -11,7 +11,7 @@ struct DesktopArtworkView: View {
                 LocalMusicArtworkView(url: url)
                     .frame(width: proxy.size.width, height: proxy.size.height)
             } else {
-                AsyncImage(url: url) { phase in
+                CachedArtworkImage(url: url) { phase in
                     switch phase {
                     case .empty:
                         placeholder(systemImage: "music.note")
@@ -54,5 +54,29 @@ struct DesktopCircularArtworkView: View {
     var body: some View {
         DesktopArtworkView(url: url, cornerRadius: 10_000)
             .clipShape(.circle)
+    }
+}
+
+struct CachedArtworkImage<Content: View>: View {
+    let url: URL?
+    @ViewBuilder let content: (AsyncImagePhase) -> Content
+    @State private var loadedURL: URL?
+    @State private var phase: AsyncImagePhase = .empty
+
+    var body: some View {
+        content(loadedURL == url ? phase : .empty)
+            .task(id: url) {
+                guard let url else { return }
+                do {
+                    let data = try await ArtworkDataLoader.data(from: url)
+                    try Task.checkCancellation()
+                    guard let image = NSImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+                    phase = .success(Image(nsImage: image))
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    phase = .failure(error)
+                }
+                loadedURL = url
+            }
     }
 }
