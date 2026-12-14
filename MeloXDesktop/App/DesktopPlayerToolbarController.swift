@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class DesktopPlayerToolbarController {
     private weak var window: NSWindow?
+    private let hiddenItems = NSHashTable<NSToolbarItem>.weakObjects()
     private var transparentToolbarWindows: [ToolbarWindowAppearance] = []
     private var windowUpdateObserver: NSObjectProtocol?
     private var isPlayerPresented = false
@@ -43,6 +44,7 @@ final class DesktopPlayerToolbarController {
             NotificationCenter.default.removeObserver(windowUpdateObserver)
         }
         windowUpdateObserver = nil
+        restoreToolbarItems()
         restoreToolbarWindows()
         window = nil
     }
@@ -52,11 +54,27 @@ final class DesktopPlayerToolbarController {
         isApplyingChange = true
         defer { isApplyingChange = false }
 
+        // Hiding the entire window toolbar also hides the traffic lights and
+        // player titlebar accessories. Suppress only the underlying page items.
+        if isPlayerPresented {
+            for item in window.toolbar?.items ?? [] where !item.isHidden {
+                hiddenItems.add(item)
+                item.isHidden = true
+            }
+        } else {
+            restoreToolbarItems()
+        }
+
         if isPlayerPresented, window.styleMask.contains(.fullScreen) {
             makeToolbarWindowsTransparent(in: window)
         } else {
             restoreToolbarWindows()
         }
+    }
+
+    private func restoreToolbarItems() {
+        for item in hiddenItems.allObjects { item.isHidden = false }
+        hiddenItems.removeAllObjects()
     }
 
     private func makeToolbarWindowsTransparent(in window: NSWindow) {
