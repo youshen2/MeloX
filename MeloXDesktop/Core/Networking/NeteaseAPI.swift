@@ -617,7 +617,13 @@ final class NeteaseAPI {
         } catch APIError.emptyResponse {
             response = try await client.weapi(path, data: data)
         }
-        return response.data.dailySongs
+        #if DEBUG
+        let count = response.data.map { String($0.dailySongs.count) } ?? "null"
+        print("[Daily] afresh=\(afresh) code=\(response.code) songs=\(count)")
+        #endif
+        try validate(responseCode: response.code, message: response.message)
+        // NetEase returns data: null when there are no recommendations.
+        return response.data?.dailySongs ?? []
     }
 
     func similarSongs(id: Int, limit: Int = 50) async throws -> [Song] {
