@@ -1,7 +1,6 @@
 import SwiftUI
 
 enum DesktopPlayerMotion {
-    static let nowPlayingContentDelay: Duration = .milliseconds(300)
     static let playbackSymbolSpeed = 2.0
     static let artworkHover = Animation.spring(
         duration: 0.26,
@@ -18,10 +17,8 @@ enum DesktopPlayerMotion {
     // Music 1.6.6 uses one 0.25-second NSViewAnimation for both width
     // directions of the bottom-player volume area.
     static let volume = Animation.easeInOut(duration: 0.25)
-    static let nowPlayingPresentation = Animation.spring(
-        duration: 0.30,
-        bounce: 0.02
-    )
+    static let presentationDuration = 0.30
+    static let nowPlayingPresentation = Animation.smooth(duration: presentationDuration)
 
     static func progress(expanded: Bool) -> Animation {
         expanded ? progressExpand : progressCollapse
