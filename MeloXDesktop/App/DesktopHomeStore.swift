@@ -94,9 +94,10 @@ final class DesktopHomeStore {
         podcastPrograms = results.5.value ?? podcastPrograms
         featuredPodcasts = results.6.value ?? featuredPodcasts
         podcastCategories = results.7.value ?? podcastCategories
-        if let payload = results.8.value {
-            privateRadarPlaylist = Self.privateRadarPlaylist(in: payload)
-        }
+        privateRadarPlaylist = results.8.value?.blocks.lazy
+            .flatMap(\.playlists)
+            .first { $0.id == Playlist.privateRadarID }
+            ?? recommendedPlaylists.first { $0.id == Playlist.privateRadarID }
 
         let errors = [
             results.0.error,
@@ -162,20 +163,6 @@ final class DesktopHomeStore {
             return []
         }
         return try await api.podcastCategories()
-    }
-
-    private static func privateRadarPlaylist(
-        in payload: HomePagePayload
-    ) -> Playlist? {
-        payload.blocks.first { block in
-            let code = block.blockCode.uppercased()
-            let title = block.title?
-                .components(separatedBy: .whitespacesAndNewlines)
-                .filter { !$0.isEmpty }
-                .joined() ?? ""
-            return code == "HOMEPAGE_BLOCK_MGC_PLAYLIST"
-                || title.contains("雷达歌单")
-        }?.playlists.first
     }
 
     private func capture<Value>(

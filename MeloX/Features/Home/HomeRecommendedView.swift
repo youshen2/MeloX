@@ -174,10 +174,10 @@ struct HomeRecommendedView: View {
                 openMusicRoute(.toplists)
             }
         case .privateRadar:
-            guard let playlist = feed.firstRadarPlaylist else {
-                actionErrorMessage = L10n.string("ui.home.error.no_private_radar")
-                return
-            }
+            let playlist = feed.privateRadarPlaylist ?? Playlist(
+                id: Playlist.privateRadarID,
+                name: action.title
+            )
             openMusicRoute(.playlist(playlist))
         case .heartMode, .privateRoaming, .similarSongs:
             startPlaybackAction(action)

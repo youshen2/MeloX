@@ -1103,7 +1103,6 @@
 "ui.home.no_personalized_recommendations" = "No Personalized Recommendations";
 "ui.home.pull_to_refresh" = "Pull to refresh and try again.";
 "ui.home.login_for_personalized_content" = "Sign in to NetEase Cloud Music to see the full personalized experience.";
-"ui.home.error.no_private_radar" = "No available Private Radar playlist was found in the current recommendations.";
 "ui.home.error.login_required" = "Sign in to NetEase Cloud Music first.";
 "ui.home.error.liked_songs_required" = "Favorite some songs before using Heart Mode.";
 "ui.home.error.current_song_required" = "Play a song before searching for similar music.";
