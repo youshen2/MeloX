@@ -539,21 +539,13 @@ struct DesktopLibraryView: View {
         } else {
             LazyVStack(spacing: 2) {
                 ForEach(Array(model.cloud.items.enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: 0) {
-                        DesktopTrackRow(
-                            song: item.simpleSong,
-                            index: index,
-                            songs: model.cloud.songs,
-                            showsArtwork: true
-                        )
-                        Button(role: .destructive) {
-                            Task { await model.cloud.delete(item) }
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, 8)
-                    }
+                    DesktopTrackRow(
+                        song: item.simpleSong,
+                        index: index,
+                        songs: model.cloud.songs,
+                        showsArtwork: true,
+                        onDeleteFromCloud: { Task { await model.cloud.delete(item) } }
+                    )
                     .task { await model.cloud.loadMoreIfNeeded(after: item) }
                 }
             }
