@@ -2,8 +2,6 @@ import SwiftUI
 import UIKit
 
 struct SongRecognitionView: View {
-    @Environment(\.accessibilityReduceMotion)
-    private var accessibilityReduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(NeteaseAPI.self) private var api
     @Environment(PlayerStore.self) private var player
@@ -15,7 +13,7 @@ struct SongRecognitionView: View {
     var body: some View {
         Group {
             switch recognition.phase {
-            case .ready:
+            case .ready, .noMatch:
                 readyView
             case .requestingPermission:
                 progressView(
@@ -23,7 +21,7 @@ struct SongRecognitionView: View {
                     description: recognition.audioSource.permissionMessage
                 )
             case .listening:
-                if recognition.isContinuous {
+                if recognition.isContinuous, !recognition.results.isEmpty {
                     continuousListeningView
                 } else {
                     listeningView
@@ -35,8 +33,6 @@ struct SongRecognitionView: View {
                 )
             case .results:
                 resultsView
-            case .noMatch:
-                noMatchView
             case .failed(let failure):
                 failureView(failure)
             }
@@ -44,7 +40,7 @@ struct SongRecognitionView: View {
         .navigationTitle("ui.recognition.title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if showsRestartButton {
+            if recognition.phase == .results {
                 ToolbarItem(placement: .primaryAction) {
                     Button(
                         "ui.recognition.restart",
@@ -73,91 +69,64 @@ struct SongRecognitionView: View {
     }
 
     private var readyView: some View {
-        ContentUnavailableView {
-            Label("ui.recognition.title", systemImage: "waveform")
-        } description: {
-            Text(readyDescription)
-        } actions: {
-            Picker("ui.recognition.source", selection: audioSourceBinding) {
-                ForEach(SongRecognitionAudioSource.availableCases) { source in
-                    Text(source.title).tag(source)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 360)
-            Button(
-                "ui.recognition.start",
-                systemImage: settings.songRecognition.audioSource.systemImage,
-                action: startRecognition
-            )
-            .buttonStyle(.borderedProminent)
-        }
+        SongRecognitionPanel(
+            preferences: settings.songRecognition,
+            sources: SongRecognitionAudioSource.availableCases,
+            isPlaying: player.isPlaying,
+            noMatch: recognition.phase == .noMatch,
+            start: startRecognition
+        )
     }
 
     private var listeningView: some View {
-        VStack(spacing: 22) {
-            Spacer()
-
-            listeningSymbol
-
-            VStack(spacing: 8) {
-                Text("ui.recognition.listening")
-                    .font(.title2.bold())
-                Text(
-                    recognition.audioSource == .microphone ? L10n.format(
-                        "ui.recognition.listening_message",
-                        settings.songRecognition.duration.title
-                    ) : recognition.audioSource.detail
-                )
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 16) {
+                    RecognitionWaveform(listening: true)
+                    Text(recognition.isContinuous ? "ui.recognition.continuous" : "ui.recognition.listening")
+                        .font(.title2.bold())
+                    Text(listeningDetail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    stopButton
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 400)
+                .padding()
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
 
-            Button("ui.common.cancel", role: .cancel) {
+    private var listeningDetail: String {
+        if recognition.isContinuous { return L10n.string("ui.recognition.continuous_message") }
+        if recognition.audioSource != .microphone { return recognition.audioSource.detail }
+        return L10n.format("ui.recognition.listening_message", settings.songRecognition.duration.title)
+    }
+
+    private var stopButton: some View {
+        Button(recognition.isContinuous ? "ui.recognition.stop" : "ui.common.cancel", role: .cancel) {
+            if recognition.isContinuous {
+                recognition.stopContinuousRecognition()
+            } else {
                 recognition.cancel()
             }
-            .buttonStyle(.bordered)
-
-            Spacer()
         }
-        .padding()
+        .buttonStyle(.bordered)
     }
 
     private var continuousListeningView: some View {
-        List {
-            Section {
-                VStack(spacing: 16) {
-                    listeningSymbol
-
-                    VStack(spacing: 6) {
-                        Text("ui.recognition.continuous")
-                            .font(.title3.bold())
-                        Text("ui.recognition.continuous_message")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-
-                    Button("ui.recognition.stop", role: .cancel) {
-                        recognition.stopContinuousRecognition()
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .listRowSeparator(.hidden)
+        VStack(spacing: 0) {
+            HStack {
+                Label("ui.recognition.continuous", systemImage: "waveform")
+                    .font(.headline)
+                Spacer()
+                stopButton
             }
-
-            if !recognition.results.isEmpty {
-                Section("ui.recognition.results") {
-                    ForEach(recognition.results) { result in
-                        recognitionResultRow(result)
-                    }
-                }
-            }
+            .padding()
+            resultsView
         }
-        .listStyle(.plain)
     }
 
     private var resultsView: some View {
@@ -169,18 +138,6 @@ struct SongRecognitionView: View {
             }
         }
         .listStyle(.plain)
-    }
-
-    private var listeningSymbol: some View {
-        Image(systemName: "waveform")
-            .font(.system(size: 64, weight: .medium))
-            .foregroundStyle(.tint)
-            .symbolEffect(
-                .variableColor.iterative,
-                options: .repeating.speed(1.2),
-                isActive: !accessibilityReduceMotion
-            )
-            .accessibilityHidden(true)
     }
 
     private func recognitionResultRow(
@@ -212,24 +169,6 @@ struct SongRecognitionView: View {
             .tint(.pink)
         }
         .accessibilityHint("ui.recognition.play_from_match_hint")
-    }
-
-    private var noMatchView: some View {
-        ContentUnavailableView {
-            Label(
-                "ui.recognition.no_match",
-                systemImage: "questionmark.circle"
-            )
-        } description: {
-            Text("ui.recognition.no_match_message")
-        } actions: {
-            Button(
-                "ui.recognition.try_again",
-                systemImage: "arrow.clockwise",
-                action: startRecognition
-            )
-            .buttonStyle(.borderedProminent)
-        }
     }
 
     private func failureView(
@@ -291,39 +230,6 @@ struct SongRecognitionView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var showsRestartButton: Bool {
-        switch recognition.phase {
-        case .results, .noMatch, .failed:
-            true
-        case .ready,
-             .requestingPermission,
-             .listening,
-             .matching:
-            false
-        }
-    }
-
-    private var readyDescription: String {
-        let duration = settings.songRecognition.duration
-        if settings.songRecognition.audioSource != .microphone {
-            let timing = duration.isContinuous
-                ? L10n.string("ui.recognition.capture.continuous")
-                : L10n.format("ui.recognition.capture.limited", duration.title)
-            return settings.songRecognition.audioSource.detail + "\n" + timing
-        }
-        if duration.isContinuous {
-            return L10n.string("ui.recognition.ready.continuous")
-        }
-        return L10n.format("ui.recognition.ready.limited", duration.title)
-    }
-
-    private var audioSourceBinding: Binding<SongRecognitionAudioSource> {
-        Binding(
-            get: { settings.songRecognition.audioSource },
-            set: { settings.songRecognition.audioSource = $0 }
-        )
     }
 
     private func play(_ result: SongRecognitionResult) {

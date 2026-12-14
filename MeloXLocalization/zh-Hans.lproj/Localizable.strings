@@ -933,6 +933,8 @@
 "ui.messages.private.title" = "私信";
 "ui.messages.private.open_hint" = "打开网易云私信";
 "ui.recognition.title" = "听歌识曲";
+"ui.recognition.pauses_playback" = "使用麦克风识别时，MeloX 会暂停播放。";
+"ui.recognition.privacy" = "仅向网易云音乐发送音频指纹，原始录音不会上传。";
 "ui.recognition.source" = "音频来源";
 "ui.recognition.source.microphone" = "麦克风";
 "ui.recognition.source.appAudio" = "应用内音频";
@@ -943,8 +945,6 @@
 "ui.recognition.system_audio_availability" = "跨 App 的本机内录需要 iOS 27 或更新版本；当前系统支持应用内音频。";
 "ui.recognition.preparing_capture" = "正在准备音频录制";
 "ui.recognition.capture_permission_message" = "请在系统面板中确认录制范围。MeloX 仅处理音频，并只上传在设备上生成的音频指纹。";
-"ui.recognition.capture.continuous" = "持续识别直到手动停止，只上传设备端生成的音频指纹。";
-"ui.recognition.capture.limited" = "最长识别 %@，只上传设备端生成的音频指纹。";
 "ui.recognition.error.capture_unavailable" = "音频录制不可用，请结束其他录制任务并检查系统录制限制后重试。";
 "ui.recognition.error.capture_timed_out" = "没有收到音频，请确认所选录制范围内正在播放音乐。部分内容可能限制录制。";
 "ui.account.settings_for_user" = "%@的账号与设置";
@@ -1566,11 +1566,8 @@
 "ui.recognition.results" = "识别结果";
 "ui.recognition.play_from_match_hint" = "从识别到的位置开始播放";
 "ui.recognition.no_match" = "没有识别到歌曲";
-"ui.recognition.no_match_message" = "请靠近声源、减少环境噪声，或在设置中延长时长、选择持续识别后重试。";
 "ui.recognition.try_again" = "再试一次";
 "ui.recognition.failed" = "无法完成识别";
-"ui.recognition.ready.continuous" = "将 iPhone 靠近正在播放的音乐。MeloX 会持续聆听并不断展示识别结果，直到你手动停止。只会向网易云音乐发送设备端生成的音频指纹。";
-"ui.recognition.ready.limited" = "将 iPhone 靠近正在播放的音乐。MeloX 最长会聆听 %@，识别到结果后立即停止，并只向网易云音乐发送设备端生成的音频指纹。";
 "ui.recognition.error.microphone_permission" = "没有麦克风权限。请在系统设置中允许 MeloX 使用麦克风。";
 "ui.recognition.error.microphone_unavailable" = "当前没有可用的麦克风输入。";
 "ui.recognition.error.recording_failed" = "无法开始录音：%@";
@@ -1886,13 +1883,11 @@
 "ui.desktop.messages.loading_conversation" = "正在读取对话";
 "ui.desktop.messages.conversation_failed" = "无法读取对话";
 "ui.desktop.messages.input_to" = "发私信给 %@";
-"ui.desktop.recognition.ready.title" = "识别身边正在播放的音乐";
 "ui.desktop.recognition.source" = "音频来源";
 "ui.desktop.recognition.source.microphone" = "麦克风";
 "ui.desktop.recognition.source.systemAudio" = "本机内录";
 "ui.desktop.recognition.source.microphone.detail" = "通过麦克风识别身边或外放的音乐。";
 "ui.desktop.recognition.source.systemAudio.detail" = "识别这台 Mac 正在播放的音乐，包括耳机中的声音。";
-"ui.desktop.recognition.ready.system_audio" = "识别这台 Mac 正在播放的音乐";
 "ui.desktop.recognition.preparing_system_audio" = "正在准备本机内录";
 "ui.desktop.recognition.system_audio_permission_message" = "本机内录需要允许 MeloX 录制屏幕与系统音频。MeloX 只接收音频，识曲时只上传设备端生成的音频指纹。";
 "ui.desktop.recognition.listening_system_audio" = "正在聆听本机播放的音乐，也可以使用耳机。";
@@ -1902,8 +1897,6 @@
 "ui.desktop.recognition.error.system_audio_timed_out" = "没有收到系统音频，请确认其他 App 或 MeloX 正在播放音乐，并检查屏幕与系统音频录制权限。";
 "ui.desktop.recognition.listening_message" = "让 Mac 靠近声源并尽量减少环境噪声。";
 "ui.desktop.recognition.open_microphone_settings" = "打开麦克风设置";
-"ui.desktop.recognition.ready.continuous" = "MeloX 会持续聆听并不断展示新结果，直到你手动停止；原始录音不会上传。";
-"ui.desktop.recognition.ready.limited" = "MeloX 最长聆听 %@，只会向网易云音乐发送设备端生成的音频指纹。";
 "ui.desktop.account.login_message" = "登录后可同步喜欢的音乐、歌单、播客、云盘、播放记录、私信与一起听。登录 Cookie 只保存在这台 Mac。";
 "ui.desktop.account.settings" = "账户设置";
 "ui.common.clear" = "清除";

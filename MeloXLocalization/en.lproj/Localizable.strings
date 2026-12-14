@@ -933,6 +933,8 @@
 "ui.messages.private.title" = "Private Messages";
 "ui.messages.private.open_hint" = "Open NetEase Cloud Music private messages";
 "ui.recognition.title" = "Song Recognition";
+"ui.recognition.pauses_playback" = "Microphone recognition pauses playback in MeloX.";
+"ui.recognition.privacy" = "Only an audio fingerprint is sent to NetEase Cloud Music. Your recording stays on this device.";
 "ui.recognition.source" = "Audio Source";
 "ui.recognition.source.microphone" = "Microphone";
 "ui.recognition.source.appAudio" = "App Audio";
@@ -943,8 +945,6 @@
 "ui.recognition.system_audio_availability" = "Cross-app system audio capture requires iOS 27 or later. This version of iOS supports App Audio.";
 "ui.recognition.preparing_capture" = "Preparing Audio Capture";
 "ui.recognition.capture_permission_message" = "Confirm the capture source in the system panel. MeloX processes only audio and uploads only a fingerprint generated on this device.";
-"ui.recognition.capture.continuous" = "Recognition continues until you stop it. Only an on-device audio fingerprint is uploaded.";
-"ui.recognition.capture.limited" = "Recognize for up to %@. Only an on-device audio fingerprint is uploaded.";
 "ui.recognition.error.capture_unavailable" = "Audio capture is unavailable. Stop other recordings and check system recording restrictions, then try again.";
 "ui.recognition.error.capture_timed_out" = "No audio was received. Make sure music is playing within the selected capture source. Some content may restrict recording.";
 "ui.account.settings_for_user" = "%@’s Account & Settings";
@@ -1566,11 +1566,8 @@
 "ui.recognition.results" = "Recognition Results";
 "ui.recognition.play_from_match_hint" = "Start playback from the recognized position";
 "ui.recognition.no_match" = "No Song Recognized";
-"ui.recognition.no_match_message" = "Move closer to the audio source, reduce ambient noise, extend the duration in Settings, or try Continuous Recognition.";
 "ui.recognition.try_again" = "Try Again";
 "ui.recognition.failed" = "Could Not Complete Recognition";
-"ui.recognition.ready.continuous" = "Move your iPhone close to music that is playing. MeloX keeps listening and showing recognition results until you stop it. Only an audio fingerprint generated on this device is sent to NetEase Cloud Music.";
-"ui.recognition.ready.limited" = "Move your iPhone close to music that is playing. MeloX listens for up to %@ and stops as soon as it finds a result. Only an audio fingerprint generated on this device is sent to NetEase Cloud Music.";
 "ui.recognition.error.microphone_permission" = "Microphone access is unavailable. Allow MeloX to use the microphone in System Settings.";
 "ui.recognition.error.microphone_unavailable" = "No microphone input is currently available.";
 "ui.recognition.error.recording_failed" = "Could not start recording: %@";
@@ -1886,13 +1883,11 @@
 "ui.desktop.messages.loading_conversation" = "Loading Conversation";
 "ui.desktop.messages.conversation_failed" = "Could Not Load Conversation";
 "ui.desktop.messages.input_to" = "Message %@";
-"ui.desktop.recognition.ready.title" = "Recognize Music Playing Nearby";
 "ui.desktop.recognition.source" = "Audio Source";
 "ui.desktop.recognition.source.microphone" = "Microphone";
 "ui.desktop.recognition.source.systemAudio" = "System Audio";
 "ui.desktop.recognition.source.microphone.detail" = "Use the microphone to recognize music playing nearby or through speakers.";
 "ui.desktop.recognition.source.systemAudio.detail" = "Recognize music playing on this Mac, including audio through headphones.";
-"ui.desktop.recognition.ready.system_audio" = "Recognize Music Playing on This Mac";
 "ui.desktop.recognition.preparing_system_audio" = "Preparing System Audio";
 "ui.desktop.recognition.system_audio_permission_message" = "System audio capture requires Screen & System Audio Recording permission for MeloX. MeloX receives only audio and uploads only a fingerprint generated on this Mac.";
 "ui.desktop.recognition.listening_system_audio" = "Listening to music playing on this Mac, including through headphones.";
@@ -1902,8 +1897,6 @@
 "ui.desktop.recognition.error.system_audio_timed_out" = "No system audio was received. Make sure another app or MeloX is playing music and check Screen & System Audio Recording permission.";
 "ui.desktop.recognition.listening_message" = "Move your Mac close to the audio source and reduce ambient noise.";
 "ui.desktop.recognition.open_microphone_settings" = "Open Microphone Settings";
-"ui.desktop.recognition.ready.continuous" = "MeloX keeps listening and showing new results until you stop manually. The original recording is never uploaded.";
-"ui.desktop.recognition.ready.limited" = "MeloX listens for up to %@ and sends only the audio fingerprint generated on this Mac to NetEase Cloud Music.";
 "ui.desktop.account.login_message" = "Sign in to synchronize favorites, playlists, podcasts, Cloud Music, playback history, private messages, and Listen Together. The sign-in cookie is stored only on this Mac.";
 "ui.desktop.account.settings" = "Account Settings";
 "ui.common.clear" = "Clear";
