@@ -106,6 +106,34 @@ final class AutoMixDeckTransitionController {
         envelopeTask?.cancel()
     }
 
+    // Ordinary queue playback uses the same muted standby deck as AutoMix,
+    // but only switches decks when the queue actually advances.
+    func preload(_ source: PlaybackSource, identifier: Int) async -> UUID? {
+        guard !hasPreparedTransition else { return nil }
+        let deck = decks[standbyDeckIndex]
+        guard await deck.load(source, identifier: identifier),
+              !Task.isCancelled, deck.error == nil else { return nil }
+        return deck.itemID
+    }
+
+    func cancelPreload() {
+        guard !hasPreparedTransition else { return }
+        clearStandbyDeck()
+    }
+
+    func selectPreloadedItem(_ id: UUID) -> Bool {
+        let index = standbyDeckIndex
+        let incoming = decks[index]
+        guard !hasPreparedTransition, incoming.itemID == id,
+              incoming.isReady, incoming.error == nil else { return false }
+        let outgoing = activeDeck
+        activeDeckIndex = index
+        outgoing.clear()
+        deckGains = index == 0 ? [1, 0] : [0, 1]
+        applyOutputVolumes()
+        return true
+    }
+
     func prepare(
         _ source: PlaybackSource,
         identifier: Int,

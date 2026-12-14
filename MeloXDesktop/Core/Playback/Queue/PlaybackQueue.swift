@@ -63,6 +63,16 @@ struct PlaybackQueue {
         shuffledOrder
     }
 
+    // The playback clock checks the next track on every tick. Avoid copying
+    // the full upcoming queue just to look up its first element.
+    func nextSong(wraps: Bool) -> Song? {
+        guard songs.count > 1 else { return nil }
+        let next = (isShuffled ? shuffledPosition : currentIndex) + 1
+        guard next < songs.count || wraps else { return nil }
+        let position = next % songs.count
+        return songs[isShuffled ? shuffledOrder[position] : position]
+    }
+
     func upcomingIndices(wraps: Bool) -> [Int] {
         guard !songs.isEmpty else { return [] }
         let order = isShuffled

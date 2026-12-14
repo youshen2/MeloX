@@ -167,6 +167,20 @@ final class PlayerStore {
     @ObservationIgnored
     private var loadGeneration = 0
 
+    private struct NextTrack {
+        let songID: Int
+        let quality: MusicQuality
+        let cookie: String
+        var prepared: (source: PlaybackSource, itemID: UUID)?
+
+        func matches(_ song: Song, settings: AppSettings) -> Bool {
+            songID == song.id && quality == settings.quality && cookie == settings.cookie
+        }
+    }
+
+    @ObservationIgnored private var nextTrack: NextTrack?
+    @ObservationIgnored private var preloadTask: Task<Void, Never>?
+
     /// Bumped whenever the queue is replaced wholesale. A background fill that
     /// was started for an older value must not append to the new queue.
     @ObservationIgnored
@@ -355,7 +369,7 @@ final class PlayerStore {
         isAutoplayEnabled = false
         isAutoMixEnabled = false
         isHeartModeActive = false
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         updateQueueModeIndicator()
         persistSnapshot()
     }
@@ -372,7 +386,7 @@ final class PlayerStore {
         isAutoMixEnabled = saved.autoMixEnabled
         updateQueueModeIndicator()
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func synchronizeListenTogetherPlayback(
@@ -399,7 +413,7 @@ final class PlayerStore {
             recordCurrentPlayback()
         }
         if queueChanged {
-            cancelAutoMixPreparation()
+            cancelNextTrackPreparation()
             shuffle.cancel()
             _ = claimQueueGeneration()
             playbackQueue.replace(
@@ -664,7 +678,8 @@ final class PlayerStore {
             return
         }
         hasRecordedCurrentStart = false
-        await loadCurrentSong(autoplay: true)
+        let preloaded = takePreloadedSource()
+        await loadCurrentSong(autoplay: true, preloaded: preloaded)
     }
 
     func previous() async {
@@ -692,11 +707,11 @@ final class PlayerStore {
     }
 
     func addToPlaybackQueue(_ song: Song) {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         queueEditedSinceReplace = true
         playbackQueue.append(song)
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     /// Appends the part of a collection that was still loading when playback
@@ -721,7 +736,7 @@ final class PlayerStore {
         let appendedCount = fresh.count
         playbackQueue.append(contentsOf: fresh)
         if upcomingQueueIndices.first != previousUpcoming {
-            cancelAutoMixPreparation()
+            cancelNextTrackPreparation()
         }
 
         var reshuffleTail: [Int]?
@@ -748,7 +763,7 @@ final class PlayerStore {
         }
 
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
 
         guard let tail = reshuffleTail, let pinned = pinnedOrder else { return true }
         // Non-exclusive: this background request must not steal the token from a
@@ -776,7 +791,7 @@ final class PlayerStore {
             await play(songs[0], in: songs)
             return
         }
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         queueEditedSinceReplace = true
         if playNext {
             for song in songs.reversed() { playbackQueue.insertNext(song) }
@@ -786,18 +801,18 @@ final class PlayerStore {
             await loadCurrentSong(autoplay: false)
         }
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func clearUpcomingQueue() {
         guard !unplayedQueueIndices.isEmpty else { return }
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         // Invalidate a background fill: its remainder would otherwise reappear
         // in the queue the user just emptied.
         _ = claimQueueGeneration()
         playbackQueue.clearUpcoming()
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     var upcomingQueueEntries: [(queueIndex: Int, song: Song)] {
@@ -820,13 +835,13 @@ final class PlayerStore {
     }
 
     func removeFromPlaybackQueue(at index: Int) {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         guard playbackQueue.remove(at: index) else { return }
         // No flag: removing changes no ordering. A song that was in the queue
         // when playback started is covered by `startedWith`; one the user added
         // during the fill can still be re-added, which the flag never prevented.
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func playNext(_ song: Song) async {
@@ -835,18 +850,18 @@ final class PlayerStore {
             return
         }
 
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         queueEditedSinceReplace = true
         playbackQueue.insertNext(song)
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func moveUpcomingQueueItems(
         fromOffsets source: IndexSet,
         toOffset destination: Int
     ) {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         queueEditedSinceReplace = true
         playbackQueue.moveUpcomingSongs(
             fromOffsets: source,
@@ -854,13 +869,13 @@ final class PlayerStore {
             wraps: repeatMode == .all
         )
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func seek(to seconds: TimeInterval) {
         let clamped = clampedPlaybackPosition(seconds)
         localStatistics.resetClock(position: clamped, at: Date())
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         progress = clamped
         reanchorPlaybackTimeline(to: clamped, rate: 0)
         seekRevision += 1
@@ -967,11 +982,11 @@ final class PlayerStore {
     }
 
     func clearPlaybackAnalysisCache() async {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         resetBeatAnalysis()
         await beatAnalyzer.clearCache()
         scheduleBeatAnalysisIfNeeded()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     @discardableResult
@@ -1124,7 +1139,7 @@ final class PlayerStore {
     func setRepeatMode(_ mode: RepeatMode) {
         guard !isListenTogetherSessionActive,
               repeatMode != mode else { return }
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         repeatMode = mode
         updateQueueModeIndicator()
         persistSnapshot()
@@ -1169,11 +1184,11 @@ final class PlayerStore {
     private func applyShuffleOrder(_ order: [Int]?) {
         // A fresh shuffle discards whatever the user hand-ordered.
         if order != nil { queueEditedSinceReplace = false }
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         playbackQueue.setShuffleOrder(order)
         updateQueueModeIndicator(preferred: .shuffle)
         persistSnapshot()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     func toggleAutoplay() {
@@ -1202,36 +1217,39 @@ final class PlayerStore {
         guard isAutoMixEnabled != isEnabled else { return }
         isAutoMixEnabled = isEnabled
         if isEnabled {
+            cancelNextTrackPreload()
             queueModeIndicator = .autoMix
         } else {
             updateQueueModeIndicator()
-            cancelAutoMixPreparation()
+            cancelNextTrackPreparation()
         }
         persistSnapshot()
         if isEnabled {
-            prepareAutoMixIfNeeded()
+            prepareNextTrackIfNeeded()
         }
     }
 
     func applyAutoMixSettings() {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         persistSnapshot()
         guard isAutoMixEnabled else { return }
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     private func loadCurrentSong(
         autoplay: Bool,
-        startAt: TimeInterval = 0
+        startAt: TimeInterval = 0,
+        preloaded: PlaybackSource? = nil
     ) async {
         shuffle.cancel()
         guard let song = playbackQueue.currentSong else { return }
-        cancelAutoMixPreparation()
         loadGeneration += 1
         let generation = loadGeneration
-        // Unloading can publish the outgoing deck's final clock sample.
-        // Finish those callbacks before initializing the incoming song's timeline.
-        engine.unload()
+        if preloaded == nil {
+            // Finish outgoing clock callbacks before initializing the new timeline.
+            cancelNextTrackPreparation()
+            engine.unload()
+        }
         currentSong = song
         let cachedDetailedSong = detailedPlaybackSongs[song.id]
         resolveCurrentSongAudioAvailability(
@@ -1247,12 +1265,12 @@ final class PlayerStore {
             to: playbackStartPosition,
             rate: 0
         )
-        isResolvingSource = true
-        isLoading = true
+        isResolvingSource = preloaded == nil
+        isLoading = preloaded == nil
         isPlaying = false
         isUsingDownloadedSource = false
-        currentPlaybackSource = nil
-        effectivePlaybackQuality = nil
+        currentPlaybackSource = preloaded
+        effectivePlaybackQuality = preloaded?.quality
         currentLoadShouldAutoplay = autoplay
         playbackIssue = nil
         if nowPlayingLyricsSongID != song.id {
@@ -1269,6 +1287,11 @@ final class PlayerStore {
         )
         updateNowPlayingState()
         persistSnapshot()
+
+        if preloaded != nil {
+            engine.play()
+            return
+        }
 
         do {
             let source: PlaybackSource
@@ -1355,7 +1378,7 @@ final class PlayerStore {
     }
 
     private func stopAtQueueEnd() {
-        cancelAutoMixPreparation()
+        cancelNextTrackPreparation()
         engine.pause()
         engine.seek(to: 0)
         progress = 0
@@ -1394,7 +1417,7 @@ final class PlayerStore {
                 self.playbackIssue = nil
                 self.recordCurrentPlaybackStartIfNeeded()
                 self.scheduleBeatAnalysisIfNeeded()
-                self.prepareAutoMixIfNeeded()
+                self.prepareNextTrackIfNeeded()
             }
             self.updateNowPlayingState()
         }
@@ -1464,7 +1487,7 @@ final class PlayerStore {
             lastPersistedSecond = second
             persistSnapshot()
         }
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     private func bindAutoMixCoordinator() {
@@ -1496,7 +1519,7 @@ final class PlayerStore {
             self.autoMixTransitionProgress = nil
             self.autoMixTransitionKind = nil
             self.autoMixIncomingSongName = nil
-            self.prepareAutoMixIfNeeded()
+            self.prepareNextTrackIfNeeded()
         }
     }
 
@@ -1929,17 +1952,19 @@ final class PlayerStore {
         }
     }
 
-    private func prepareAutoMixIfNeeded() {
-        let nextSong = upcomingQueueIndices.first.flatMap {
-            queue.indices.contains($0)
-                ? queue[$0]
-                : nil
+    private func prepareNextTrackIfNeeded() {
+        guard isPlaying, currentSong?.id == playbackQueue.currentSong?.id else { return }
+        let nextSong = playbackQueue.nextSong(wraps: repeatMode == .all)
+        let usesAutoMix = isAutoMixEnabled
+            && currentSong?.isPodcastProgram != true
+            && nextSong?.isPodcastProgram != true
+        if !usesAutoMix {
+            preloadNextTrackIfNeeded(nextSong)
+            return
         }
+        cancelNextTrackPreload()
         autoMixCoordinator.prepareIfNeeded(
-            isEnabled:
-                isAutoMixEnabled
-                && currentSong?.isPodcastProgram != true
-                && nextSong?.isPodcastProgram != true,
+            isEnabled: true,
             isPlaying: isPlaying,
             repeatsCurrentSong: repeatMode == .one,
             outgoingSong: currentSong,
@@ -1953,7 +1978,54 @@ final class PlayerStore {
         )
     }
 
-    private func cancelAutoMixPreparation() {
+    private func preloadNextTrackIfNeeded(_ song: Song?) {
+        guard !isListenTogetherSessionActive, repeatMode != .one,
+              duration > 0, duration - estimatedProgress() <= 15,
+              let song, song.musicSource == nil,
+              !LocalMusicLibrary.identifiers.contains(song.id) else { return }
+        if let nextTrack, nextTrack.matches(song, settings: settings) { return }
+        cancelNextTrackPreload()
+        guard !downloads.contains(songID: song.id) else { return }
+        nextTrack = NextTrack(songID: song.id, quality: settings.quality, cookie: settings.cookie)
+        let detailed = detailedPlaybackSongs[song.id]
+        preloadTask = Task { @MainActor [weak self, api, engine] in
+            do {
+                let source: PlaybackSource
+                if let detailed {
+                    source = try await api.playbackSource(for: detailed)
+                } else {
+                    source = try await api.playbackSource(id: song.id)
+                }
+                guard !Task.isCancelled,
+                      let id = await engine.preload(source, identifier: song.id),
+                      !Task.isCancelled else { return }
+                self?.nextTrack?.prepared = (source, id)
+            } catch {
+                // A failed speculative request falls back to the normal load at EOF.
+            }
+        }
+    }
+
+    private func takePreloadedSource() -> PlaybackSource? {
+        guard let nextTrack, let prepared = nextTrack.prepared,
+              let song = playbackQueue.currentSong, nextTrack.matches(song, settings: settings),
+              song.musicSource == nil, !downloads.contains(songID: song.id),
+              engine.selectPreloadedItem(prepared.itemID) else { return nil }
+        self.nextTrack = nil
+        preloadTask = nil
+        return prepared.source
+    }
+
+    private func cancelNextTrackPreload() {
+        guard nextTrack != nil else { return }
+        preloadTask?.cancel()
+        preloadTask = nil
+        nextTrack = nil
+        engine.cancelPreload()
+    }
+
+    private func cancelNextTrackPreparation() {
+        cancelNextTrackPreload()
         autoMixTransitionProgress = nil
         autoMixTransitionKind = nil
         autoMixIncomingSongName = nil
@@ -1964,7 +2036,7 @@ final class PlayerStore {
         context: PreparedAutoMixContext
     ) {
         guard context.outgoingSongID == currentSong?.id else {
-            cancelAutoMixPreparation()
+            cancelNextTrackPreparation()
             return
         }
 
@@ -1975,7 +2047,7 @@ final class PlayerStore {
         ),
               playbackQueue.currentSong?.id
                 == context.incomingSong.id else {
-            cancelAutoMixPreparation()
+            cancelNextTrackPreparation()
             return
         }
 
@@ -2029,7 +2101,7 @@ final class PlayerStore {
         )
         persistSnapshot()
         scheduleBeatAnalysisIfNeeded()
-        prepareAutoMixIfNeeded()
+        prepareNextTrackIfNeeded()
     }
 
     private func resolveCurrentSongAudioAvailability(
