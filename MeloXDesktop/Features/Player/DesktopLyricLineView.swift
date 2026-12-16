@@ -154,6 +154,9 @@ struct DesktopLyricLineView: View, Equatable {
                         primaryColor: foregroundColor,
                         showsTranslation: showsTranslation,
                         showsRomanization: showsRomanization,
+                        usesRomanizationReadingAlignment:
+                            model.settings
+                                .lyricsRomanizationReadingAlignment,
                         includesRomanization: true,
                         reservesAnnotationSpace: reservesAnnotationSpace,
                         // LyricsX's primary, transliteration, and translation
