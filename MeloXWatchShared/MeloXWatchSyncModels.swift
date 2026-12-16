@@ -17,6 +17,7 @@ nonisolated struct MeloXWatchAccountSnapshot: Codable, Equatable {
 nonisolated struct MeloXWatchLyricsPreferences: Codable, Equatable {
     var showsTranslation: Bool
     var showsRomanization: Bool
+    var usesRomanizationReadingAlignment: Bool
     var usesWordByWordHighlight: Bool
     var usesGlow: Bool
     var advanceTime: TimeInterval
@@ -47,6 +48,7 @@ nonisolated struct MeloXWatchLyricsPreferences: Codable, Equatable {
     static let standard = MeloXWatchLyricsPreferences(
         showsTranslation: true,
         showsRomanization: false,
+        usesRomanizationReadingAlignment: true,
         usesWordByWordHighlight: true,
         usesGlow: true,
         advanceTime: 0.2,
