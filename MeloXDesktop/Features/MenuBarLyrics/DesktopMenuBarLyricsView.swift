@@ -26,8 +26,8 @@ private enum MenuBarLyricsContent: Equatable {
 ///
 /// - The item keeps a fixed width while there is something to show, so the
 ///   neighbouring menu bar icons don't shift with every line.
-/// - A new line slides in from below and the previous line leaves upward,
-///   the direction the main lyrics view scrolls.
+/// - A new line enters word by word (`LyricWordEntrance`) and the previous
+///   line leaves upward.
 /// - Timed lines reuse `SynchronizedLyricText`, the renderer behind the main
 ///   lyrics view, so the sweep and glow match it exactly.
 /// - Lines wider than the item scroll horizontally: timed lines keep the word
@@ -155,14 +155,20 @@ struct DesktopMenuBarLyricsView: View {
 
     // MARK: - Transitions
 
-    /// Content comes in from below and leaves upward, the direction the
-    /// main lyrics view scrolls.
+    /// Lyric lines bring their own word-by-word entrance, so they appear
+    /// without a view transition. Everything leaves upward, the direction
+    /// the main lyrics view scrolls.
     private func transition(for content: MenuBarLyricsContent) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
-        return .asymmetric(
-            insertion: .move(edge: .bottom).combined(with: .opacity),
-            removal: .move(edge: .top).combined(with: .opacity)
-        )
+        let removal = AnyTransition.move(edge: .top).combined(with: .opacity)
+        let slideIn = AnyTransition.move(edge: .bottom).combined(with: .opacity)
+        let insertion: AnyTransition
+        if case .lyric = content {
+            insertion = .identity
+        } else {
+            insertion = slideIn
+        }
+        return .asymmetric(insertion: insertion, removal: removal)
     }
 
     private var lineAnimation: Animation {
@@ -240,7 +246,11 @@ struct DesktopMenuBarLyricsView: View {
                 romanization: .init(fontSize: metrics.romanizationFontSize),
                 fontWeight: preferences.fontWeight,
                 usesPseudoTiming: sweeps && usesPseudoTiming,
-                isPlaying: model.player.isPlaying
+                entranceStartTime:
+                    model.player.estimatedProgress()
+                        + model.settings.wordByWordLyricsAdvanceTime,
+                isPlaying: model.player.isPlaying,
+                animatesEntrance: !reduceMotion
             )
             // Sung words lift upward; nudge the block down slightly so a
             // lifted line reads as centred in the menu bar.
@@ -263,13 +273,18 @@ struct DesktopMenuBarLyricsView: View {
                 romanization: nil,
                 fontWeight: preferences.fontWeight,
                 usesPseudoTiming: usesPseudoTiming,
-                isPlaying: model.player.isPlaying
+                entranceStartTime:
+                    model.player.estimatedProgress()
+                        + model.settings.wordByWordLyricsAdvanceTime,
+                isPlaying: model.player.isPlaying,
+                animatesEntrance: !reduceMotion
             )
         } else {
             MenuBarPlainLyricLine(
                 text: line.text,
                 fontSize: fontSize,
-                fontWeight: preferences.fontWeight
+                fontWeight: preferences.fontWeight,
+                animatesEntrance: !reduceMotion
             )
         }
     }
@@ -404,6 +419,9 @@ struct DesktopMenuBarLyricsView: View {
 // MARK: - Line views
 
 /// A timed line drawn by `SynchronizedLyricText`.
+///
+/// The entrance start is captured once, when the line first appears, so the
+/// words rise in from that moment no matter where in the line playback is.
 private struct MenuBarSynchronizedLyricLine: View {
     struct Romanization {
         let fontSize: CGFloat
@@ -415,15 +433,77 @@ private struct MenuBarSynchronizedLyricLine: View {
     let fontWeight: LyricsFontWeight
     let usesPseudoTiming: Bool
     let isPlaying: Bool
+    let animatesEntrance: Bool
 
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
 
+    /// Wall-clock start of the entrance for lines drawn without timing.
+    @State private var appearDate = Date()
+    @State private var untimedEntranceFinished = false
+    @State private var entranceStartTime: TimeInterval
     /// Turned off once the line has been sung and its glow has faded, so a
     /// finished line stops redrawing until the next one arrives.
     @State private var isRenderingActive = true
+    /// A line first shown while paused (after a seek, or at launch) skips
+    /// the entrance; otherwise resuming would hide and replay it.
+    @State private var appearedWhilePlaying: Bool
 
+    init(
+        line: LyricLine,
+        fontSize: CGFloat,
+        romanization: Romanization?,
+        fontWeight: LyricsFontWeight,
+        usesPseudoTiming: Bool,
+        entranceStartTime: TimeInterval,
+        isPlaying: Bool,
+        animatesEntrance: Bool
+    ) {
+        self.line = line
+        self.fontSize = fontSize
+        self.romanization = romanization
+        self.fontWeight = fontWeight
+        self.usesPseudoTiming = usesPseudoTiming
+        self.isPlaying = isPlaying
+        self.animatesEntrance = animatesEntrance
+        _entranceStartTime = State(initialValue: entranceStartTime)
+        _appearedWhilePlaying = State(initialValue: isPlaying)
+    }
+
+    /// Entrance for untimed lines, run on a wall clock from `appearDate`.
+    private static let untimedEntrance = LyricWordEntrance(startTime: 0, distance: 9)
+
+    /// Untimed lines are drawn statically by `SynchronizedLyricText`; for
+    /// their entrance a short-lived timeline supplies the clock instead.
+    private var animatesUntimedEntrance: Bool {
+        animatesEntrance && !isTimedLine && !untimedEntranceFinished
+    }
+
+    private var isTimedLine: Bool {
+        (settings.lyricsWordByWord && line.isSyllableSynced) || usesPseudoTiming
+    }
+
+    @ViewBuilder
     var body: some View {
+        if animatesUntimedEntrance {
+            TimelineView(.animation) { context in
+                lyricText(
+                    untimedEntranceTime:
+                        context.date.timeIntervalSince(appearDate)
+                )
+            }
+            .task {
+                try? await Task.sleep(
+                    for: .seconds(Self.untimedEntrance.endTime + 0.05)
+                )
+                untimedEntranceFinished = true
+            }
+        } else {
+            lyricText(untimedEntranceTime: nil)
+        }
+    }
+
+    private func lyricText(untimedEntranceTime: TimeInterval?) -> some View {
         SynchronizedLyricText(
             line: line,
             isPlaybackLine: true,
@@ -443,6 +523,10 @@ private struct MenuBarSynchronizedLyricLine: View {
             // builder insert its own line breaks. The line is laid out at
             // its natural width and scrolled by `MenuBarMarquee` instead.
             layoutWidth: nil,
+            wordEntrance: untimedEntranceTime == nil
+                ? wordEntrance
+                : Self.untimedEntrance,
+            untimedEntranceTime: untimedEntranceTime,
             annotationSpacingOverride: romanization == nil
                 ? nil
                 : DesktopMenuBarLyricsView.romanizationSpacing
@@ -484,13 +568,26 @@ private struct MenuBarSynchronizedLyricLine: View {
         let lastEnd = ends.max() ?? line.duration.map { line.time + $0 }
         return lastEnd.map { $0 + LyricGlowTextRenderer.glowTailDuration + 0.1 }
     }
+
+    private var wordEntrance: LyricWordEntrance? {
+        guard animatesEntrance, isPlaying, appearedWhilePlaying else {
+            return nil
+        }
+        return LyricWordEntrance(startTime: entranceStartTime, distance: 9)
+    }
 }
 
-/// An untimed line.
+/// An untimed line. It has no playback-driven timeline of its own, so the
+/// entrance runs as a SwiftUI animation of the renderer's clock.
 private struct MenuBarPlainLyricLine: View {
     let text: String
     let fontSize: CGFloat
     let fontWeight: LyricsFontWeight
+    let animatesEntrance: Bool
+
+    private static let entrance = LyricWordEntrance(startTime: 0, distance: 9)
+
+    @State private var entranceTime: TimeInterval = 0
 
     var body: some View {
         Text(text)
@@ -498,6 +595,53 @@ private struct MenuBarPlainLyricLine: View {
             .foregroundStyle(.primary)
             .lineLimit(1)
             .fixedSize()
+            .textRenderer(
+                MenuBarEntranceTextRenderer(
+                    time: animatesEntrance
+                        ? entranceTime
+                        : Self.entrance.endTime,
+                    entrance: Self.entrance
+                )
+            )
+            .onAppear {
+                guard animatesEntrance else { return }
+                withAnimation(.linear(duration: Self.entrance.endTime)) {
+                    entranceTime = Self.entrance.endTime
+                }
+            }
+    }
+}
+
+/// Draws plain text glyph by glyph with `LyricWordEntrance`.
+private struct MenuBarEntranceTextRenderer: TextRenderer {
+    var time: TimeInterval
+    let entrance: LyricWordEntrance
+
+    var animatableData: Double {
+        get { time }
+        set { time = newValue }
+    }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        let glyphCount = layout.reduce(0) { lineTotal, line in
+            lineTotal + line.reduce(0) { $0 + $1.count }
+        }
+        var index = 0
+        for line in layout {
+            for run in line {
+                for glyph in run {
+                    var glyphContext = context
+                    entrance.apply(
+                        runIndex: index,
+                        runCount: glyphCount,
+                        at: time,
+                        to: &glyphContext
+                    )
+                    glyphContext.draw(glyph)
+                    index += 1
+                }
+            }
+        }
     }
 }
 

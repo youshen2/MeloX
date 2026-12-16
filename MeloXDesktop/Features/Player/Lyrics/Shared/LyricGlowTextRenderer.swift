@@ -94,6 +94,9 @@ struct LyricGlowTextRenderer: TextRenderer {
     let layoutConfiguration: LayoutConfiguration
     let appliesTimingEffects: Bool
     var timingEffectsStrength: Double
+    /// Optional staggered entrance for a newly shown line. `nil` draws
+    /// every run in place, which is what the lyrics views use.
+    var entrance: LyricWordEntrance? = nil
 
     var animatableData: AnimatablePair<Double, Double> {
         get {
@@ -132,6 +135,8 @@ struct LyricGlowTextRenderer: TextRenderer {
             context.translateBy(x: -displayPadding.leading, y: 0)
         }
 
+        let entranceRunCount = entrance == nil ? 0 : layout.lyricRunCount
+        var entranceRunIndex = 0
         let drawingScale = LyricLineFitting.drawingScale(
             for: layout,
             constrainedWidth: layoutConfiguration.constrainedWidth,
@@ -155,6 +160,8 @@ struct LyricGlowTextRenderer: TextRenderer {
                 drawAppleMusicLine(
                     line,
                     effectsStrength: effectsStrength,
+                    entranceRunIndex: &entranceRunIndex,
+                    entranceRunCount: entranceRunCount,
                     in: &lineContext
                 )
             } else {
@@ -162,6 +169,8 @@ struct LyricGlowTextRenderer: TextRenderer {
                     in: line,
                     effectsStrength: effectsStrength,
                     gradientCache: gradientCache,
+                    entranceRunIndex: &entranceRunIndex,
+                    entranceRunCount: entranceRunCount,
                     context: &lineContext
                 )
             }
@@ -172,12 +181,19 @@ struct LyricGlowTextRenderer: TextRenderer {
         in line: Text.Layout.Line,
         effectsStrength: Double,
         gradientCache: RevealGradientCache,
+        entranceRunIndex: inout Int,
+        entranceRunCount: Int,
         context: inout GraphicsContext
     ) {
         let lineBounds = line.typographicBounds.rect
         for run in line {
             var runContext = context
             applyRubyOffset(for: run, to: &runContext)
+            applyEntrance(
+                runIndex: &entranceRunIndex,
+                runCount: entranceRunCount,
+                to: &runContext
+            )
             if effectsStrength > 0 {
                 draw(
                     run,
@@ -202,6 +218,8 @@ struct LyricGlowTextRenderer: TextRenderer {
     private func drawAppleMusicLine(
         _ line: Text.Layout.Line,
         effectsStrength: Double,
+        entranceRunIndex: inout Int,
+        entranceRunCount: Int,
         in context: inout GraphicsContext
     ) {
         let lineBounds = line.typographicBounds.rect
@@ -210,6 +228,11 @@ struct LyricGlowTextRenderer: TextRenderer {
             guard let timing = run[LyricTimingTextAttribute.self] else {
                 var runContext = context
                 applyRubyOffset(for: run, to: &runContext)
+                applyEntrance(
+                    runIndex: &entranceRunIndex,
+                    runCount: entranceRunCount,
+                    to: &runContext
+                )
                 runContext.draw(run, options: .disablesSubpixelQuantization)
                 continue
             }
@@ -218,6 +241,11 @@ struct LyricGlowTextRenderer: TextRenderer {
             let bounds = run.typographicBounds.rect
             var runContext = context
             applyRubyOffset(for: run, to: &runContext)
+            applyEntrance(
+                runIndex: &entranceRunIndex,
+                runCount: entranceRunCount,
+                to: &runContext
+            )
             applyGlyphTransform(
                 to: &runContext,
                 runBounds: bounds,
@@ -270,6 +298,20 @@ struct LyricGlowTextRenderer: TextRenderer {
             }
             return .partial(lineRevealMask)
         }
+    }
+
+    private func applyEntrance(
+        runIndex: inout Int,
+        runCount: Int,
+        to context: inout GraphicsContext
+    ) {
+        defer { runIndex += 1 }
+        entrance?.apply(
+            runIndex: runIndex,
+            runCount: runCount,
+            at: playbackTime,
+            to: &context
+        )
     }
 
     private func applyRubyOffset(
@@ -605,7 +647,7 @@ struct LyricGlowTextRenderer: TextRenderer {
     ) {
         var unplayedContext = context
         if let endpoints = style.focusOpacityEndpoints {
-            unplayedContext.opacity = endpoints.relativeUpcomingOpacity(
+            unplayedContext.opacity *= endpoints.relativeUpcomingOpacity(
                 at: effectsStrength
             )
         } else {
@@ -613,7 +655,7 @@ struct LyricGlowTextRenderer: TextRenderer {
                 max(style.unplayedOpacity, 0),
                 1
             )
-            unplayedContext.opacity =
+            unplayedContext.opacity *=
                 1 - (1 - unplayedOpacity) * effectsStrength
         }
         if blurRadius > 0 {
@@ -720,7 +762,7 @@ struct LyricGlowTextRenderer: TextRenderer {
         guard radius > 0, opacity > 0 else { return }
 
         var glowContext = context
-        glowContext.opacity = opacity
+        glowContext.opacity *= opacity
         glowContext.blendMode = .plusLighter
         glowContext.addFilter(.blur(radius: radius))
         glowContext.draw(run, options: .disablesSubpixelQuantization)
@@ -762,7 +804,7 @@ struct LyricGlowTextRenderer: TextRenderer {
         guard radius > 0, opacity > 0 else { return }
 
         var glowContext = context
-        glowContext.opacity = opacity
+        glowContext.opacity *= opacity
         glowContext.blendMode = .plusLighter
         glowContext.addFilter(.blur(radius: radius))
         glowContext.drawLayer { layer in

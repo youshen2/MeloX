@@ -1837,7 +1837,7 @@
 "ui.desktop.menu_bar_lyrics.hide_when_paused" = "暂停时只显示图标";
 "ui.desktop.menu_bar_lyrics.font_size" = "字号";
 "ui.desktop.menu_bar_lyrics.maximum_width" = "宽度";
-"ui.desktop.menu_bar_lyrics.footer" = "菜单栏歌词保持固定宽度。逐字动效沿用主歌词页的走字和发光设置；超出宽度的歌词会跟随演唱位置滚动。";
+"ui.desktop.menu_bar_lyrics.footer" = "菜单栏歌词保持固定宽度。新的一句逐词滑入，逐字动效沿用主歌词页的走字和发光设置；超出宽度的歌词会跟随演唱位置滚动。";
 "ui.desktop.menu_bar_lyrics.open_settings" = "设置…";
 "ui.desktop.menu_bar_lyrics.hide" = "隐藏菜单栏歌词";
 "ui.desktop.lyrics_notifications.enable" = "启用歌词通知";
