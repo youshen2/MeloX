@@ -3,6 +3,7 @@ import SwiftUI
 struct DesktopRootView: View {
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isNowPlayingLayerMounted = false
     @State private var isNowPlayingRenderingActive = false
@@ -95,6 +96,17 @@ struct DesktopRootView: View {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "main")
             }
+            DesktopMenuBarLyricsController.shared.start(
+                model: model,
+                showMain: {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "main")
+                },
+                showSettings: {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openSettings()
+                }
+            )
         }
         .onOpenURL { url in
             guard let link = MusicDeepLink(url) else { return }
