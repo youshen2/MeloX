@@ -32,6 +32,15 @@ struct LyricsContentSettingsView: View {
                     isOn: $settings.lyricsTranslationEnabled
                 )
 
+                if settings.lyricsRomanizationEnabled {
+                    Toggle(
+                        "ui.settings.lyrics.content.romanization_reading_alignment",
+                        isOn:
+                            $settings
+                                .lyricsRomanizationReadingAlignment
+                    )
+                }
+
                 if usesCustomAppleMusicPresentation,
                    settings.lyricsRomanizationEnabled {
                     Picker(

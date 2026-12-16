@@ -775,6 +775,8 @@
 "ui.settings.lyrics.content.show_romanization" = "Show Pronunciation (Romanization)";
 "ui.settings.lyrics.content.show_translation" = "Show Lyric Translation";
 "ui.settings.lyrics.content.romanization_display_range" = "Romanization Display Range";
+"ui.settings.lyrics.content.romanization_reading_alignment" = "Align by Japanese Reading";
+"ui.settings.lyrics.content.romanization_reading_alignment.footer" = "Places the supplied romanization under each Japanese word using the system dictionary reading, so 魂 aligns with \"tamashii\" as a whole. Lines whose sung reading differs from the dictionary keep the previous proportional alignment.";
 "ui.settings.lyrics.content.translation_display_range" = "Translation Display Range";
 "ui.settings.lyrics.content.section.translation_pronunciation" = "Translation & Pronunciation";
 "ui.settings.lyrics.content.translation.footer" = "Uses yromalrc/romalrc and ytlrc/tlyric supplied by NetEase Cloud Music. In the Apple Music style, romanization appears beneath the main lyrics and aligns with the original words. Translation appears on the next level as a static full line.";

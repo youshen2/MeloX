@@ -57,6 +57,7 @@ struct AppleMusicLyricsView: View {
         let romanizationDisplayMode: String
         let translationEnabled: Bool
         let romanizationEnabled: Bool
+        let romanizationReadingAlignment: Bool
         let duetLayoutEnabled: Bool
         let translationFontScale: Double
         let romanizationFontScale: Double
@@ -588,6 +589,8 @@ struct AppleMusicLyricsView: View {
             fontWeight: resolvedLyricsFontWeight,
             duetLayoutEnabled: settings.lyricsDuetLayoutEnabled,
             romanizationEnabled: settings.lyricsRomanizationEnabled,
+            romanizationReadingAlignment:
+                settings.lyricsRomanizationReadingAlignment,
             showsTranslation: showsTranslation,
             showsRomanization: showsRomanization,
             reservesAnnotationSpace: context.reservesAnnotationSpace,
@@ -831,6 +834,8 @@ struct AppleMusicLyricsView: View {
                     : settings.lyricsRomanizationDisplayMode.rawValue,
             translationEnabled: settings.lyricsTranslationEnabled,
             romanizationEnabled: settings.lyricsRomanizationEnabled,
+            romanizationReadingAlignment:
+                settings.lyricsRomanizationReadingAlignment,
             duetLayoutEnabled: settings.lyricsDuetLayoutEnabled,
             translationFontScale:
                 usesExactSupplementalLayout
@@ -1116,6 +1121,9 @@ struct AppleMusicLyricsView: View {
                             showsRomanization:
                                 settings.lyricsRomanizationEnabled
                                 && showsRomanization,
+                            usesRomanizationReadingAlignment:
+                                settings
+                                    .lyricsRomanizationReadingAlignment,
                             includesRomanization: true,
                             reservesAnnotationSpace:
                                 (
