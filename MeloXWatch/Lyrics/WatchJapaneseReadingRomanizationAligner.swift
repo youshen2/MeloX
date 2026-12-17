@@ -586,10 +586,14 @@ nonisolated enum WatchJapaneseReadingRomanizationAligner {
                     pieces.append(Piece(range: index..<(index + 1), kind: .kanji))
                 }
             } else if isKana(character) {
-                if isAttachingKana(character),
-                   let last = pieces.last,
+                if let last = pieces.last,
                    last.kind == .kana,
-                   last.range.upperBound == index {
+                   last.range.upperBound == index,
+                   (isAttachingKana(character) && !isSokuon(character))
+                    || characters[last.range].allSatisfy(isSokuon) {
+                    // Small kana attach to the kana before them, except っ:
+                    // it is sung as the start of the next syllable ("tte"),
+                    // so it opens a piece of its own that the next kana joins.
                     pieces[pieces.count - 1].range =
                         last.range.lowerBound..<(index + 1)
                 } else {
@@ -744,6 +748,10 @@ nonisolated enum WatchJapaneseReadingRomanizationAligner {
 
     /// Small kana, the prolonged sound mark and the sokuon join the previous
     /// mora instead of forming their own.
+    private static func isSokuon(_ character: Character) -> Bool {
+        character == "っ" || character == "ッ"
+    }
+
     private static func isAttachingKana(_ character: Character) -> Bool {
         "ぁぃぅぇぉゃゅょゎっァィゥェォャュョヮッー".contains(character)
     }
