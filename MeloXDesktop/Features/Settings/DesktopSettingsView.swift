@@ -236,15 +236,15 @@ private struct DesktopGeneralSettingsView: View {
                     .clipShape(.circle)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.library.profile?.nickname ?? L10n.string("ui.account.not_signed_in"))
+                        Text(model.library.accountDisplayName)
                             .font(.headline)
-                        Text(
-                            model.library.isLoggedIn
-                                ? L10n.string("ui.desktop.settings.account.synced")
-                                : L10n.string("ui.desktop.settings.account.sign_in_message")
-                        )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        if model.library.profile != nil || !model.library.isLoggedIn {
+                            Text(model.library.isLoggedIn
+                                 ? L10n.string("ui.desktop.settings.account.synced")
+                                 : L10n.string("ui.desktop.settings.account.sign_in_message"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                     Button(

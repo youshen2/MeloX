@@ -17,9 +17,17 @@ struct DesktopAccountView: View {
             if let profile = model.library.profile {
                 loggedInContent(profile)
             } else if model.library.isLoggedIn {
-                Color.clear
+                if case .failed(let message) = model.library.phase {
+                    VStack {
+                        Text(message)
+                        Button("ui.common.retry") { Task { await model.library.refresh(force: true) } }
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .task { await model.library.refresh(force: true) }
+                } else {
+                    ProgressView("ui.settings.account.loading")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .task { await model.library.refresh() }
+                }
             } else {
                 ContentUnavailableView {
                     Label("ui.account.login_netease", systemImage: "person.crop.circle.badge.plus")

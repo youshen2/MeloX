@@ -35,7 +35,18 @@ struct DesktopLibraryView: View {
                         headerActions
                     }
 
-                    content
+                    if section == .songs, let error = model.library.favoritesError {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(error).foregroundStyle(.secondary)
+                            Button("ui.common.retry") {
+                                Task { await model.library.refreshFavorites(force: true) }
+                            }
+                            .disabled(model.library.refreshingFavorites)
+                        }
+                        if !model.library.favoriteSongs.isEmpty { content }
+                    } else {
+                        content
+                    }
                 }
                 .padding(.horizontal, 34)
                 .padding(.vertical, 28)
@@ -148,8 +159,12 @@ struct DesktopLibraryView: View {
             Text(deletionError ?? "")
         }
 
-        .task {
-            await model.library.refresh()
+        .task(id: section) {
+            if section == .songs {
+                await model.library.refreshFavorites()
+            } else {
+                await model.library.refresh()
+            }
             if section == .cloud {
                 await model.cloud.refresh()
             }
@@ -249,7 +264,7 @@ struct DesktopLibraryView: View {
     @ViewBuilder
     private var content: some View {
         if isAwaitingInitialContent {
-            Color.clear
+            ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 340)
         } else {
             switch section {
@@ -342,7 +357,7 @@ struct DesktopLibraryView: View {
 
     private var shouldLoadFavoriteSearch: Bool {
         section == .songs && !favoriteSearchQuery.isEmpty
-            && model.library.phase != .loading
+            && model.library.hasMoreFavoriteSongs
     }
 
     private var filteredFavoriteSongs: [Song] {
@@ -365,8 +380,8 @@ struct DesktopLibraryView: View {
             model.library.phase == .loading
                 && model.library.recentSongs.isEmpty
         case .songs:
-            model.library.phase == .loading
-                && model.library.favoriteSongs.isEmpty
+            model.library.favoriteSongs.isEmpty
+                && (model.library.phase == .loading || model.library.refreshingFavorites)
         case .playlists:
             model.library.phase == .loading
                 && model.library.favoritePlaylists.isEmpty
