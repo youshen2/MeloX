@@ -38,17 +38,21 @@ final class LyricsStore {
             let loaded = try await service.load(
                 for: LyricsSongMetadata(song: song)
             ) { [weak self] update in
-                guard let self, generation == self.loadGeneration else {
+                guard let self, generation == self.loadGeneration, self.isLoading else {
                     return
                 }
                 self.lyrics = update.lines
                 self.plainText = update.plainText
                 self.source = update.source
-                self.errorMessage = nil
+                self.errorMessage = update.lines.isEmpty && update.plainText == nil
+                    ? L10n.string("ui.error.lyrics.unavailable")
+                    : nil
                 self.isLoading = false
             }
             try Task.checkCancellation()
-            guard generation == loadGeneration else { return }
+            // Keep the first displayed timeline stable. Later upgrades are
+            // cached by LyricsService for the next playback.
+            guard generation == loadGeneration, isLoading else { return }
 
             lyrics = loaded.lines
             plainText = loaded.plainText
@@ -60,7 +64,7 @@ final class LyricsStore {
         } catch is CancellationError {
             return
         } catch {
-            guard generation == loadGeneration else { return }
+            guard generation == loadGeneration, isLoading else { return }
             errorMessage = error.localizedDescription
             isLoading = false
         }
