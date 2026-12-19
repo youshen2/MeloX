@@ -2,6 +2,8 @@ import Foundation
 
 nonisolated struct ManagedStorageUsage: Equatable, Sendable {
     let downloadsBytes: Int64
+    var imageCacheBytes: Int64
+    var audioCacheBytes: Int64
     let networkCacheBytes: Int64
     let temporaryFilesBytes: Int64
     let databaseBytes: Int64
@@ -10,6 +12,8 @@ nonisolated struct ManagedStorageUsage: Equatable, Sendable {
 
     static let empty = ManagedStorageUsage(
         downloadsBytes: 0,
+        imageCacheBytes: 0,
+        audioCacheBytes: 0,
         networkCacheBytes: 0,
         temporaryFilesBytes: 0,
         databaseBytes: 0,
@@ -19,13 +23,14 @@ nonisolated struct ManagedStorageUsage: Equatable, Sendable {
 
     var totalManagedBytes: Int64 {
         downloadsBytes
+            + imageCacheBytes + audioCacheBytes
             + networkCacheBytes
             + temporaryFilesBytes
             + databaseBytes
     }
 
     var reclaimableCacheBytes: Int64 {
-        networkCacheBytes + temporaryFilesBytes
+        imageCacheBytes + audioCacheBytes + networkCacheBytes + temporaryFilesBytes
     }
 }
 
@@ -38,6 +43,8 @@ enum StorageMaintenance {
         let diskUsage = await measuredDiskUsage()
         return ManagedStorageUsage(
             downloadsBytes: diskUsage.downloadsBytes,
+            imageCacheBytes: await MediaDiskCache.images.usage(),
+            audioCacheBytes: await MediaDiskCache.audio.usage(),
             networkCacheBytes: networkCacheBytes,
             temporaryFilesBytes:
                 diskUsage.temporaryFilesBytes,
@@ -49,8 +56,7 @@ enum StorageMaintenance {
     }
 
     @MainActor
-    static func clearNetworkAndArtworkCaches() {
-        URLCache.shared.removeAllCachedResponses()
+    static func clearArtworkMemoryCaches() {
         ArtworkAccentColorProvider.clearCache()
         DesktopArtworkBackdropRenderer.clearCache()
     }

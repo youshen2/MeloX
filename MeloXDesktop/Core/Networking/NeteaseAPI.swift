@@ -519,7 +519,10 @@ final class NeteaseAPI {
             url: url,
             bitrate: source.bitrate,
             format: source.format,
-            quality: source.level.flatMap(MusicQuality.init(apiLevel:))
+            quality: source.level.flatMap(MusicQuality.init(apiLevel:)),
+            cacheKey: source.freeTrialInfo == nil
+                ? "\(id)/\(source.level ?? quality.apiLevel)/\(source.md5 ?? url.lastPathComponent)"
+                : nil
         )
     }
 

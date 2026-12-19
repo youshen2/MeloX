@@ -195,7 +195,7 @@ final class NowPlayingSession {
         guard let url else { return }
         artworkTask = Task { [weak self] in
             do {
-                let (data, _) = try await URLSession.shared.data(from: url)
+                let data = try await ArtworkDataLoader.data(from: url)
                 try Task.checkCancellation()
                 guard let image = NSImage(data: data),
                       let self,

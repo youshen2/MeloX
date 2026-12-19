@@ -134,7 +134,7 @@ struct DesktopNowPlayingBackdrop: View {
         let renderHeight = max((size.height * downscale).rounded(.up), 1)
         let effectiveBlur = blur * downscale
 
-        AsyncImage(url: Self.sizedBlurredArtworkURL(artworkURL, isBlurred: blur > 2)) { phase in
+        CachedArtworkImage(url: Self.sizedBlurredArtworkURL(artworkURL, isBlurred: blur > 2)) { phase in
             if case .success(let image) = phase {
                 let artworkLayer = image
                     .resizable()

@@ -187,7 +187,8 @@ open class AudioPlayer {
 
     var entriesQueue: PlayerQueueEntries
 
-    public init(configuration: AudioPlayerConfiguration = .default, outputFormat: AVAudioFormat? = nil,
+    public init(makeRecorder: ((HTTPURLResponse) -> AudioStreamRecorder?)? = nil,
+                configuration: AudioPlayerConfiguration = .default, outputFormat: AVAudioFormat? = nil,
                 sampleBufferSession: SampleBufferAudioSession? = nil) {
         if let outputFormat { self.outputAudioFormat = outputFormat }
         self.configuration = configuration.normalizeValues()
@@ -203,8 +204,10 @@ open class AudioPlayer {
         serializationQueue = sampleBufferSession?.queue ?? DispatchQueue(label: "streaming.core.queue", qos: .userInitiated)
         sourceQueue = DispatchQueue(label: "source.queue", qos: .default)
 
+        let networkDelegate = NetworkSessionDelegate()
+        networkDelegate.makeRecorder = makeRecorder
         entryProvider = AudioEntryProvider(
-            networkingClient: NetworkingClient(),
+            networkingClient: NetworkingClient(delegate: networkDelegate),
             underlyingQueue: sourceQueue,
             outputAudioFormat: outputAudioFormat
         )

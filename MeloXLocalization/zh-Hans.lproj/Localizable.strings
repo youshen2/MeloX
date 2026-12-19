@@ -860,6 +860,12 @@
 "ui.settings.storage.device_available" = "可用 %@";
 "ui.settings.storage.section.items" = "存储项目";
 "ui.settings.storage.downloads_cache" = "下载与自动缓存";
+"ui.desktop.cache.network" = "网络缓存";
+"ui.desktop.cache.clear_network" = "清理网络缓存";
+"ui.desktop.cache.limit" = "缓存上限";
+"ui.desktop.cache.images" = "图片缓存";
+"ui.desktop.cache.audio" = "音频缓存";
+"ui.desktop.cache.unlimited" = "无限制";
 "ui.settings.storage.network_cache" = "网络与图片缓存";
 "ui.settings.storage.network_cache.subtitle" = "封面与网络响应，可按需重新获取";
 "ui.settings.storage.temporary_files" = "临时播放文件";

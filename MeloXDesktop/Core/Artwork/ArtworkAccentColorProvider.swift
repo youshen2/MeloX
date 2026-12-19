@@ -123,7 +123,7 @@ actor ArtworkAccentColorProvider {
 
         do {
             let requestURL = optimizedArtworkURL(for: artworkURL)
-            let (data, _) = try await URLSession.shared.data(from: requestURL)
+            let data = try await ArtworkDataLoader.data(from: requestURL)
             try Task.checkCancellation()
             guard let image = CIImage(
                 data: data,
