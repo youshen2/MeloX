@@ -28,6 +28,7 @@ struct AppleMusicLyricRowView: View, Equatable {
     let fontWeight: LyricsFontWeight
     let duetLayoutEnabled: Bool
     let romanizationEnabled: Bool
+    let romanizationReadingAlignment: Bool
     let showsTranslation: Bool
     let showsRomanization: Bool
     let reservesAnnotationSpace: Bool
@@ -83,6 +84,8 @@ struct AppleMusicLyricRowView: View, Equatable {
             && lhs.fontWeight == rhs.fontWeight
             && lhs.duetLayoutEnabled == rhs.duetLayoutEnabled
             && lhs.romanizationEnabled == rhs.romanizationEnabled
+            && lhs.romanizationReadingAlignment
+                == rhs.romanizationReadingAlignment
             && lhs.showsTranslation == rhs.showsTranslation
             && lhs.showsRomanization == rhs.showsRomanization
             && lhs.reservesAnnotationSpace == rhs.reservesAnnotationSpace
@@ -283,6 +286,7 @@ struct AppleMusicLyricRowView: View, Equatable {
                 primaryColor: .white,
                 showsTranslation: showsTranslation,
                 showsRomanization: romanizationEnabled && showsRomanization,
+                usesRomanizationReadingAlignment: romanizationReadingAlignment,
                 includesRomanization: true,
                 reservesAnnotationSpace: reservesAnnotationSpace,
                 onAnnotationHeightChange: onAnnotationHeightChange,

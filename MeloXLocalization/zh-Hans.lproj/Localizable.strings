@@ -774,6 +774,8 @@
 "ui.settings.lyrics.content.show_romanization" = "显示发音（罗马音）";
 "ui.settings.lyrics.content.show_translation" = "显示歌词翻译";
 "ui.settings.lyrics.content.romanization_display_range" = "罗马音显示范围";
+"ui.settings.lyrics.content.romanization_reading_alignment" = "按日语读音对齐";
+"ui.settings.lyrics.content.romanization_reading_alignment.footer" = "使用系统词典的日语读音，把歌词源提供的罗马音放到对应词语下方，例如 魂 会整体对齐到 \"tamashii\"。若实际演唱读音与词典不符，该句仍使用原来的按比例对齐。";
 "ui.settings.lyrics.content.translation_display_range" = "翻译显示范围";
 "ui.settings.lyrics.content.section.translation_pronunciation" = "翻译与发音";
 "ui.settings.lyrics.content.translation.footer" = "使用网易云提供的 yromalrc/romalrc 与 ytlrc/tlyric。Apple Music 样式将罗马音作为主歌词下方、按原词位置对齐的副行；翻译位于下一层，保持静态整行显示。";

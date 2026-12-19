@@ -18,6 +18,7 @@ struct MelismaLyricsSurface {
     final class Coordinator {
         var lines: [LyricLine] = []
         var hasWordTiming = false
+        var readingAlignment: Bool?
         var duration: TimeInterval = 0
         var seekRevision: Int?
         var lyricTapRevision: Int?
@@ -214,10 +215,12 @@ struct MelismaLyricsSurface {
         // unscale/expand and snap back.
         let playing = player.isPlaying || (player.isLoading && state.lyricTapRevision == player.seekRevision)
         let duration = Double(player.currentSong?.durationMS ?? 0) / 1000
-        if changed || state.duration != duration {
+        let readingAlignment = settings.lyricsRomanizationReadingAlignment
+        if changed || state.duration != duration || state.readingAlignment != readingAlignment {
+            state.readingAlignment = readingAlignment
             state.lines = lines
             state.duration = duration
-            view.install(document: LyricsDocument(lines: lines, duration: duration), time: time, playing: playing)
+            view.install(document: LyricsDocument(lines: lines, duration: duration, readingAlignment: readingAlignment), time: time, playing: playing)
             if !playing && !view.bounds.isEmpty {
                 _ = view.synchronize(time: time, playing: false, seek: true, motion: .immediate)
                 view.render(at: CACurrentMediaTime())

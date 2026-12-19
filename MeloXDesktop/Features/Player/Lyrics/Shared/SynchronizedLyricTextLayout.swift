@@ -19,6 +19,7 @@ struct SynchronizedLyricTextLayout {
         let fontWeight: LyricsFontWeight
         let includesRomanization: Bool
         let showsRomanization: Bool
+        let usesRomanizationReadingAlignment: Bool
         let layoutWidth: CGFloat?
         let promotedLayoutScale: CGFloat
         let playbackScaleRange: ClosedRange<CGFloat>?
@@ -40,6 +41,7 @@ struct SynchronizedLyricTextLayout {
         fontWeight: LyricsFontWeight,
         includesRomanization: Bool,
         showsRomanization: Bool,
+        usesRomanizationReadingAlignment: Bool,
         layoutWidth: CGFloat?,
         promotedLayoutScale: CGFloat,
         playbackScaleRange: ClosedRange<CGFloat>?
@@ -52,6 +54,8 @@ struct SynchronizedLyricTextLayout {
             fontWeight: fontWeight,
             includesRomanization: includesRomanization,
             showsRomanization: showsRomanization,
+            usesRomanizationReadingAlignment:
+                usesRomanizationReadingAlignment,
             layoutWidth: layoutWidth,
             promotedLayoutScale: promotedLayoutScale,
             playbackScaleRange: playbackScaleRange
@@ -67,6 +71,8 @@ struct SynchronizedLyricTextLayout {
             fontWeight: fontWeight,
             includesRomanization: includesRomanization,
             showsRomanization: showsRomanization,
+            usesRomanizationReadingAlignment:
+                usesRomanizationReadingAlignment,
             layoutWidth: layoutWidth,
             promotedLayoutScale: promotedLayoutScale,
             playbackScaleRange: playbackScaleRange
@@ -86,6 +92,7 @@ struct SynchronizedLyricTextLayout {
         fontWeight: LyricsFontWeight,
         includesRomanization: Bool,
         showsRomanization: Bool,
+        usesRomanizationReadingAlignment: Bool,
         layoutWidth: CGFloat?,
         promotedLayoutScale: CGFloat,
         playbackScaleRange: ClosedRange<CGFloat>?
@@ -128,7 +135,9 @@ struct SynchronizedLyricTextLayout {
             includesRomanization && showsRomanization
                 ? LyricRomanizationAligner.units(
                     for: line,
-                    activeSyllables: activeSyllables
+                    activeSyllables: activeSyllables,
+                    usesReadingAlignment:
+                        usesRomanizationReadingAlignment
                 )
                 : []
         romanizationRows = LyricRubyLayoutPlanner.rows(
@@ -137,7 +146,8 @@ struct SynchronizedLyricTextLayout {
             romanizationFontSize:
                 romanizationFontSize,
             fontWeight: fontWeight,
-            availableWidth: rubyLayoutWidth
+            availableWidth: rubyLayoutWidth,
+            centersUnits: usesRomanizationReadingAlignment
         )
         if let firstSyllable = activeSyllables.first,
            let lastSyllable = activeSyllables.last,
