@@ -179,6 +179,7 @@ final class PlayerStore {
     }
 
     @ObservationIgnored private var nextTrack: NextTrack?
+    @ObservationIgnored var prefetchLyrics: ((Song) -> Void)?
     @ObservationIgnored private var preloadTask: Task<Void, Never>?
 
     /// Bumped whenever the queue is replaced wholesale. A background fill that
@@ -1955,6 +1956,11 @@ final class PlayerStore {
     private func prepareNextTrackIfNeeded() {
         guard isPlaying, currentSong?.id == playbackQueue.currentSong?.id else { return }
         let nextSong = playbackQueue.nextSong(wraps: repeatMode == .all)
+        if !isListenTogetherSessionActive, repeatMode != .one,
+           duration > 0, duration - estimatedProgress() <= 15,
+           let nextSong, !nextSong.isPodcastProgram, nextSong.id != currentSong?.id {
+            prefetchLyrics?(nextSong)
+        }
         let usesAutoMix = isAutoMixEnabled
             && currentSong?.isPodcastProgram != true
             && nextSong?.isPodcastProgram != true
