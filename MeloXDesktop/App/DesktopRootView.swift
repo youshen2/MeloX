@@ -20,9 +20,14 @@ struct DesktopRootView: View {
                         .frame(minWidth: 0, maxWidth: .infinity)
 
                     if let selection = ui.inspector {
-                        DesktopPlayerSidePanel(selection: selection)
-                            .frame(width: DesktopMainWindowMetrics.playerSidePanelWidth)
-                            .transition(.identity)
+                        // Keep the panel in place during the slide, then stop
+                        // its lyric clock while the player covers it.
+                        DesktopPlayerSidePanel(
+                            selection: selection,
+                            isActive: !isNowPlayingRenderingActive
+                        )
+                        .frame(width: DesktopMainWindowMetrics.playerSidePanelWidth)
+                        .transition(.identity)
                     }
                 }
             }

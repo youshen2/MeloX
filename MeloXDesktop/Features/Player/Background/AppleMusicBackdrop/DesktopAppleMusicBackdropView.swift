@@ -30,7 +30,8 @@ struct DesktopAppleMusicBackdropView: View {
         ProcessInfo.processInfo.thermalState
 
     private static let standardRenderDimension: CGFloat = 960
-    private static let lowPowerRenderDimension: CGFloat = 640
+    private static let lowRenderDimension: CGFloat = 640
+    private static let lowPowerRenderDimension: CGFloat = 480
 
     var body: some View {
         GeometryReader { proxy in
@@ -140,11 +141,14 @@ struct DesktopAppleMusicBackdropView: View {
     }
 
     private var frameInterval: TimeInterval {
-        if thermalState == .critical {
-            return 0.85 / 15.0
+        // The backdrop runs independently of the lyrics display link.
+        // Use the full interval for the power-saving tiers.
+        if thermalState == .critical || (renderQuality == .automatic && isLowPowerModeEnabled) {
+            return 1.0 / 15.0
         }
-        if isLowPowerModeEnabled || renderQuality == .low || thermalState == .serious {
-            return 0.85 / 20.0
+        if renderQuality == .automatic || renderQuality == .low
+            || isLowPowerModeEnabled || thermalState == .serious {
+            return 1.0 / 20.0
         }
         if renderQuality == .high {
             return 0.85 / 60.0
@@ -180,13 +184,13 @@ struct DesktopAppleMusicBackdropView: View {
                 || thermalState == .critical {
                 return Self.lowPowerRenderDimension
             }
-            return Self.standardRenderDimension
+            return Self.lowRenderDimension
         case .high:
             return nil
         case .standard:
             return Self.standardRenderDimension
         case .low:
-            return Self.lowPowerRenderDimension
+            return Self.lowRenderDimension
         }
     }
 

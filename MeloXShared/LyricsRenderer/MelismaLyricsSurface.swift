@@ -107,6 +107,11 @@ struct MelismaLyricsSurface {
         // visible optical intermediate states on mobile.
         config.motion.blurTransition = 0.40
         #else
+        // MelismaKit 0.5.2 only bakes blurred rows while paused. Use its
+        // Core Animation raster cache so settled rows can be reused during
+        // playback too. Active and transitioning rows remain live.
+        config.bakeSettledBlur = false
+        config.fpsCap = settings.lyricsRefreshRate.rawValue
         config.fontSize = settings.lyricsFontSize
         config.motion.blurRadius = profile?.nonFocusedBlurRadius ?? settings.lyricsBlurIntensity
         config.motion.maximumBlurRadius = profile?.maximumNonFocusedBlurRadius ?? (2 * settings.lyricsBlurIntensity)
