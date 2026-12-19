@@ -760,38 +760,28 @@ final class NeteaseAPI {
         )
     }
 
-    func likedSongIDs(
-        userID: Int,
-        likedPlaylistID: Int? = nil
-    ) async throws -> [Int] {
+    func likedSongs(
+        userID: Int, likedPlaylistID: Int?, limit: Int
+    ) async throws -> (ids: [Int], songs: [Song]) {
         if let likedPlaylistID {
             do {
-                // Only request playlist metadata and ordered track IDs here.
-                // Song details are fetched page by page by LibraryStore.
-                let likedPlaylist = try await playlist(
-                    id: likedPlaylistID,
-                    trackLimit: 0
-                )
-                if !likedPlaylist.trackIDs.isEmpty
-                    || likedPlaylist.trackCount == 0 {
-                    return likedPlaylist.trackIDs.map(\.id)
+                let list = try await playlist(id: likedPlaylistID, trackLimit: limit)
+                if !list.trackIDs.isEmpty || list.trackCount == 0 {
+                    return (list.trackIDs.map(\.id), list.tracks)
                 }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                // 喜欢歌单详情不可用时，再回退到喜欢歌曲 ID 接口。
+                try Task.checkCancellation()
             }
         }
 
-        // `likelist` does not opt into weapi in the reference module. With
-        // encryption enabled it therefore uses eapi.
         let response: LikedSongsResponse = try await client.eapi(
-            "/api/song/like/get",
-            data: ["uid": userID],
-            authenticated: true
+            "/api/song/like/get", data: ["uid": userID], authenticated: true
         )
         try validate(responseCode: response.code)
-        return response.ids
+        let page = try await songDetailsPage(ids: response.ids, offset: 0, limit: limit)
+        return (response.ids, page.songs)
     }
 
     func userPlaylists(userID: Int, limit: Int = 2_000) async throws -> [Playlist] {

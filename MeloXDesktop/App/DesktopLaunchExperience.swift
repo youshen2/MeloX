@@ -25,6 +25,7 @@ private struct DesktopLaunchExperienceModifier: ViewModifier {
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                Task { await model.library.refreshFavorites() }
                 inspectClipboardIfNeeded()
             }
             .alert(

@@ -189,7 +189,7 @@ struct DesktopSidebarAccountFooter: View {
                     .frame(width: 30, height: 30)
                 }
 
-                Text(model.library.profile?.nickname ?? L10n.string("ui.desktop.sidebar.not_signed_in"))
+                Text(model.library.accountDisplayName)
                     .font(.system(size: 13.5, weight: .semibold))
                     .lineLimit(1)
 
