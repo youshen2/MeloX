@@ -39,8 +39,18 @@ struct DesktopPlaybackPositionedLyricsView: View {
 
     @ViewBuilder private var lyrics: some View {
         if model.settings.usesMelismaRenderer, !model.lyrics.lyrics.isEmpty {
-            MelismaLyricsSurface(lines: model.lyrics.lyrics, player: model.player, settings: model.settings,
-                                 active: isActive && isPresented, foreground: foregroundColor, allowsBlur: allowsLyricBlur)
+            // White ink lets MelismaKit draw solid glyphs directly. Apply the
+            // artwork tint once to the full-size surface instead of masking
+            // every glyph with its own gradient.
+            MelismaLyricsSurface(
+                lines: model.lyrics.lyrics,
+                player: model.player,
+                settings: model.settings,
+                active: isActive && isPresented,
+                foreground: compact ? foregroundColor : .white,
+                allowsBlur: allowsLyricBlur
+            )
+            .colorMultiply(compact ? .white : foregroundColor)
         } else {
             legacyLyrics
         }

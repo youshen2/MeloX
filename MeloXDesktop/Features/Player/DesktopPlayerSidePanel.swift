@@ -3,10 +3,11 @@ import SwiftUI
 struct DesktopPlayerSidePanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let selection: DesktopInspector
+    let isActive: Bool
 
     var body: some View {
         ZStack {
-            DesktopPlayerInspector(kind: selection)
+            DesktopPlayerInspector(kind: selection, isActive: isActive)
                 .id(selection)
                 .transition(.opacity)
         }
