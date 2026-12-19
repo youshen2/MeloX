@@ -28,12 +28,35 @@ struct DesktopSidebar: View {
         .recent,
     ]
 
-    var body: some View {
-        @Bindable var ui = model.ui
+    private enum SidebarItem: Hashable {
+        case section(DesktopSection)
+        case recognition
+    }
 
-        TabView(selection: $ui.selection) {
+    // Recognition opens a sheet without replacing the current navigation stack.
+    private func sidebarSelection(for ui: DesktopUIState) -> Binding<SidebarItem> {
+        return Binding(
+            get: { .section(ui.selection) },
+            set: { item in
+                switch item {
+                case .section(let section):
+                    ui.selection = section
+                case .recognition:
+                    if ui.sheet == nil { ui.sheet = .recognition }
+                }
+            }
+        )
+    }
+
+    var body: some View {
+        let ui = model.ui
+        TabView(selection: sidebarSelection(for: ui)) {
             ForEach(primarySections.filter(model.isSectionEnabled)) { section in
                 tab(for: section)
+            }
+
+            Tab("ui.recognition.title", systemImage: "waveform", value: SidebarItem.recognition) {
+                EmptyView()
             }
 
             TabSection("ui.navigation.library") {
@@ -155,11 +178,11 @@ struct DesktopSidebar: View {
 
     private func tab(
         for section: DesktopSection
-    ) -> some TabContent<DesktopSection> {
+    ) -> some TabContent<SidebarItem> {
         Tab(
             section.title,
             systemImage: section.systemImage,
-            value: section
+            value: SidebarItem.section(section)
         ) {
             DesktopTabPage(section: section)
                 .toolbar(removing: .sidebarToggle)

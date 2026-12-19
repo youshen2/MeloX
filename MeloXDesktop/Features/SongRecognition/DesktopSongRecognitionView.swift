@@ -4,29 +4,33 @@ import SwiftUI
 struct DesktopSongRecognitionView: View {
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var recognition = SongRecognitionStore()
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            ZStack {
                 Text("ui.recognition.title")
-                    .font(.system(size: 28, weight: .bold))
-                Spacer()
-                if showsRestartButton {
-                    Button("ui.recognition.restart", systemImage: "arrow.clockwise") {
-                        startRecognition()
+                    .font(.headline)
+                HStack {
+                    if recognition.phase == .results {
+                        Button("ui.recognition.restart", systemImage: "arrow.clockwise") {
+                            startRecognition()
+                        }
+                        .labelStyle(.iconOnly)
                     }
+                    Spacer()
+                    Button("ui.common.close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .keyboardShortcut(.cancelAction)
                 }
-                Button("ui.common.done") { dismiss() }
+                .buttonBorderShape(.circle)
             }
-            .padding(24)
-
-            Divider()
+            .padding(.horizontal, 16)
+            .frame(height: 54)
 
             Group {
                 switch recognition.phase {
-                case .ready:
+                case .ready, .noMatch:
                     readyView
                 case .requestingPermission:
                     progressView(
@@ -42,91 +46,34 @@ struct DesktopSongRecognitionView: View {
                     )
                 case .results:
                     resultList
-                case .noMatch:
-                    noMatchView
                 case .failed(let failure):
                     failureView(failure)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 700, height: 660)
+        .frame(width: 448, height: 500)
+        .tint(.red)
         .onDisappear { recognition.cancel() }
     }
 
     private var readyView: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 88, weight: .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.red)
-            VStack(spacing: 8) {
-                Text(
-                    model.settings.songRecognition.audioSource == .microphone
-                        ? L10n.string("ui.desktop.recognition.ready.title")
-                        : L10n.string("ui.desktop.recognition.ready.system_audio")
-                )
-                    .font(.title.bold())
-                Text(readyDescription)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 470)
-            }
-            VStack(spacing: 8) {
-                Picker("ui.desktop.recognition.source", selection: settingsAudioSource) {
-                    ForEach(SongRecognitionAudioSource.allCases) { source in
-                        Label(source.title, systemImage: source.systemImage).tag(source)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 340)
-                Text(model.settings.songRecognition.audioSource.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 470)
-            }
-            Picker("ui.settings.content.recognition_duration", selection: settingsDuration) {
-                ForEach(SongRecognitionDuration.allCases) { duration in
-                    Text(
-                        L10n.joined(
-                            [duration.title, duration.detail],
-                            separatorKey: "ui.common.metadata_separator"
-                        )
-                    )
-                    .tag(duration)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 540)
-
-            Button("ui.recognition.start", systemImage: model.settings.songRecognition.audioSource.systemImage) {
-                startRecognition()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            Spacer()
-        }
-        .padding(36)
+        SongRecognitionPanel(
+            preferences: model.settings.songRecognition,
+            sources: SongRecognitionAudioSource.allCases,
+            isPlaying: model.player.isPlaying,
+            noMatch: recognition.phase == .noMatch,
+            start: startRecognition
+        )
     }
 
     private var listeningView: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 12) {
             if recognition.isContinuous, !recognition.results.isEmpty {
                 resultList
             } else {
                 Spacer()
-                Image(systemName: "waveform")
-                    .font(.system(size: 76, weight: .medium))
-                    .foregroundStyle(.red)
-                    .symbolEffect(
-                        .variableColor.iterative,
-                        options: .repeating.speed(1.2),
-                        isActive: !reduceMotion
-                    )
+                RecognitionWaveform(listening: true)
                 Text(
                     recognition.isContinuous
                         ? L10n.string("ui.recognition.continuous")
@@ -139,6 +86,8 @@ struct DesktopSongRecognitionView: View {
                         : L10n.string("ui.desktop.recognition.listening_system_audio")
                 )
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
                 Spacer()
             }
 
@@ -169,62 +118,50 @@ struct DesktopSongRecognitionView: View {
                     Text(L10n.format("ui.common.song_count", recognition.results.count))
                         .foregroundStyle(.secondary)
                 }
-                .padding(.bottom, 12)
+                .padding(.bottom, 8)
 
                 ForEach(Array(recognition.results.enumerated()), id: \.element.id) { index, result in
-                    Button {
-                        play(result)
-                    } label: {
-                        HStack(spacing: 12) {
-                            DesktopArtworkView(url: result.song.album?.artworkURL, cornerRadius: 7)
-                                .frame(width: 54, height: 54)
-                            VStack(alignment: .leading, spacing: 4) {
-                                result.song.markedTitle
-                                    .font(.headline)
-                                    .lineLimit(1)
-                                Text(
-                                    L10n.joined(
-                                        [
-                                            result.song.artistText,
-                                            result.song.album?.name ?? "",
-                                        ],
-                                        separatorKey:
-                                            "ui.common.title_detail_separator"
-                                    )
-                                )
+                    HStack(spacing: 12) {
+                        Button {
+                            play(result)
+                        } label: {
+                            HStack(spacing: 12) {
+                                DesktopArtworkView(url: result.song.album?.artworkURL, cornerRadius: 7)
+                                    .frame(width: 48, height: 48)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    result.song.markedTitle.font(.headline).lineLimit(1)
+                                    Text(L10n.joined(
+                                        [result.song.artistText, result.song.album?.name ?? ""],
+                                        separatorKey: "ui.common.title_detail_separator"
+                                    ))
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
+                                }
+                                Spacer()
+                                Image(systemName: "play.fill").foregroundStyle(.red)
                             }
-                            Spacer()
-                            Button {
-                                model.library.toggle(song: result.song)
-                            } label: {
-                                Image(systemName: model.library.contains(song: result.song) ? "heart.fill" : "heart")
-                            }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(model.library.contains(song: result.song) ? .red : .secondary)
-                            Image(systemName: "play.fill")
-                                .foregroundStyle(.red)
+                            .contentShape(.rect)
                         }
-                        .padding(.vertical, 8)
-                        .contentShape(.rect)
+                        .buttonStyle(.plain)
+                        .accessibilityHint("ui.recognition.play_from_match_hint")
+
+                        let favorite = model.library.contains(song: result.song)
+                        Button {
+                            model.library.toggle(song: result.song)
+                        } label: {
+                            Image(systemName: favorite ? "heart.fill" : "heart")
+                                .frame(width: 24, height: 24)
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(favorite ? .red : .secondary)
+                        .accessibilityLabel(Text(favorite ? "ui.common.unfavorite" : "ui.common.favorite"))
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 8)
                     if index < recognition.results.count - 1 { Divider() }
                 }
             }
-            .padding(24)
-        }
-    }
-
-    private var noMatchView: some View {
-        ContentUnavailableView {
-            Label("ui.recognition.no_match", systemImage: "questionmark.circle")
-        } description: {
-            Text("ui.recognition.no_match_message")
-        } actions: {
-            Button("ui.recognition.try_again", systemImage: "arrow.clockwise") { startRecognition() }
-                .buttonStyle(.borderedProminent)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 
@@ -257,35 +194,6 @@ struct DesktopSongRecognitionView: View {
             Button("ui.common.cancel", role: .cancel) { recognition.cancel() }
         }
         .padding(36)
-    }
-
-    private var settingsDuration: Binding<SongRecognitionDuration> {
-        Binding(
-            get: { model.settings.songRecognition.duration },
-            set: { model.settings.songRecognition.duration = $0 }
-        )
-    }
-
-    private var settingsAudioSource: Binding<SongRecognitionAudioSource> {
-        Binding(
-            get: { model.settings.songRecognition.audioSource },
-            set: { model.settings.songRecognition.audioSource = $0 }
-        )
-    }
-
-    private var showsRestartButton: Bool {
-        switch recognition.phase {
-        case .results, .noMatch, .failed: true
-        default: false
-        }
-    }
-
-    private var readyDescription: String {
-        let duration = model.settings.songRecognition.duration
-        if duration.isContinuous {
-            return L10n.string("ui.desktop.recognition.ready.continuous")
-        }
-        return L10n.format("ui.desktop.recognition.ready.limited", duration.title)
     }
 
     private func startRecognition() {
