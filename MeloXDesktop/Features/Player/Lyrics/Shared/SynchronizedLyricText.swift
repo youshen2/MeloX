@@ -90,6 +90,9 @@ struct SynchronizedLyricText: View {
     let isBackgroundVocalPresentation: Bool
     let playbackScaleRange: ClosedRange<CGFloat>?
     let playbackScaleStartDelay: TimeInterval
+    /// Gap between the lyric and its annotations, for compact hosts such as
+    /// the menu bar. `nil` uses the lyrics view's standard spacing.
+    let annotationSpacingOverride: CGFloat?
     private let synchronizedText: Text
     private let pseudoSynchronizedText: Text
     private let layoutStableText: Text
@@ -127,8 +130,10 @@ struct SynchronizedLyricText: View {
         motionProfile: AppleMusicLyricsMotionProfile? = nil,
         isBackgroundVocalPresentation: Bool = false,
         playbackScaleRange: ClosedRange<CGFloat>? = nil,
-        playbackScaleStartDelay: TimeInterval = 0
+        playbackScaleStartDelay: TimeInterval = 0,
+        annotationSpacingOverride: CGFloat? = nil
     ) {
+        self.annotationSpacingOverride = annotationSpacingOverride
         self.line = line
         self.isPlaybackLine = isPlaybackLine
         self.isVocalActive = isVocalActive ?? isPlaybackLine
@@ -669,6 +674,9 @@ struct SynchronizedLyricText: View {
     /// Generic LyricsSpecs builder sets `translationSpacing = 7`; the legacy
     /// editable layout keeps its 4pt annotation gap.
     private var annotationSpacing: CGFloat {
+        if let annotationSpacingOverride {
+            return annotationSpacingOverride
+        }
         if let motionProfile {
             return CGFloat(motionProfile.translationSpacing)
         }
