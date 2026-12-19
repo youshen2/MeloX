@@ -44,10 +44,19 @@ final class CloudShuffle {
 
     func cancel() { request = nil }
 
-    func order(for ids: [Int?], keeping current: Int? = nil, client: ShuffleClient) async throws -> [Int] {
+    /// - Parameter exclusive: when true the call owns the single request token, so a
+    ///   newer `order` cancels it and `cancel()` cancels it. Background work that
+    ///   only wants a suggestion must pass false, otherwise it steals the token
+    ///   from a user-initiated request and makes that tap silently do nothing.
+    func order(
+        for ids: [Int?],
+        keeping current: Int? = nil,
+        client: ShuffleClient,
+        exclusive: Bool = true
+    ) async throws -> [Int] {
         let token = UUID()
-        request = token
-        defer { if request == token { request = nil } }
+        if exclusive { request = token }
+        defer { if exclusive, request == token { request = nil } }
 
         let available = ids.indices.filter { $0 != current }
         let online = available.filter { ids[$0] != nil }
@@ -62,10 +71,18 @@ final class CloudShuffle {
                     authenticated: true
                 )
             } catch {
-                guard request == token, !Task.isCancelled else { throw CancellationError() }
+                if exclusive {
+                    guard request == token, !Task.isCancelled else { throw CancellationError() }
+                } else {
+                    try Task.checkCancellation()
+                }
                 throw error
             }
-            guard request == token, !Task.isCancelled else { throw CancellationError() }
+            if exclusive {
+                guard request == token, !Task.isCancelled else { throw CancellationError() }
+            } else {
+                try Task.checkCancellation()
+            }
             let returned = response.data.songVectorList.map(\.songId)
             cloud = try Self.cloudIndices(ids: ids, online: online, returned: returned, recent: recent)
         }

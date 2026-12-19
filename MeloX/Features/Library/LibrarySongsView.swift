@@ -11,8 +11,8 @@ struct LibrarySongsView: View {
     @State private var searchPreparationID: UUID?
     @State private var isStartingHeartMode = false
     @State private var heartModeErrorMessage: String?
-    @State private var isPreparingPlayback = false
     @State private var playbackErrorMessage: String?
+    @State private var playRequestID: UUID?
     @State private var trackLocator = MusicCollectionTrackLocator()
     @State private var songToLocate: Int?
     @State private var locateErrorMessage: String?
@@ -30,18 +30,17 @@ struct LibrarySongsView: View {
                                 systemImage: "play.fill"
                             )
                             Spacer()
-                            if isPreparingPlayback {
+                            if playRequestID != nil {
                                 ProgressView()
                                     .controlSize(.small)
                             }
                         }
                     }
-                    .disabled(isPreparingPlayback)
 
                     Button("ui.player.shuffle", systemImage: "shuffle") {
                         playDisplayedSongs(shuffled: true)
                     }
-                    .disabled(isPreparingPlayback || isPreparingSearchResults)
+                    .disabled(isPreparingSearchResults)
 
                     if !isSearching {
                         heartModeButton
@@ -335,12 +334,14 @@ struct LibrarySongsView: View {
     }
 
     private func playDisplayedSongs(startingAt song: Song? = nil, shuffled: Bool = false) {
-        guard !isPreparingPlayback else { return }
-        isPreparingPlayback = true
+        // A newer tap supersedes this one. Without this the fetch before `play`
+        // decides the winner, so a slow first tap would play after a fast second.
+        let request = UUID()
+        playRequestID = request
         playbackErrorMessage = nil
 
         Task { @MainActor in
-            defer { isPreparingPlayback = false }
+            defer { if playRequestID == request { playRequestID = nil } }
             do {
                 let songs = if isSearching {
                     displayedSongs
@@ -348,6 +349,7 @@ struct LibrarySongsView: View {
                     try await library.favoriteSongsForPlayback()
                 }
                 try Task.checkCancellation()
+                guard playRequestID == request else { return }
                 let sourceID = library.likedPlaylistID
                 if let song {
                     await player.play(song, in: songs, sourceID: sourceID)
@@ -357,6 +359,7 @@ struct LibrarySongsView: View {
             } catch is CancellationError {
                 return
             } catch {
+                guard playRequestID == request else { return }
                 playbackErrorMessage = error.localizedDescription
             }
         }

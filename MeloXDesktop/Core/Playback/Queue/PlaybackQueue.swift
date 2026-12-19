@@ -63,6 +63,16 @@ struct PlaybackQueue {
         shuffledOrder
     }
 
+    // The playback clock checks the next track on every tick. Avoid copying
+    // the full upcoming queue just to look up its first element.
+    func nextSong(wraps: Bool) -> Song? {
+        guard songs.count > 1 else { return nil }
+        let next = (isShuffled ? shuffledPosition : currentIndex) + 1
+        guard next < songs.count || wraps else { return nil }
+        let position = next % songs.count
+        return songs[isShuffled ? shuffledOrder[position] : position]
+    }
+
     func upcomingIndices(wraps: Bool) -> [Int] {
         guard !songs.isEmpty else { return [] }
         let order = isShuffled
@@ -172,6 +182,44 @@ struct PlaybackQueue {
         guard isShuffled else { return }
 
         shuffledOrder.append(contentsOf: firstNewIndex..<songs.count)
+    }
+
+    /// Shuffles the entries appended most recently among themselves, leaving
+    /// every other position untouched. Used when the user hand-ordered the
+    /// queue while a background fill was in flight, so only the new tail is
+    /// randomized and their edits survive.
+    mutating func shuffleAppendedTail(count: Int) {
+        guard isShuffled, count > 1 else { return }
+        let start = shuffledOrder.count - count
+        guard start >= 0 else { return }
+        var tail = Array(shuffledOrder[start...])
+        tail.shuffle()
+        shuffledOrder.replaceSubrange(start..., with: tail)
+    }
+
+    /// Song indices that come after the current entry in playback order.
+    func upcomingShuffleSongIndices() -> [Int] {
+        guard isShuffled else { return [] }
+        return Array(
+            shuffledOrder.dropFirst(
+                min(shuffledPosition + 1, shuffledOrder.count)
+            )
+        )
+    }
+
+    /// Replaces everything after the current entry in the shuffled order.
+    /// `order` must be a permutation of `upcomingShuffleSongIndices()`; anything
+    /// else leaves the existing order untouched.
+    mutating func replaceUpcomingShuffleOrder(_ order: [Int]) {
+        guard isShuffled else { return }
+        let upcoming = upcomingShuffleSongIndices()
+        guard order.count == upcoming.count,
+              Set(order) == Set(upcoming) else { return }
+        shuffledOrder = Array(
+            shuffledOrder.prefix(
+                min(shuffledPosition + 1, shuffledOrder.count)
+            )
+        ) + order
     }
 
     mutating func insertNext(_ song: Song) {

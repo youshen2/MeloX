@@ -58,6 +58,7 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
         private weak var installedSidebarItem: NSSplitViewItem?
         private weak var installedSidebarScrollView: NSScrollView?
         private var windowObservers: [NSObjectProtocol] = []
+        private let toggleObservations = NSMapTable<NSToolbarItem, NSKeyValueObservation>.weakToStrongObjects()
         private var deferredConfigurationTask: Task<Void, Never>?
         private var frameReportingTask: Task<Void, Never>?
         private var reportedSidebarFrame: CGRect?
@@ -128,6 +129,7 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             windowObservers.removeAll()
+            toggleObservations.removeAllObjects()
             restoreOriginalBottomContentInset()
             installedSidebarItem = nil
             installedSidebarScrollView = nil
@@ -167,6 +169,19 @@ struct DesktopSidebarVisibilityLock: NSViewRepresentable {
             let rawIdentifier = identifier.rawValue.lowercased()
             guard identifier == .toggleSidebar
                 || (rawIdentifier.contains("sidebar") && rawIdentifier.contains("toggle")) else { return }
+
+            // Navigation can unhide an existing item without posting willAddItem.
+            // Re-hide it synchronously, before AppKit lays out its glass background.
+            if toggleObservations.object(forKey: item) == nil {
+                let observation = item.observe(\.isHidden) { [weak self] item, _ in
+                    MainActor.assumeIsolated {
+                        guard !item.isHidden, let toolbar = self?.installedWindow?.toolbar,
+                              item.toolbar === toolbar else { return }
+                        item.isHidden = true
+                    }
+                }
+                toggleObservations.setObject(observation, forKey: item)
+            }
 
             // The standard toggle needs its button border disabled on the view itself.
             if let button = item.view as? NSButton, button.isBordered {

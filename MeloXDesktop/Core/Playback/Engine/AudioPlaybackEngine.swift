@@ -159,6 +159,24 @@ final class AudioPlaybackEngine {
     }
     #endif
 
+    func preload(_ source: PlaybackSource, identifier: Int) async -> UUID? {
+        await autoMixController.preload(source, identifier: identifier)
+    }
+
+    func cancelPreload() {
+        autoMixController.cancelPreload()
+    }
+
+    func selectPreloadedItem(_ id: UUID) -> Bool {
+        guard autoMixController.selectPreloadedItem(id) else { return false }
+        loadGeneration += 1
+        pendingSeekTime = nil
+        didReportCurrentItemFailure = false
+        wantsPlayback = false
+        transition(to: .idle)
+        return true
+    }
+
     func prepareAutoMix(_ source: PlaybackSource, identifier: Int, plan: AutoMixTransitionPlan) async {
         await autoMixController.prepare(source, identifier: identifier, plan: plan)
         autoMixController.startIfNeeded(wantsPlayback: wantsPlayback)

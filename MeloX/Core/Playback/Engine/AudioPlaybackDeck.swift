@@ -74,7 +74,10 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         itemIdentifier = identifier
         self.source = source
         wantsPlayback = autoplay
-        initialSeek = max(startAt, 0)
+        // A freshly played entry already starts at 0, so only a real offset needs a seek.
+        let startPosition = max(startAt, 0)
+        initialSeek = startPosition > 0 ? startPosition : nil
+        // Stays true until the entry starts: it keeps `pause()` from stalling the load.
         isSeeking = true
         transition(to: .loading)
         let format = await AudioPlaybackFormat.load(from: source.url)
@@ -126,13 +129,13 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     }
 
     func seek(to seconds: TimeInterval) {
-        guard let player else { initialSeek = max(seconds, 0); return }
+        guard let player else { initialSeek = seconds > 0 ? seconds : nil; return }
         isSeeking = true
         finishedPosition = nil
         player.volume = 0
         transition(to: .loading)
         if player.state == .stopped, let source {
-            initialSeek = max(seconds, 0)
+            initialSeek = seconds > 0 ? seconds : nil
             currentEntryID = nil
             player.play(url: source.url, headers: source.headers)
             return

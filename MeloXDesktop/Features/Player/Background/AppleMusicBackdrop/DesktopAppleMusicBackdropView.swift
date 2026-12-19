@@ -83,14 +83,24 @@ struct DesktopAppleMusicBackdropView: View {
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .opacity(warpField.phaseCount > 1 ? 1 : 0)
-                .animation(
-                    accessibilityReduceMotion ? nil : .easeInOut(duration: 0.35),
-                    value: warpField.phaseCount > 1
-                )
+                // The texture and its slice count must change atomically. Interpolating
+                // the shader arguments samples several stacked phases in one frame.
+                .transaction { $0.animation = nil }
+                .animation(accessibilityReduceMotion ? nil : .easeInOut(duration: 0.35)) { content in
+                    content.opacity(warpField.phaseCount > 1 ? 1 : 0)
+                }
             }
             .frame(width: size.width, height: size.height)
-            .background(Color(white: 0.30))
+            .background {
+                if let image = ArtworkAccentColorProvider.cachedDetailAssets(for: artworkURL)?.blurredBackdropImage {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .brightness(-0.2)
+                } else {
+                    Color(white: 0.30)
+                }
+            }
             .clipped()
         }
         .task(id: meshIndex) {

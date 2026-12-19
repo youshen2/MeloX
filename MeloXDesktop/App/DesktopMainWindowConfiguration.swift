@@ -20,12 +20,6 @@ enum DesktopMainWindowMetrics {
     }
 }
 
-/// Keeps the main page width stable while the player side panel is presented.
-///
-/// SwiftUI's inspector consumes space inside the current window. Apple Music
-/// instead grows its window first, then presents the panel in the newly added
-/// trailing area. The probe coordinates the native window frame and reports
-/// full-screen transitions; the panel and its background remain SwiftUI-owned.
 struct DesktopMainWindowConfiguration: NSViewRepresentable {
     let isPlayerSidePanelPresented: Bool
     let isPlayerPresented: Bool
@@ -303,7 +297,8 @@ struct DesktopMainWindowConfiguration: NSViewRepresentable {
 
         private func setFrame(_ frame: NSRect, on window: NSWindow) {
             guard frame != window.frame else { return }
-            window.setFrame(frame, display: true)
+            // Let AppKit draw after SwiftUI has laid out both columns.
+            window.setFrame(frame, display: false)
         }
 
         private struct FrameAdjustment {

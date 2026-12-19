@@ -102,7 +102,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
             makeRecorder: record,
             configuration: AudioPlayerConfiguration(
                 bufferSizeInSeconds: max(source.preferredForwardBufferDuration, 8),
-                secondsRequiredToStartPlaying: 0.3, gracePeriodAfterSeekInSeconds: 0.1),
+                secondsRequiredToStartPlaying: 0.15, gracePeriodAfterSeekInSeconds: 0.1),
             outputFormat: format, sampleBufferSession: Self.audioSession)
         self.player = player
         player.volume = 0
@@ -209,7 +209,9 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         currentEntryID = entryId
         guard let target = initialSeek else { return }
         initialSeek = nil
-        player.seek(to: target)
+        // A new stream already starts at zero. Seeking there reopens the
+        // network source and discards the first decoded packets.
+        if target > 0 { player.seek(to: target) }
     }
 
     func audioPlayerStateChanged(player: AudioStreaming.AudioPlayer,

@@ -13,8 +13,8 @@ struct DesktopLibraryView: View {
     @State private var deletionError: String?
 
     @State private var showsImporter = false
-    @State private var isPreparingPlayback = false
     @State private var playbackErrorMessage: String?
+    @State private var playRequestID: UUID?
     @State private var trackLocator = DesktopCollectionTrackLocator()
     @State private var songToLocate: Int?
     @State private var locateErrorMessage: String?
@@ -229,7 +229,7 @@ struct DesktopLibraryView: View {
                 Button(action: { playFavoriteSongs() }) {
                     HStack(spacing: 7) {
                         Label("ui.common.play_all", systemImage: "play.fill")
-                        if isPreparingPlayback { ProgressView().controlSize(.small) }
+                        if playRequestID != nil { ProgressView().controlSize(.small) }
                     }
                 }
                 Button("ui.player.shuffle", systemImage: "shuffle") {
@@ -238,7 +238,6 @@ struct DesktopLibraryView: View {
             }
             .disabled(
                 model.library.favoriteSongs.isEmpty
-                    || isPreparingPlayback
                     || (!favoriteSearchQuery.isEmpty
                         && (model.library.hasMoreFavoriteSongs
                             || filteredFavoriteSongs.isEmpty))
@@ -555,21 +554,13 @@ struct DesktopLibraryView: View {
         } else {
             LazyVStack(spacing: 2) {
                 ForEach(Array(model.cloud.items.enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: 0) {
-                        DesktopTrackRow(
-                            song: item.simpleSong,
-                            index: index,
-                            songs: model.cloud.songs,
-                            showsArtwork: true
-                        )
-                        Button(role: .destructive) {
-                            Task { await model.cloud.delete(item) }
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, 8)
-                    }
+                    DesktopTrackRow(
+                        song: item.simpleSong,
+                        index: index,
+                        songs: model.cloud.songs,
+                        showsArtwork: true,
+                        onDeleteFromCloud: { Task { await model.cloud.delete(item) } }
+                    )
                     .task { await model.cloud.loadMoreIfNeeded(after: item) }
                 }
             }
@@ -629,12 +620,14 @@ struct DesktopLibraryView: View {
     }
 
     private func playFavoriteSongs(startingAt song: Song? = nil, shuffled: Bool = false) {
-        guard !isPreparingPlayback else { return }
-        isPreparingPlayback = true
+        // A newer tap supersedes this one. Without this the fetch before `play`
+        // decides the winner, so a slow first tap would play after a fast second.
+        let request = UUID()
+        playRequestID = request
         playbackErrorMessage = nil
 
         Task { @MainActor in
-            defer { isPreparingPlayback = false }
+            defer { if playRequestID == request { playRequestID = nil } }
             do {
                 let songs: [Song]
                 if favoriteSearchQuery.isEmpty {
@@ -643,6 +636,7 @@ struct DesktopLibraryView: View {
                     songs = filteredFavoriteSongs
                 }
                 try Task.checkCancellation()
+                guard playRequestID == request else { return }
                 let sourceID = model.library.likedPlaylistID
                 if let song {
                     await model.player.play(song, in: songs, sourceID: sourceID)
@@ -652,6 +646,7 @@ struct DesktopLibraryView: View {
             } catch is CancellationError {
                 return
             } catch {
+                guard playRequestID == request else { return }
                 playbackErrorMessage = error.localizedDescription
             }
         }

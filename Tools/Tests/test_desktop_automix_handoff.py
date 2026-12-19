@@ -145,6 +145,23 @@ struct PreparedAutoMixContext {
 }
 @main struct Checks {
     @MainActor static func main() async throws {
+        let queue = Fixture()
+        await queue.engine.load(.init(id: 1, duration: 100), autoplay: true)
+        let next = await queue.engine.preload(.init(id: 2, duration: 120), identifier: 2)!
+        precondition(queue.decks[0].state == .playing && queue.decks[1].state == .paused)
+        precondition(queue.decks[1].volume == 0 && queue.engine.currentPlaybackDuration == 100)
+        queue.engine.cancelPreload()
+        precondition(!queue.engine.selectPreloadedItem(next))
+        let replacement = await queue.engine.preload(.init(id: 3, duration: 130), identifier: 3)!
+        precondition(!queue.engine.selectPreloadedItem(next))
+        precondition(queue.engine.selectPreloadedItem(replacement))
+        queue.engine.play()
+        precondition(!queue.decks[0].hasCurrentItem && queue.decks[1].state == .playing)
+        precondition(queue.decks[1].itemID == replacement && queue.decks[1].volume == 1)
+        precondition(queue.engine.currentPlaybackDuration == 130 && queue.engine.currentPlaybackTime == 0)
+        queue.engine.unload()
+        print("PASS: silent preload, cancellation, stale item rejection and reuse without reloading")
+
         let normal = Fixture(); await normal.start()
         try await normal.advance(0.49)
         precondition(normal.presentedSongID == 1 && normal.handoffs == 0)

@@ -100,6 +100,12 @@ struct DesktopPlaybackControls: View {
         Button {
             model.player.togglePlayback()
         } label: {
+            // The glyph stays in the layout and the spinner is overlaid, so the
+            // button keeps the glyph's size and the symbol transition. Swapping
+            // the whole branch would make the row shrink to the spinner.
+            // Pressing during a load does not cancel: Desktop `togglePlayback`
+            // resolves to play whenever `isLoading`, so it is a no-op on an
+            // autoplay load and turns a restore load into playback.
             Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
                 .font(
                     .system(
@@ -113,14 +119,26 @@ struct DesktopPlaybackControls: View {
                         options: .speed(DesktopPlayerMotion.playbackSymbolSpeed)
                     )
                 )
+                .opacity(model.player.isLoading ? 0 : 1)
+                .overlay {
+                    if model.player.isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(controlScale)
+                    }
+                }
+                // A transparent glyph would shrink the hit area to the spinner.
+                .contentShape(Rectangle())
         }
         .keyboardShortcut(
             DesktopPlaybackKeyboardShortcuts.togglePlayback
         )
         .help(
-            model.player.isPlaying
-                ? L10n.string("ui.desktop.player.pause_space")
-                : L10n.string("ui.desktop.player.play_space")
+            model.player.isLoading
+                ? L10n.string("ui.downloads.preparing")
+                : model.player.isPlaying
+                    ? L10n.string("ui.desktop.player.pause_space")
+                    : L10n.string("ui.desktop.player.play_space")
         )
     }
 
@@ -203,7 +221,8 @@ struct DesktopVolumeControl: View {
     var tint: Color = .primary
     @Binding var isExpanded: Bool
     @State private var volumeAnimationTrigger = 0
-    @State private var isVolumeTrackHovered = false
+    @State private var isDraggingVolume = false
+    @State private var isHoveringVolume = false
 
     var body: some View {
         if model.playbackVolume.isControlVisible {
@@ -211,43 +230,71 @@ struct DesktopVolumeControl: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .contentShape(.capsule)
                 .onHover { hovering in
-                    guard !hovering, isExpanded else { return }
-                    setExpanded(false)
+                    isHoveringVolume = hovering
+                    guard !hovering, !isDraggingVolume, isExpanded else { return }
+                    isExpanded = false
                 }
                 .animation(
                     reduceMotion
                         ? nil
-                        : DesktopPlayerMotion.volume(expanded: isExpanded),
+                        : DesktopPlayerMotion.volume,
                     value: isExpanded
                 )
         }
     }
 
-    @ViewBuilder
     private var surfacedControl: some View {
-        if #available(macOS 26.0, *) {
-            controlContent
-                .glassEffect(
-                    isExpanded ? .regular.interactive() : .identity,
-                    in: .capsule
-                )
-        } else {
-            controlContent
-                .background {
-                    if isExpanded {
-                        Capsule()
-                            .fill(tint.opacity(0.08))
+        controlContent
+            .frame(
+                width: DesktopBottomPlayerMetrics.trailingControlWidth
+                    + (isExpanded ? expansionWidth : 0),
+                alignment: .trailing
+            )
+            .background {
+                Group {
+                    if #available(macOS 26.0, *) {
+                        Color.clear.glassEffect(
+                            isExpanded ? .regular.interactive() : .identity,
+                            in: .capsule
+                        )
+                    } else {
+                        Capsule().fill(tint.opacity(isExpanded ? 0.08 : 0))
                     }
                 }
-        }
+                .padding(.horizontal, isExpanded ? -1.5 : 0)
+            }
+    }
+
+    // The slider replaces the lyrics, queue and AirPlay buttons and their gaps.
+    private let trackSpacing: CGFloat = 14
+    private let expandedLeadingInset: CGFloat = 15
+    private let buttonInset: CGFloat = 9
+
+    private var expansionWidth: CGFloat {
+        3 * (DesktopBottomPlayerMetrics.trailingControlWidth
+            + DesktopBottomPlayerMetrics.trailingControlSpacing)
+    }
+
+    private var trackWidth: CGFloat {
+        expansionWidth - trackSpacing - (expandedLeadingInset - buttonInset)
     }
 
     private var controlContent: some View {
-        HStack(spacing: isExpanded ? 14 : 0) {
-            if isExpanded {
-                volumeTrack
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
+        HStack(spacing: isExpanded ? trackSpacing : 0) {
+            // Grow from the speaker without translating the track past it.
+            volumeTrack
+                .scaleEffect(x: isExpanded ? 1 : 0, y: 1, anchor: .trailing)
+                .frame(width: isExpanded ? trackWidth : 0, alignment: .trailing)
+                .clipped()
+                .animation(reduceMotion ? nil : DesktopPlayerMotion.volume, value: isExpanded)
+                .opacity(isExpanded ? 1 : 0)
+                .animation(
+                    reduceMotion ? nil : .easeInOut(duration: isExpanded ? 0.16 : 0.08),
+                    value: isExpanded
+                )
+                .allowsHitTesting(isExpanded)
+                .accessibilityHidden(!isExpanded)
+                .disabled(!isExpanded)
 
             Button {
                 handleVolumeButton()
@@ -270,63 +317,54 @@ struct DesktopVolumeControl: View {
                     : L10n.string("ui.desktop.player.show_volume")
             )
         }
-        .padding(.leading, isExpanded ? 10 : 9)
-        .padding(.trailing, 9)
-        .frame(height: 36)
+        .padding(.leading, isExpanded ? expandedLeadingInset : buttonInset)
+        .padding(.trailing, buttonInset)
+        .frame(height: isExpanded ? 40 : 36)
         .contentShape(.capsule)
     }
 
-    @ViewBuilder
     private var volumeTrack: some View {
-        if #available(macOS 26.0, *) {
-            volumeSlider
-                .sliderThumbVisibility(
-                    isVolumeTrackHovered ? .visible : .hidden
+        let volume = model.playbackVolume
+        return Rectangle()
+            .fill(tint.opacity(0.25))
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(tint)
+                    .frame(width: trackWidth * volume.volume)
+            }
+            .frame(width: trackWidth, height: 8)
+            .clipShape(.capsule)
+            .frame(height: 28)
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        isDraggingVolume = true
+                        volume.setVolume(min(max(value.location.x / trackWidth, 0), 1))
+                    }
+                    .onEnded { _ in
+                        isDraggingVolume = false
+                        if !isHoveringVolume { isExpanded = false }
+                    }
+            )
+            .accessibilityRepresentation {
+                Slider(
+                    value: Binding(get: { volume.volume }, set: { volume.setVolume($0) }),
+                    in: 0...1
                 )
-                .onHover { isVolumeTrackHovered = $0 }
-        } else {
-            volumeSlider
-        }
-    }
-
-    private var volumeSlider: some View {
-        Slider(
-            value: Binding(
-                get: { model.playbackVolume.volume },
-                set: { setExpandedVolume($0) }
-            ),
-            in: 0...1
-        )
-        .tint(tint)
-        .controlSize(.small)
-        .frame(width: 64, height: 18)
-        .accessibilityLabel("ui.player.volume")
-        .help(L10n.string("ui.player.volume"))
-    }
-
-    private func setExpandedVolume(_ value: Double) {
-        model.playbackVolume.setVolume(value)
+                .accessibilityLabel("ui.player.volume")
+            }
+            .help(L10n.string("ui.player.volume"))
     }
 
     private func handleVolumeButton() {
         guard isExpanded else {
-            setExpanded(true)
+            isExpanded = true
             return
         }
 
         model.playbackVolume.toggleMuted()
         volumeAnimationTrigger += 1
-    }
-
-    private func setExpanded(_ expanded: Bool) {
-        guard isExpanded != expanded else { return }
-        withAnimation(
-            reduceMotion
-                ? nil
-                : DesktopPlayerMotion.volume(expanded: expanded)
-        ) {
-            isExpanded = expanded
-        }
     }
 
     private var volumeSymbol: String {

@@ -265,7 +265,7 @@ struct DesktopAppleMusicBackdropArtwork<ArtworkContent: View>: View {
                     .opacity(layer.opacity)
             }
             if artworkLayers.isEmpty {
-                Color(white: 0.30)
+                Color.clear
             }
         }
         .task(id: artworkTaskID) {

@@ -17,8 +17,9 @@ struct DesktopPlaylistDetailView: View {
     @State private var loadedTrackOffset = 0
     @State private var isLoadingMoreTracks = false
     @State private var loadMoreTracksError: String?
-    @State private var isPreparingPlayback = false
     @State private var playbackErrorMessage: String?
+    @State private var playRequestID: UUID?
+    @State private var queueFillTask: Task<Void, Never>?
     @State private var trackLocator = DesktopCollectionTrackLocator()
     @State private var songToLocate: Int?
     @State private var locateErrorMessage: String?
@@ -352,29 +353,132 @@ struct DesktopPlaylistDetailView: View {
     }
 
     private func playAll(shuffled: Bool, startingAt song: Song? = nil) async {
-        guard let currentPlaylist = playlist,
-              !isPreparingPlayback else {
+        guard let currentPlaylist = playlist else { return }
+
+        // A newer tap supersedes this one: it owns the queue, and this call must
+        // not touch the fill task or the error alert afterwards.
+        let request = UUID()
+        playRequestID = request
+        playbackErrorMessage = nil
+        defer { if playRequestID == request { playRequestID = nil } }
+
+        let trackIDs = currentPlaylist.trackIDs.map(\.id)
+
+        // Nothing in memory to start from: fetch before playing, as before.
+        guard !trackIDs.isEmpty, !songs.isEmpty else {
+            await playFullyFetchedCollection(
+                trackIDs: trackIDs,
+                currentPlaylist: currentPlaylist,
+                shuffled: shuffled,
+                startingAt: song,
+                request: request
+            )
             return
         }
 
-        isPreparingPlayback = true
-        playbackErrorMessage = nil
-        defer { isPreparingPlayback = false }
+        // `songs` holds only the pages loaded for display. Start from those so a
+        // row tap is not held behind the rest of a large playlist, then append
+        // the remainder in the background.
+        let loadedSongs = songs
+        let playlistID = currentPlaylist.id
+        let generation: Int?
+        if let song {
+            generation = await model.player.play(
+                song,
+                in: loadedSongs,
+                sourceID: currentPlaylist.id
+            )
+        } else {
+            generation = await model.player.playAll(
+                loadedSongs,
+                sourceID: currentPlaylist.id,
+                shuffled: shuffled
+            )
+        }
+        // Only the generation matters here: it is claimed in tap order, so a
+        // newer tap that already claimed makes this one stale. A newer tap that
+        // has not claimed yet is superseded when it does, and if it fails this
+        // fill still completes the queue that is playing.
+        guard let generation,
+              model.player.isCurrentQueueGeneration(generation) else { return }
 
+        queueFillTask?.cancel()
+        queueFillTask = Task { @MainActor in
+            do {
+                let completeSongs = try await model.api.songDetailsCollection(
+                    ids: trackIDs,
+                    prefetched: loadedSongs
+                )
+                try Task.checkCancellation()
+                // The full collection is in hand: cache it even when the queue
+                // fill below is dropped, so the next tap does not refetch it.
+                storeFullyLoadedTracks(completeSongs, for: playlistID)
+                // A newer queue won the race: the fill belongs to a playlist the
+                // user already left, so drop it rather than mutate their queue.
+                await model.player.appendQueueRemainder(
+                    completeSongs,
+                    alreadyLoaded: loadedSongs,
+                    generation: generation
+                )
+            } catch {
+                // Playback already started on the loaded pages, so a failed fill
+                // only leaves the queue short. Raising the play-all alert over a
+                // song that is playing fine would be worse than the gap.
+                return
+            }
+        }
+    }
+
+    /// Folds the fully fetched collection back into the view state, re-reading
+    /// the live playlist so removals and reorderings made while the fill was in
+    /// flight are not overwritten.
+    private func storeFullyLoadedTracks(_ completeSongs: [Song], for playlistID: Int) {
+        guard let latest = playlist,
+              latest.id == playlistID,
+              !latest.trackIDs.isEmpty else { return }
+
+        var byID = Dictionary(
+            completeSongs.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for track in songs where byID[track.id] == nil {
+            byID[track.id] = track
+        }
+
+        var ordered = latest.trackIDs.compactMap { byID[$0.id] }
+        let orderedIDs = Set(ordered.map(\.id))
+        ordered.append(contentsOf: songs.filter { !orderedIDs.contains($0.id) })
+
+        songs = ordered
+        loadedTrackOffset = latest.trackIDs.count
+        loadMoreTracksError = nil
+    }
+
+    private func playFullyFetchedCollection(
+        trackIDs: [Int],
+        currentPlaylist: Playlist,
+        shuffled: Bool,
+        startingAt song: Song?,
+        request: UUID
+    ) async {
         do {
-            let trackIDs = currentPlaylist.trackIDs.map(\.id)
-            let completeSongs = if trackIDs.isEmpty {
-                songs
-            } else {
-                try await model.api.songDetailsCollection(
+            // A playlist whose detail response embeds `tracks` without `trackIds`
+            // has nothing to fetch: play what is already there.
+            let completeSongs = trackIDs.isEmpty
+                ? songs
+                : try await model.api.songDetailsCollection(
                     ids: trackIDs,
                     prefetched: songs
                 )
-            }
             try Task.checkCancellation()
             guard playlist?.id == currentPlaylist.id else { return }
-            // Row playback must use the same complete collection as Play All.
-            // `songs` contains only the pages loaded for display (initially 100).
+            // The full collection is in hand: cache it even when a newer tap
+            // takes the queue, so the next tap does not refetch it.
+            storeFullyLoadedTracks(completeSongs, for: currentPlaylist.id)
+
+            // `playRequestID` belongs to the phase before a generation is
+            // claimed: a newer tap must win before either fetch calls `play`.
+            guard playRequestID == request else { return }
             if let song {
                 await model.player.play(
                     song,
@@ -391,6 +495,7 @@ struct DesktopPlaylistDetailView: View {
         } catch is CancellationError {
             return
         } catch {
+            guard playRequestID == request else { return }
             playbackErrorMessage = error.localizedDescription
         }
     }

@@ -384,7 +384,7 @@ struct MusicCollectionPrimaryActions: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(detailMetrics.usesAdaptiveHeader ? .regular : .large)
-                .disabled(tracks.isEmpty || isPreparingPlayback)
+                .disabled(tracks.isEmpty)
                 .accessibilityLabel("ui.player.shuffle")
 
                 Button {
@@ -417,7 +417,7 @@ struct MusicCollectionPrimaryActions: View {
                 .controlSize(detailMetrics.usesAdaptiveHeader ? .regular : .large)
                 .tint(primaryActionBackground)
                 .foregroundStyle(primaryActionForeground)
-                .disabled(tracks.isEmpty || isPreparingPlayback)
+                .disabled(tracks.isEmpty)
 
                 Button(action: onToggleSaved) {
                     Image(

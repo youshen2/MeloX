@@ -54,6 +54,7 @@ struct Downloads {
     var onOutgoingClock: (() -> Void)?
     var loadedPosition: Double?
     var loadedAutoplay: Bool?
+    func play() { loadedAutoplay = true }
     func unload() {
         // The real engine pauses the outgoing deck before clearing it. A
         // playing -> paused transition publishes its final playback sample.
@@ -104,6 +105,7 @@ struct Downloads {
     let downloads = Downloads()
     let nowPlayingSession = Session()
     func cancelAutoMixPreparation() {}
+    func cancelNextTrackPreparation() {}
     func resolveCurrentSongAudioAvailability(for song: Song, generation: Int) {}
     func resetBeatAnalysis() {}
     func updateNowPlayingState() {}

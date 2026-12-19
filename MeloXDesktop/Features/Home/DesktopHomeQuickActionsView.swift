@@ -99,7 +99,6 @@ struct DesktopHomeQuickActionsView: View {
     let cardWidth: CGFloat
     let spacing: CGFloat
     let visibleItemCount: Int
-    let trailingOverlayInset: CGFloat
 
     @State private var activeAction: DesktopHomeQuickAction?
     @State private var errorMessage: String?
@@ -112,8 +111,7 @@ struct DesktopHomeQuickActionsView: View {
                 items: DesktopHomeQuickAction.allCases,
                 cardWidth: cardWidth,
                 spacing: spacing,
-                visibleItemCount: visibleItemCount,
-                trailingOverlayInset: trailingOverlayInset
+                visibleItemCount: visibleItemCount
             ) { action in
                 DesktopHomeQuickActionButton(
                     action: action,
@@ -152,11 +150,7 @@ struct DesktopHomeQuickActionsView: View {
             }
         case .privateRadar:
             guard presentLoginIfNeeded() else { return }
-            guard let playlist = privateRadarPlaylist else {
-                errorMessage = L10n.string("ui.home.error.no_private_radar")
-                return
-            }
-            model.ui.navigate(to: .playlist(playlist.id))
+            model.ui.navigate(to: .playlist(Playlist.privateRadarID))
         case .heartMode:
             guard presentLoginIfNeeded() else { return }
             startPlayback(action)
@@ -223,12 +217,7 @@ struct DesktopHomeQuickActionsView: View {
 
     private var privateRadarPlaylist: Playlist? {
         model.home.privateRadarPlaylist
-            ?? model.library.favoritePlaylists.first {
-                $0.name.localizedCaseInsensitiveContains("雷达")
-            }
-            ?? model.home.recommendedPlaylists.first {
-                $0.name.localizedCaseInsensitiveContains("雷达")
-            }
+            ?? model.library.favoritePlaylists.first { $0.id == Playlist.privateRadarID }
     }
 
     private func artworkURL(

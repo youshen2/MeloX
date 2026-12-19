@@ -260,10 +260,17 @@ struct DesktopFloatingLyricsWindow: View {
                     Button {
                         model.player.togglePlayback()
                     } label: {
-                        Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: controlSize, height: controlSize)
-                            .contentShape(.rect)
+                        Group {
+                            if model.player.isLoading {
+                                ProgressView()
+                                    .controlSize(.mini)
+                            } else {
+                                Image(systemName: model.player.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 11, weight: .semibold))
+                            }
+                        }
+                        .frame(width: controlSize, height: controlSize)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.red)

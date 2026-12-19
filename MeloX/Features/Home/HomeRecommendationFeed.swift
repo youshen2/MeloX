@@ -183,13 +183,13 @@ struct HomeRecommendationFeed {
         sections.contains { $0.slot == slot }
     }
 
-    var firstRadarPlaylist: Playlist? {
+    var privateRadarPlaylist: Playlist? {
         guard let section = sections.first(
             where: { $0.slot == .radarPlaylists }
         ), case .playlists(let playlists) = section.content else {
             return nil
         }
-        return playlists.first
+        return playlists.first { $0.id == Playlist.privateRadarID }
     }
 
     private static func slot(

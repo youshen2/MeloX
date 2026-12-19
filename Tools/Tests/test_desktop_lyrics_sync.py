@@ -26,6 +26,7 @@ struct LyricsSongMetadata {
     init(song: Song) { id = song.id }
 }
 struct ResolvedLyrics {
+    let plainText: String? = nil
     let lines: [LyricLine]
     let source: LyricSource
 }

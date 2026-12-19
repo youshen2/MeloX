@@ -28,6 +28,7 @@ def method(path, signature):
 HARNESS = r'''
 import Foundation
 
+enum L10n { static func string(_ key: String) -> String { key } }
 struct Song: Equatable { let id: Int }
 struct TrackID { let id: Int }
 struct Playlist { let id: Int; let trackIDs: [TrackID] }
@@ -51,21 +52,31 @@ enum Failure: Error { case offline }
     var selectedID: Int?
     var sourceID: Int?
     var calls = 0
-    func play(_ song: Song, in songs: [Song], sourceID: Int?) async {
+    @discardableResult func play(_ song: Song, in songs: [Song], sourceID: Int?) async -> Int? {
         queue = songs; selectedID = song.id; self.sourceID = sourceID; calls += 1
+        return calls
+    }
+    func isCurrentQueueGeneration(_ generation: Int) -> Bool { calls == generation }
+    func appendQueueRemainder(_ songs: [Song], alreadyLoaded: [Song], generation: Int) async {
+        guard isCurrentQueueGeneration(generation) else { return }
+        queue.append(contentsOf: songs.dropFirst(alreadyLoaded.count))
     }
     var requestedShuffle = false
-    func playAll(_ songs: [Song], sourceID: Int?, shuffled: Bool) async {
+    @discardableResult func playAll(_ songs: [Song], sourceID: Int?, shuffled: Bool) async -> Int? {
         requestedShuffle = shuffled
         queue = songs; selectedID = songs.first?.id
         self.sourceID = sourceID; calls += 1
+        return calls
     }
 }
 @MainActor final class Model { let api = API(); let player = Player() }
 @MainActor final class PlaylistView {
     var playlist: Playlist? = Playlist(id: 7, trackIDs: (1...300).map { TrackID(id: $0) })
     var songs = (1...100).map { Song(id: $0) }
-    var isPreparingPlayback = false
+    var playRequestID: UUID?
+    var queueFillTask: Task<Void, Never>?
+    var loadedTrackOffset = 0
+    var loadMoreTracksError: String?
     var playbackErrorMessage: String?
     let model = Model()
     // PLAYLIST
@@ -84,16 +95,37 @@ enum Failure: Error { case offline }
 }
 @main struct Checks {
     @MainActor static func main() async {
+        var queue = PlaybackQueue()
+        let tracks = (1...4).map { Song(id: $0) }
+        for order: [Int]? in [nil, [3, 1, 0, 2]] {
+            for index in tracks.indices {
+                for wraps in [false, true] {
+                    queue.replace(with: tracks, startingAt: index, shuffleOrder: order)
+                    let predicted = queue.nextSong(wraps: wraps)
+                    let advanced = queue.move(by: 1, wraps: wraps)
+                    precondition(predicted == (advanced ? queue.currentSong : nil))
+                }
+            }
+        }
+        queue.replace(with: tracks, startingAt: 0)
+        queue.insertNext(Song(id: 99))
+        precondition(queue.nextSong(wraps: false)?.id == 99)
+        print("PASS: preload follows queue edits, shuffle and repeat-all")
+
         let view = PlaylistView()
-        view.model.api.onRequest = { precondition(view.isPreparingPlayback) }
+        view.model.api.onRequest = {
+            precondition(view.model.player.selectedID == 80 && view.model.player.queue.count == 100)
+        }
         let row = Row(model: view.model)
         row.onPlaySong = { song in await view.play(song.id) }
         await row.activate()
+        await view.queueFillTask?.value
+        view.model.api.onRequest = nil
         precondition(view.model.player.queue.map(\.id) == Array(1...300))
         precondition(view.model.player.selectedID == 80)
         precondition(view.model.player.sourceID == 7)
         precondition(view.model.api.batches == [Array(101...200), Array(201...300)])
-        precondition(!view.isPreparingPlayback)
+        precondition(view.songs.count == 300)
         print("PASS: row activation resolves all 300 songs, preserving selected song and order")
 
         await view.playAllTracks()
@@ -108,12 +140,17 @@ enum Failure: Error { case offline }
         let failed = PlaylistView()
         failed.model.api.fails = true
         await failed.play(80)
-        precondition(failed.model.player.calls == 0)
+        await failed.queueFillTask?.value
+        precondition(failed.model.player.selectedID == 80 && failed.model.player.queue.count == 100)
+        precondition(failed.playbackErrorMessage == nil)
+        failed.songs = []
+        await failed.playAllTracks()
+        precondition(failed.model.player.calls == 1)
         precondition(failed.playbackErrorMessage != nil)
-        precondition(!failed.isPreparingPlayback)
         print("PASS: hydration failure leaves the queue intact and reports the error")
 
         let changed = PlaylistView()
+        changed.songs = []
         changed.model.api.onRequest = { changed.playlist = Playlist(id: 9, trackIDs: []) }
         await changed.play(80)
         precondition(changed.model.player.calls == 0)
@@ -133,14 +170,18 @@ class PlaylistQueueTests(unittest.TestCase):
     def test_complete_playlist_queue(self):
         source = HARNESS.replace("// COLLECTION", method(
             "MeloXDesktop/Core/Networking/NeteaseAPI.swift", "    func songDetailsCollection("))
-        source = source.replace("// PLAYLIST", method(
-            "MeloXDesktop/Features/Detail/DesktopPlaylistDetailView.swift", "    private func playAll("))
+        detail = "MeloXDesktop/Features/Detail/DesktopPlaylistDetailView.swift"
+        source = source.replace("// PLAYLIST", "\n".join(
+            method(detail, f"    private func {name}(")
+            for name in ("playAll", "storeFullyLoadedTracks", "playFullyFetchedCollection")
+        ))
         source = source.replace("// ROW", method(
             "MeloXDesktop/Shared/DesktopTrackRow.swift", "    private func playSong("))
         # Keep artifacts for inspection; never recursively remove directories.
         path = Path(tempfile.mkdtemp(prefix="melox-queue-checks-", dir=ARTIFACTS))
         (path / "Checks.swift").write_text(source)
         subprocess.run(["swiftc", "-parse-as-library", str(path / "Checks.swift"),
+                        str(ROOT / "MeloXDesktop/Core/Playback/Queue/PlaybackQueue.swift"),
                         "-o", str(path / "checks")], check=True)
         subprocess.run([str(path / "checks")], check=True)
 

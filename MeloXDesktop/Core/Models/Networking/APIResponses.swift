@@ -161,7 +161,9 @@ struct SearchPayload: Decodable {
 }
 
 struct DailySongsResponse: Decodable {
-    let data: DailySongsData
+    let code: Int
+    let message: String?
+    let data: DailySongsData?
 }
 
 struct DailySongsData: Decodable {

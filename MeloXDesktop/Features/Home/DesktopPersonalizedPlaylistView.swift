@@ -264,7 +264,7 @@ struct DesktopPersonalizedPlaylistView: View {
         do {
             let loadedSongs = try await fetchSongs(afresh: false)
             try Task.checkCancellation()
-            guard !loadedSongs.isEmpty else {
+            guard kind == .dailySongs || !loadedSongs.isEmpty else {
                 throw DesktopPersonalizedPlaylistError.emptyRecommendations(
                     kind.title
                 )

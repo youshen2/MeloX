@@ -289,26 +289,46 @@ struct SearchView: View {
             let result = try await api.search(keywords, kind: request.kind)
             guard !Task.isCancelled else { return }
             apply(result)
-
-            if request.kind == .songs, !songs.isEmpty {
-                let details = try? await api.songDetails(ids: songs.map(\.id))
-                guard !Task.isCancelled else { return }
-                if let details, !details.isEmpty {
-                    songs = details
-                }
-            }
-            resultCache.insert(
-                SearchPayload(songs: songs, albums: albums, artists: artists, playlists: playlists, podcasts: podcasts),
-                for: keywords,
-                kind: request.kind
-            )
             phase = .loaded
             completedRequest = request
+            cacheResults(for: keywords, kind: request.kind)
+
+            guard request.kind == .songs, !songs.isEmpty else { return }
+            let requestedSongs = songs
+            let requestedIDs = requestedSongs.map(\.id)
+            let details = try? await api.songDetails(ids: requestedIDs)
+            // `songDetails` can outlive this search: a new query or kind cancels
+            // this task, a finished newer search replaces `completedRequest`, and
+            // anything that rewrote `songs` means the rows on screen are no longer
+            // the ones we asked details for.
+            guard !Task.isCancelled,
+                  completedRequest == request,
+                  songs.map(\.id) == requestedIDs,
+                  let details, !details.isEmpty else { return }
+            // Merge rather than replace: a response that omits an id must not
+            // make a row the user is already looking at disappear.
+            var detailsByID = Dictionary(
+                details.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            for song in requestedSongs where detailsByID[song.id] == nil {
+                detailsByID[song.id] = song
+            }
+            songs = requestedIDs.compactMap { detailsByID[$0] }
+            cacheResults(for: keywords, kind: request.kind)
         } catch is CancellationError {
             return
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    private func cacheResults(for keywords: String, kind: SearchKind) {
+        resultCache.insert(
+            SearchPayload(songs: songs, albums: albums, artists: artists, playlists: playlists, podcasts: podcasts),
+            for: keywords,
+            kind: kind
+        )
     }
 
     private func apply(_ result: SearchPayload) {

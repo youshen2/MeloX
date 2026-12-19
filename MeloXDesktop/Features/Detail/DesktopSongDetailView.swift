@@ -23,10 +23,18 @@ struct DesktopSongDetailView: View {
     @State private var song: Song?
     @State private var lyrics: [LyricLine] = []
     @State private var similarSongs: [Song] = []
+    @State private var hotComments: [SongComment] = []
     @State private var comments: [SongComment] = []
+    @State private var commentCount = 0
     @State private var selectedTab: DesktopSongDetailTab = .details
     @State private var isLoading = true
     @State private var errorMessage: String?
+
+    @State private var expandedCommentIDs: Set<Int64> = []
+    @State private var floorThreads: [Int64: SongCommentFloorThread] = [:]
+    @State private var floorLoadingIDs: Set<Int64> = []
+    @State private var floorErrorMessages: [Int64: String] = [:]
+    @State private var floorTasks: [Int64: Task<Void, Never>] = [:]
 
     var body: some View {
         Group {
@@ -79,6 +87,7 @@ struct DesktopSongDetailView: View {
         }
         .navigationTitle(song?.name ?? L10n.string("ui.common.songs"))
         .task(id: songID) { await load() }
+        .onDisappear { cancelAllFloors() }
     }
 
     @ViewBuilder
@@ -112,39 +121,26 @@ struct DesktopSongDetailView: View {
                 }
             }
         case .comments:
-            if comments.isEmpty {
+            if hotComments.isEmpty, comments.isEmpty {
                 ContentUnavailableView("ui.comments.empty", systemImage: "bubble.left")
                     .frame(maxWidth: .infinity, minHeight: 260)
             } else {
-                LazyVStack(spacing: 0) {
-                    ForEach(comments) { comment in
-                        HStack(alignment: .top, spacing: 12) {
-                            DesktopCircularArtworkView(url: comment.user.artworkURL)
-                                .frame(width: 36, height: 36)
-                            VStack(alignment: .leading, spacing: 5) {
-                                HStack {
-                                    Text(comment.user.nickname)
-                                        .fontWeight(.semibold)
-                                    Spacer()
-                                    Text(comment.timeDescription ?? "")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Text(comment.content)
-                                    .textSelection(.enabled)
-                                if comment.likedCount > 0 {
-                                    Label(
-                                        comment.likedCount.formatted(
-                                            .number.locale(L10n.locale)
-                                        ),
-                                        systemImage: "hand.thumbsup"
-                                    )
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if !hotComments.isEmpty {
+                        commentSectionHeader(L10n.string("ui.comments.popular"))
+                        ForEach(hotComments) { comment in
+                            commentItem(comment)
+                            Divider()
                         }
-                        .padding(.vertical, 13)
+                    }
+
+                    commentSectionHeader(
+                        commentCount > 0
+                            ? L10n.format("ui.comments.latest_count", commentCount)
+                            : L10n.string("ui.comments.latest")
+                    )
+                    ForEach(comments) { comment in
+                        commentItem(comment)
                         Divider()
                     }
                 }
@@ -152,9 +148,36 @@ struct DesktopSongDetailView: View {
         }
     }
 
+    private func commentSectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, 18)
+            .padding(.bottom, 6)
+    }
+
+    private func commentItem(_ comment: SongComment) -> some View {
+        DesktopSongCommentListItem(
+            comment: comment,
+            thread: floorThreads[comment.id],
+            isLoading: floorLoadingIDs.contains(comment.id),
+            error: floorErrorMessages[comment.id],
+            isExpanded: expandedCommentIDs.contains(comment.id),
+            toggleReplies: { toggleReplies(for: comment.id) },
+            loadMore: { loadMoreFloor(parentCommentID: comment.id) }
+        )
+    }
+
     private func load() async {
         isLoading = true
         errorMessage = nil
+        cancelAllFloors()
+        expandedCommentIDs.removeAll()
+        floorThreads.removeAll()
+        floorErrorMessages.removeAll()
+        hotComments.removeAll()
+        comments.removeAll()
+        commentCount = 0
         do {
             guard let loadedSong = try await model.api.songDetails(ids: [songID]).first else {
                 throw APIError.invalidResponse
@@ -166,11 +189,98 @@ struct DesktopSongDetailView: View {
             lyrics = (try? await loadedLyrics) ?? []
             similarSongs = (try? await loadedSimilar) ?? []
             if let response = try? await loadedComments {
-                comments = response.hotComments + response.comments
+                hotComments = response.hotComments
+                comments = response.comments
+                commentCount = response.total
             }
         } catch {
             errorMessage = error.localizedDescription
         }
         isLoading = false
+    }
+
+    private func toggleReplies(for commentID: Int64) {
+        if expandedCommentIDs.contains(commentID) {
+            expandedCommentIDs.remove(commentID)
+            cancelFloor(parentCommentID: commentID)
+        } else {
+            expandedCommentIDs.insert(commentID)
+            loadFloor(parentCommentID: commentID)
+        }
+    }
+
+    private func loadFloor(parentCommentID: Int64) {
+        guard floorThreads[parentCommentID] == nil,
+              !floorLoadingIDs.contains(parentCommentID) else { return }
+        floorLoadingIDs.insert(parentCommentID)
+        floorErrorMessages[parentCommentID] = nil
+        let songID = songID
+        floorTasks[parentCommentID] = Task { @MainActor in
+            defer { floorLoadingIDs.remove(parentCommentID) }
+            do {
+                let response = try await model.api.songCommentReplies(
+                    songID: songID,
+                    parentCommentID: parentCommentID
+                )
+                try Task.checkCancellation()
+                floorThreads[parentCommentID] = SongCommentFloorThread(
+                    parentCommentID: parentCommentID,
+                    ownerComment: response.data.ownerComment,
+                    comments: response.data.comments,
+                    hasMore: response.data.hasMore && !response.data.comments.isEmpty,
+                    totalCount: response.data.totalCount
+                )
+            } catch is CancellationError {
+                return
+            } catch {
+                floorErrorMessages[parentCommentID] = error.localizedDescription
+            }
+        }
+    }
+
+    private func loadMoreFloor(parentCommentID: Int64) {
+        guard var thread = floorThreads[parentCommentID],
+              thread.hasMore,
+              !floorLoadingIDs.contains(parentCommentID) else { return }
+        floorLoadingIDs.insert(parentCommentID)
+        floorErrorMessages[parentCommentID] = nil
+        let songID = songID
+        let time = Int64(thread.comments.last?.time ?? -1)
+        floorTasks[parentCommentID] = Task { @MainActor in
+            defer { floorLoadingIDs.remove(parentCommentID) }
+            do {
+                let response = try await model.api.songCommentReplies(
+                    songID: songID,
+                    parentCommentID: parentCommentID,
+                    time: time
+                )
+                try Task.checkCancellation()
+                guard var current = floorThreads[parentCommentID] else { return }
+                let loadedIDs = Set(current.comments.map(\.id))
+                let newReplies = response.data.comments.filter {
+                    !loadedIDs.contains($0.id)
+                }
+                current.comments.append(contentsOf: newReplies)
+                current.totalCount = response.data.totalCount
+                current.hasMore = response.data.hasMore && !newReplies.isEmpty
+                floorThreads[parentCommentID] = current
+            } catch is CancellationError {
+                return
+            } catch {
+                floorErrorMessages[parentCommentID] = error.localizedDescription
+            }
+        }
+    }
+
+    private func cancelFloor(parentCommentID: Int64) {
+        floorTasks[parentCommentID]?.cancel()
+        floorTasks[parentCommentID] = nil
+        floorLoadingIDs.remove(parentCommentID)
+    }
+
+    private func cancelAllFloors() {
+        for task in floorTasks.values { task.cancel() }
+        floorTasks.removeAll()
+        floorLoadingIDs.removeAll()
     }
 }

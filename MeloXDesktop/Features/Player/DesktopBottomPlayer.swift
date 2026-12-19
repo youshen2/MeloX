@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 /// Renders one persistent player above the sidebar's native tab host.
@@ -7,23 +8,11 @@ struct DesktopGlobalBottomPlayer: View {
 
     var body: some View {
         if model.player.currentSong != nil {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                DesktopBottomPlayer()
-                    .frame(width: DesktopBottomPlayerMetrics.outerWidth)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.leading, 24)
-            .padding(.trailing, 24 + reservedTrailingWidth)
-            .padding(.bottom, 10)
+            DesktopBottomPlayer()
+                .frame(maxWidth: DesktopBottomPlayerMetrics.outerWidth)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 10)
         }
-    }
-
-    private var reservedTrailingWidth: CGFloat {
-        model.ui.inspector == nil
-            ? 0
-            : DesktopMainWindowMetrics.playerSidePanelWidth
     }
 }
 
@@ -48,6 +37,7 @@ struct DesktopTabBottomPlayerInset: View {
 
 struct DesktopBottomPlayer: View {
     @Environment(DesktopAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isVolumeExpanded = false
 
     var body: some View {
@@ -114,37 +104,46 @@ struct DesktopBottomPlayer: View {
                 Color.clear
                     .frame(width: DesktopBottomPlayerMetrics.clusterSpacing)
 
-                if !isVolumeExpanded {
-                    inspectorButton(
-                        .lyrics,
-                        systemImage: "quote.bubble",
-                        title: L10n.string("ui.desktop.commands.show_lyrics")
-                    )
-
-                    Color.clear.frame(
-                        width: DesktopBottomPlayerMetrics
-                            .trailingControlSpacing
-                    )
-
-                    inspectorButton(
-                        .queue,
-                        systemImage: "list.bullet",
-                        title: L10n.string("ui.desktop.commands.show_queue")
-                    )
-
-                    Color.clear.frame(
-                        width: DesktopBottomPlayerMetrics
-                            .trailingControlSpacing
-                    )
-                }
-
-                DesktopVolumeControl(isExpanded: $isVolumeExpanded)
+                trailingControls
             }
             .padding(.horizontal, DesktopBottomPlayerMetrics.horizontalInset)
-            .frame(
-                width: DesktopBottomPlayerMetrics.outerWidth,
-                height: DesktopBottomPlayerMetrics.outerHeight
-            )
+            .frame(height: DesktopBottomPlayerMetrics.outerHeight)
+        }
+    }
+
+    private var trailingControls: some View {
+        let spacing = DesktopBottomPlayerMetrics.trailingControlSpacing
+        let volumeSlot = DesktopBottomPlayerMetrics.trailingControlWidth + spacing
+        let expanded = isVolumeExpanded && model.playbackVolume.isControlVisible
+
+        return ZStack(alignment: .trailing) {
+            HStack(spacing: spacing) {
+                inspectorButton(
+                    .lyrics,
+                    systemImage: "quote.bubble",
+                    title: L10n.string("ui.desktop.commands.show_lyrics")
+                )
+
+                inspectorButton(
+                    .queue,
+                    systemImage: "list.bullet",
+                    title: L10n.string("ui.desktop.commands.show_queue")
+                )
+
+                DesktopAirPlayPicker()
+                    .frame(width: DesktopBottomPlayerMetrics.trailingControlWidth, height: 36)
+                    .help("AirPlay")
+            }
+            .padding(.trailing, model.playbackVolume.isControlVisible ? volumeSlot : 0)
+            .opacity(expanded ? 0 : 1)
+            .allowsHitTesting(!expanded)
+            .accessibilityHidden(expanded)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: expanded)
+
+            DesktopVolumeControl(isExpanded: $isVolumeExpanded)
+        }
+        .onChange(of: model.playbackVolume.isControlVisible) { _, visible in
+            if !visible { isVolumeExpanded = false }
         }
     }
 
@@ -161,7 +160,7 @@ struct DesktopBottomPlayer: View {
             Image(systemName: systemImage)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(isSelected ? Color.red : Color.primary)
-                .frame(width: 36, height: 36)
+                .frame(width: DesktopBottomPlayerMetrics.trailingControlWidth, height: 36)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -173,4 +172,18 @@ struct DesktopBottomPlayer: View {
                 : L10n.string("ui.common.not_selected")
         )
     }
+}
+
+/// Leave the picker on the same default audio route as the sample-buffer
+/// renderers, including both decks during an AutoMix transition.
+private struct DesktopAirPlayPicker: NSViewRepresentable {
+    func makeNSView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.isRoutePickerButtonBordered = false
+        picker.setRoutePickerButtonColor(.labelColor, for: .normal)
+        picker.setRoutePickerButtonColor(.systemRed, for: .active)
+        return picker
+    }
+
+    func updateNSView(_ picker: AVRoutePickerView, context: Context) {}
 }
