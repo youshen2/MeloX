@@ -19,6 +19,7 @@ struct LyricRubyText: View {
     let rendererStyle: LyricGlowTextRenderer.Style
     let appliesTimingEffects: Bool
     let timingEffectsStrength: Double
+    var entrance: LyricWordEntrance? = nil
 
     var body: some View {
         VStack(
@@ -76,7 +77,8 @@ struct LyricRubyText: View {
                             row.originalTrailingVisualOverflow
                     ),
                     appliesTimingEffects: appliesTimingEffects,
-                    timingEffectsStrength: timingEffectsStrength
+                    timingEffectsStrength: timingEffectsStrength,
+                    entrance: entrance
                 )
             )
             .transaction { $0.animation = nil }
@@ -111,7 +113,8 @@ struct LyricRubyText: View {
                     trailingVisualOverflow:
                         row.romanizationTrailingVisualOverflow,
                     appliesTimingEffects: appliesTimingEffects,
-                    timingEffectsStrength: timingEffectsStrength
+                    timingEffectsStrength: timingEffectsStrength,
+                    entrance: entrance
                 )
             )
             .transaction { $0.animation = nil }
