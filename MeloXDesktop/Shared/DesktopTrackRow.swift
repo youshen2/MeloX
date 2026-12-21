@@ -1,4 +1,57 @@
+import AppKit
 import SwiftUI
+
+struct DesktopTrackSelection {
+    private(set) var ids: Set<Int> = []
+    private var anchor: (index: Int, id: Int)?
+
+    mutating func selectOnly(at index: Int, id: Int) {
+        ids = [id]
+        anchor = (index, id)
+    }
+
+    mutating func select(at index: Int, in songs: [Song], modifiers: NSEvent.ModifierFlags) {
+        guard songs.indices.contains(index) else { return }
+        let id = songs[index].id
+        if modifiers.contains(.shift) {
+            let start: Int
+            if let anchor, songs.indices.contains(anchor.index), songs[anchor.index].id == anchor.id {
+                start = anchor.index
+            } else if let anchor, let fallback = songs.firstIndex(where: { $0.id == anchor.id }) {
+                start = fallback
+            } else {
+                selectOnly(at: index, id: id)
+                return
+            }
+            let range = songs[min(start, index)...max(start, index)].map(\.id)
+            if modifiers.contains(.command) {
+                ids.formUnion(range)
+            } else {
+                ids = Set(range)
+            }
+        } else if modifiers.contains(.command) {
+            ids.formSymmetricDifference([id])
+            anchor = ids.isEmpty ? nil : (index, id)
+        } else {
+            selectOnly(at: index, id: id)
+        }
+    }
+
+    mutating func clear() {
+        self = Self()
+    }
+
+    func selected(in songs: [Song]) -> [Song] {
+        var remaining = ids
+        return songs.filter { remaining.remove($0.id) != nil }
+    }
+
+    func targets(for song: Song, in songs: [Song]) -> [Song] {
+        guard ids.contains(song.id) else { return [song] }
+        let visible = selected(in: songs)
+        return visible.count > 1 && visible.contains(where: { $0.id == song.id }) ? visible : [song]
+    }
+}
 
 struct DesktopTrackRow: View {
     @Environment(DesktopAppModel.self) private var model
@@ -7,13 +60,15 @@ struct DesktopTrackRow: View {
     let song: Song
     let index: Int
     let songs: [Song]
+    @Binding var selection: DesktopTrackSelection
     var sourceID: Int?
     var showsArtwork = false
     var albumArtworkURL: URL? = nil
     // Default to compact metadata with artwork; collections can opt in.
     var showsAlbumColumn: Bool? = nil
     var displayNumber: String?
-    var onRemoveSong: ((Song) -> Void)?
+    var onRemoveSongs: (([Song]) -> Void)?
+    var onUnlikeSongs: (([Song]) -> Void)?
     var onPlaySong: ((Song) async -> Void)?
     var isHighlighted = false
     var onDeleteFromCloud: (() -> Void)?
@@ -21,6 +76,10 @@ struct DesktopTrackRow: View {
     @State private var isHovered = false
     @State private var showsPlaylistCreation = false
     @State private var playlistError: String?
+
+    @FocusState private var rowFocused: Bool
+
+    private var isSelected: Bool { selection.ids.contains(song.id) }
 
     private var isCurrent: Bool {
         model.player.currentSong?.id == song.id
@@ -40,6 +99,7 @@ struct DesktopTrackRow: View {
         .background(
             isHighlighted
                 ? Color.accentColor.opacity(0.16)
+                : isSelected ? Color.primary.opacity(0.08)
                 : isHovered ? Color.primary.opacity(0.045) : .clear,
             in: .rect(cornerRadius: 8)
         )
@@ -71,13 +131,10 @@ struct DesktopTrackRow: View {
                     .frame(width: 42, height: 42)
                     .scaleEffect(isHovered ? 1.025 : 1)
                     .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
 
-            Button {
-                Task {
-                    await playSong()
-                }
-            } label: {
+            Button(action: startPlayback) {
                 ZStack {
                     if isHovered || isCurrent {
                         Image(
@@ -92,7 +149,9 @@ struct DesktopTrackRow: View {
                     }
                 }
                 .font(.system(size: 12, weight: .semibold))
-                .frame(width: 24)
+                .frame(width: 36, height: showsArtwork ? 54 : 46)
+                .contentShape(.rect)
+                .pointerStyle(.link)
                 .animation(
                     reduceMotion ? nil : .easeOut(duration: 0.14),
                     value: isHovered
@@ -106,6 +165,7 @@ struct DesktopTrackRow: View {
                     .font(.system(size: 13.5, weight: isCurrent ? .semibold : .regular))
                     .foregroundStyle(isCurrent ? .red : .primary)
                     .lineLimit(1)
+                    .allowsHitTesting(false)
                 DesktopMusicCredits(artists: song.artists, linksEnabled: !song.isPodcastProgram)
                     .font(.system(size: 11.5))
                     .lineLimit(1)
@@ -124,19 +184,41 @@ struct DesktopTrackRow: View {
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 42, alignment: .trailing)
+                .allowsHitTesting(false)
 
             songMenu
-                .opacity(isHovered || isCurrent ? 1 : 0.16)
+                .opacity(isHovered || isCurrent || isSelected ? 1 : 0.16)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: showsArtwork ? 54 : 46)
-        .contentShape(.rect)
-        .onTapGesture(count: 2) {
-            Task {
-                await playSong()
-            }
+        .background {
+            Color.clear
+                .contentShape(.rect)
+                .onTapGesture(perform: selectRow)
+                .simultaneousGesture(TapGesture(count: 2).onEnded { startPlayback() })
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($rowFocused)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .onKeyPress(.delete) {
+            let targets = selection.selected(in: songs)
+            guard !targets.isEmpty, let action = onRemoveSongs ?? onUnlikeSongs else { return .ignored }
+            action(targets)
+            return .handled
         }
         .contextMenu { songMenuContent }
+    }
+
+    private func selectRow() {
+        selection.select(at: index, in: songs, modifiers: NSEvent.modifierFlags)
+        rowFocused = true
+    }
+
+    private func startPlayback() {
+        selection.selectOnly(at: index, id: song.id)
+        rowFocused = true
+        Task { await playSong() }
     }
 
     private func playSong() async {
@@ -190,20 +272,29 @@ struct DesktopTrackRow: View {
             }
         }
 
-        if let onRemoveSong {
-            Button("ui.playlists.remove_song", systemImage: "minus.circle", role: .destructive) {
-                onRemoveSong(song)
+        let targets = selection.targets(for: song, in: songs)
+        if let onRemoveSongs {
+            let title: LocalizedStringKey = targets.count > 1
+                ? "ui.playlists.remove_selected" : "ui.playlists.remove_song"
+            Button(title, systemImage: "minus.circle", role: .destructive) {
+                onRemoveSongs(targets)
             }
         }
 
         Divider()
-        Button(
-            model.library.contains(song: song)
-                ? L10n.string("ui.song.unlike")
-                : L10n.string("ui.song.like"),
-            systemImage: model.library.contains(song: song) ? "star.fill" : "star"
-        ) {
-            model.library.toggle(song: song)
+        if let onUnlikeSongs, targets.count > 1 {
+            Button("ui.song.unlike_selected", systemImage: "star.slash", role: .destructive) {
+                onUnlikeSongs(targets)
+            }
+        } else {
+            Button(
+                model.library.contains(song: song)
+                    ? L10n.string("ui.song.unlike")
+                    : L10n.string("ui.song.like"),
+                systemImage: model.library.contains(song: song) ? "star.fill" : "star"
+            ) {
+                model.library.toggle(song: song)
+            }
         }
         Button("ui.common.download", systemImage: "arrow.down.circle") {
             model.downloads.start(song, quality: model.settings.quality)

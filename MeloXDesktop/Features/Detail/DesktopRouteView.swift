@@ -269,6 +269,7 @@ struct DesktopCollectionHeader: View {
 }
 
 struct DesktopCollectionTrackList: View {
+    @State private var trackSelection = DesktopTrackSelection()
     let songs: [Song]
     let sourceID: Int?
     var showsArtwork = false
@@ -277,7 +278,7 @@ struct DesktopCollectionTrackList: View {
     var usesTrackNumbers = false
     var groupsByDisc = false
     var footer: (() -> AnyView)? = nil
-    var onRemoveSong: ((Song) -> Void)?
+    var onRemoveSongs: (([Song]) -> Void)?
     var onPlaySong: ((Song) async -> Void)?
     var highlightedSongID: Int?
 
@@ -315,6 +316,10 @@ struct DesktopCollectionTrackList: View {
                 footer()
             }
         }
+        .onChange(of: sourceID) { trackSelection.clear() }
+        .onChange(of: songs.map(\.id)) { old, new in
+            if !new.starts(with: old) { trackSelection.clear() }
+        }
     }
 
     @ViewBuilder
@@ -323,6 +328,7 @@ struct DesktopCollectionTrackList: View {
             song: entry.song,
             index: entry.index,
             songs: songs,
+            selection: $trackSelection,
             sourceID: sourceID,
             showsArtwork: showsArtwork,
             albumArtworkURL: albumArtworkURL,
@@ -330,7 +336,7 @@ struct DesktopCollectionTrackList: View {
             displayNumber: usesTrackNumbers
                 ? String(entry.song.trackNumber ?? entry.index + 1)
                 : nil,
-            onRemoveSong: onRemoveSong,
+            onRemoveSongs: onRemoveSongs,
             onPlaySong: onPlaySong,
             isHighlighted: entry.id == highlightedSongID
         )

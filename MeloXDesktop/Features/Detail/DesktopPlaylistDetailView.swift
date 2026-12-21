@@ -7,7 +7,7 @@ struct DesktopPlaylistDetailView: View {
 
     @State private var playlist: Playlist?
     @State private var showsOrder = false
-    @State private var pendingRemoval: Song?
+    @State private var pendingRemoval: [Song]?
     @State private var isRemovingTrack = false
     @State private var removalError: String?
 
@@ -75,7 +75,7 @@ struct DesktopPlaylistDetailView: View {
                                         }
                                     )
                                 } : nil,
-                                onRemoveSong: model.library.canDelete(playlist)
+                                onRemoveSongs: model.library.canDelete(playlist)
                                     && !isLoadingMoreTracks && songToLocate == nil
                                     ? { pendingRemoval = $0 }
                                     : nil,
@@ -133,20 +133,24 @@ struct DesktopPlaylistDetailView: View {
         )
         .disabled(isRemovingTrack)
         .confirmationDialog(
-            "ui.playlists.remove_song",
+            removalTitle,
             isPresented: Binding(
                 get: { pendingRemoval != nil },
                 set: { if !$0 { pendingRemoval = nil } }
             ),
             titleVisibility: .visible,
             presenting: pendingRemoval
-        ) { song in
-            Button("ui.playlists.remove_song", role: .destructive) {
-                Task { await removeSong(song) }
+        ) { selected in
+            Button(removalTitle, role: .destructive) {
+                Task { await removeSongs(selected) }
             }
             Button("ui.common.cancel", role: .cancel) {}
-        } message: { song in
-            Text(L10n.format("ui.playlists.remove_song.message", song.name))
+        } message: { selected in
+            if selected.count == 1, let song = selected.first {
+                Text(L10n.format("ui.playlists.remove_song.message", song.name))
+            } else {
+                Text(L10n.format("ui.playlists.remove_selected.message", L10n.integer(selected.count)))
+            }
         }
         .alert("ui.library.error.title", isPresented: Binding(
             get: { removalError != nil },
@@ -294,18 +298,25 @@ struct DesktopPlaylistDetailView: View {
         isLoading = false
     }
 
-    private func removeSong(_ song: Song) async {
+    private var removalTitle: LocalizedStringKey {
+        (pendingRemoval?.count ?? 0) > 1 ? "ui.playlists.remove_selected" : "ui.playlists.remove_song"
+    }
+
+    private func removeSongs(_ selected: [Song]) async {
         guard let playlist, !isLoadingMoreTracks, songToLocate == nil else { return }
         isRemovingTrack = true
         defer { isRemovingTrack = false }
         do {
-            try await model.library.remove(song: song, from: playlist)
-            guard var updated = self.playlist else { return }
-            if let index = updated.removeSong(id: song.id), index < loadedTrackOffset {
-                loadedTrackOffset -= 1
+            try await model.library.remove(songs: selected, from: playlist)
+            guard var updated = self.playlist, updated.id == playlist.id else { return }
+            let ids = Set(selected.map(\.id))
+            let removedInLoadedPrefix = updated.trackIDs.prefix(loadedTrackOffset).filter { ids.contains($0.id) }.count
+            for id in ids {
+                updated.removeSong(id: id)
             }
+            loadedTrackOffset = max(0, loadedTrackOffset - removedInLoadedPrefix)
             self.playlist = updated
-            songs.removeAll { $0.id == song.id }
+            songs.removeAll { ids.contains($0.id) }
         } catch {
             removalError = error.localizedDescription
         }

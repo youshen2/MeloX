@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DesktopDiscoveryView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
 
     private let columns = [
@@ -24,6 +25,7 @@ struct DesktopDiscoveryView: View {
                                     song: song,
                                     index: index,
                                     songs: model.home.newSongs,
+                                    selection: $trackSelection,
                                     showsArtwork: true
                                 )
                             }
@@ -91,6 +93,7 @@ struct DesktopDiscoveryView: View {
 }
 
 struct DesktopRadioView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
 
     private let columns = [
@@ -170,6 +173,7 @@ struct DesktopRadioView: View {
                                         song: song,
                                         index: index,
                                         songs: model.home.podcastPrograms.compactMap(\.playbackSong),
+                                        selection: $trackSelection,
                                         sourceID: program.radio.id,
                                         showsArtwork: true
                                     )
