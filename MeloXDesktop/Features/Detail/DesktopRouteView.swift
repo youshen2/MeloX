@@ -324,7 +324,7 @@ struct DesktopCollectionTrackList: View {
 
     @ViewBuilder
     private func row(_ entry: TrackEntry) -> some View {
-        DesktopTrackRow(
+        let trackRow = DesktopTrackRow(
             song: entry.song,
             index: entry.index,
             songs: songs,
@@ -338,14 +338,21 @@ struct DesktopCollectionTrackList: View {
                 : nil,
             onRemoveSongs: onRemoveSongs,
             onPlaySong: onPlaySong,
-            isHighlighted: entry.id == highlightedSongID
+            isHighlighted: entry.song.id == highlightedSongID
         )
-        .id(entry.id)
+        if entry.occurrence == 0 {
+            trackRow.id(entry.song.id)
+        } else {
+            trackRow
+        }
     }
 
     private func makeEntries() -> [TrackEntry] {
-        Array(songs.enumerated()).map {
-            TrackEntry(index: $0.offset, song: $0.element)
+        var counts: [Int: Int] = [:]
+        return songs.enumerated().map { offset, song in
+            let occurrence = counts[song.id, default: 0]
+            counts[song.id] = occurrence + 1
+            return TrackEntry(index: offset, occurrence: occurrence, song: song)
         }
     }
 
@@ -379,11 +386,17 @@ struct DesktopCollectionTrackList: View {
         return normalized.isEmpty ? "1" : normalized
     }
 
+    private struct TrackRowID: Hashable {
+        let songID: Int
+        let occurrence: Int
+    }
+
     private struct TrackEntry: Identifiable {
         let index: Int
+        let occurrence: Int
         let song: Song
 
-        var id: Int { song.id }
+        var id: TrackRowID { TrackRowID(songID: song.id, occurrence: occurrence) }
     }
 
     private struct DiscGroup: Identifiable, Equatable {

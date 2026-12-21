@@ -16,6 +16,45 @@ MODELS = "import Foundation\n" + MODELS[MODELS.index("typealias"):]
 class DesktopTrackSelectionTests(unittest.TestCase):
     run_swift = favorites.Favorites.run_swift
 
+    def test_radio_selection_skips_unplayable_programs(self):
+        path = CORE.parent / "Features/Explore/DesktopDiscoveryView.swift"
+        radio = method(path, "struct DesktopRadioView:")
+        setup = radio[radio.index("let playablePrograms"):radio.index("if !playablePrograms.isEmpty")]
+        rows = method(path, "ForEach(Array(playablePrograms.enumerated())")
+        row = (CORE.parent / "Shared/DesktopTrackRow.swift").read_text()
+        self.run_swift(MODELS + row.split("struct DesktopTrackRow:", 1)[0] + r'''
+struct PodcastProgram {
+    let id: Int
+    let playbackSong: Song?
+    var radio: Self { self }
+}
+struct Home { let podcastPrograms: [PodcastProgram] }
+struct Model { let home: Home }
+@main struct Checks {
+    static func main() {
+        let a = Song(id: 1, name: "A", artists: [])
+        let b = Song(id: 2, name: "B", artists: [])
+        let model = Model(home: Home(podcastPrograms: [nil, a, nil, b].enumerated().map {
+            PodcastProgram(id: $0.offset, playbackSong: $0.element)
+        }))
+        var trackSelection = DesktopTrackSelection()
+        var clicked = [Int]()
+        func ForEach<T>(_ items: [T], id: KeyPath<T, Int>, content: (T) -> Void) {
+            items.forEach(content)
+        }
+        func DesktopTrackRow(song: Song, index: Int, songs: [Song],
+                             selection: inout DesktopTrackSelection, sourceID: Int, showsArtwork: Bool) {
+            precondition(songs.indices.contains(index) && songs[index] == song)
+            selection.select(at: index, in: songs, modifiers: [])
+            precondition(selection.ids == [song.id])
+            clicked.append(song.id)
+        }
+''' + setup + rows.replace("$trackSelection", "&trackSelection") + r'''
+        precondition(clicked == [a.id, b.id])
+    }
+}
+''')
+
     def test_selection(self):
         row = (CORE.parent / "Shared/DesktopTrackRow.swift").read_text()
         self.run_swift(MODELS + row.split("struct DesktopTrackRow:", 1)[0] + r'''
