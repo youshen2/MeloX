@@ -6,13 +6,12 @@ extension AppSettings {
         appleMusicLyrics.usesAppleMusic26Motion ? .macOS26_6 : nil
     }
 
-    var effectiveAppleMusicLyricsFontSize: Double {
-        appleMusicLyricsMotionProfile == nil
-            ? lyricsFontSize
-            : Double(
-                AppleMusicLyricsTypographyProfile.macOS26_6
-                    .primaryFontSize(for: 384)
-            )
+    func effectiveAppleMusicLyricsFontSize(for width: CGFloat, compact: Bool) -> CGFloat {
+        guard appleMusicLyricsMotionProfile != nil else { return lyricsFontSize }
+        return AppleMusicLyricsTypographyProfile.macOS26_6.primaryFontSize(
+            for: width.isFinite && width > 0 ? width : 384,
+            prettyMode: !compact
+        )
     }
 
     var effectiveAppleMusicLyricsFontWeight: LyricsFontWeight {

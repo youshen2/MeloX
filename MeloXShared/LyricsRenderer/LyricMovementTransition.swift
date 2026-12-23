@@ -12,6 +12,32 @@ struct LyricMovementAnimationConfiguration: Equatable {
     let initialVelocity: Double
     let presentationDuration: TimeInterval
     let timeScale: Double
+    private(set) var continuation: LyricMovementPresentation?
+    private(set) var handoffDisplacement: CGFloat = 0
+
+    /// The scroll view has already moved to its new layout. Continue the old
+    /// spring in relative coordinates until this row's own stagger expires.
+    init(
+        retargeting previous: LyricMovementPresentation?,
+        distance: CGFloat,
+        delay: TimeInterval,
+        spring: LyricPhysicalSpringParameters
+    ) {
+        let handoff = previous?.advanced(by: delay)
+        let displacement = (handoff?.offset ?? 0) - (previous?.offset ?? 0)
+        let remaining = distance - displacement
+        let velocity = handoff?.velocity ?? 0
+        self.init(
+            delay: delay,
+            duration: 0,
+            physicalSpring: spring,
+            initialVelocity: abs(remaining) > 0.5 ? Double(velocity / remaining) : 0
+        )
+        if delay > 0 {
+            continuation = previous
+            handoffDisplacement = displacement
+        }
+    }
 
     init(
         delay: TimeInterval,
@@ -127,8 +153,22 @@ struct LyricMovementAnimationConfiguration: Equatable {
 }
 
 struct LyricMovementPresentation: Equatable {
-    let offset: CGFloat
+    var offset: CGFloat
     let velocity: CGFloat
+    var spring: Spring?
+    var remaining: CGFloat = 0
+
+    /// One sampled spring is sufficient even after repeated interruptions.
+    func advanced(by seconds: TimeInterval) -> Self {
+        guard let spring, seconds > 0 else { return self }
+        let displacement = spring.value(target: remaining, initialVelocity: velocity, time: seconds)
+        return Self(
+            offset: offset + displacement,
+            velocity: spring.velocity(target: remaining, initialVelocity: velocity, time: seconds),
+            spring: spring,
+            remaining: remaining - displacement
+        )
+    }
 }
 
 enum LyricMovementPhase: Equatable {
@@ -189,11 +229,13 @@ enum LyricMovementPhase: Equatable {
         configuration: LyricMovementAnimationConfiguration,
         elapsed: TimeInterval
     ) -> LyricMovementPresentation {
-        guard elapsed >= configuration.delay else {
-            return LyricMovementPresentation(
-                offset: initialOffset,
-                velocity: 0
-            )
+        if elapsed < configuration.delay {
+            guard let previous = configuration.continuation else {
+                return LyricMovementPresentation(offset: initialOffset, velocity: 0)
+            }
+            var sample = previous.advanced(by: elapsed)
+            sample.offset += initialOffset - previous.offset
+            return sample
         }
         guard elapsed
                 < configuration.delay
@@ -217,12 +259,15 @@ enum LyricMovementPhase: Equatable {
             initialVelocity: configuration.initialVelocity,
             time: animationElapsed
         )
-        let distance = destinationOffset - initialOffset
-        let offset = initialOffset + distance * CGFloat(progress)
+        let origin = initialOffset + configuration.handoffDisplacement
+        let distance = destinationOffset - origin
+        let offset = origin + distance * CGFloat(progress)
         let velocity = distance * CGFloat(progressVelocity * configuration.timeScale)
         return LyricMovementPresentation(
             offset: offset.isFinite ? offset : destinationOffset,
-            velocity: velocity.isFinite ? velocity : 0
+            velocity: velocity.isFinite ? velocity : 0,
+            spring: configuration.timeScale == 1 ? spring : nil,
+            remaining: offset.isFinite ? destinationOffset - offset : 0
         )
     }
 }
@@ -230,7 +275,8 @@ enum LyricMovementPhase: Equatable {
 struct LyricMovementTransition: Equatable {
     let id: UUID
     let focusID: LyricLine.ID
-    let initialOffsetsByID: [LyricLine.ID: CGFloat]
+    private let initialOffsetsByID: [LyricLine.ID: CGFloat]
+    private let unmeasuredOffset: CGFloat?
     let destinationOffsetsByID: [LyricLine.ID: CGFloat]
     let animationByID: [
         LyricLine.ID: LyricMovementAnimationConfiguration
@@ -241,6 +287,7 @@ struct LyricMovementTransition: Equatable {
         id: UUID = UUID(),
         focusID: LyricLine.ID,
         initialOffsetsByID: [LyricLine.ID: CGFloat],
+        unmeasuredOffset: CGFloat? = nil,
         destinationOffsetsByID: [LyricLine.ID: CGFloat] = [:],
         animationByID: [
             LyricLine.ID: LyricMovementAnimationConfiguration
@@ -250,9 +297,39 @@ struct LyricMovementTransition: Equatable {
         self.id = id
         self.focusID = focusID
         self.initialOffsetsByID = initialOffsetsByID
+        self.unmeasuredOffset = unmeasuredOffset
         self.destinationOffsetsByID = destinationOffsetsByID
         self.animationByID = animationByID
         self.startedAt = startedAt
+    }
+
+    /// Only rows touching the old or new viewport need a compensating
+    /// offset. Leave the rest of the preloaded stack at rest during layout.
+    static func preparedOffsets(
+        frames: [LyricLine.ID: CGRect],
+        carried: [LyricLine.ID: CGFloat],
+        destination: [LyricLine.ID: CGFloat],
+        distance: CGFloat,
+        height: CGFloat
+    ) -> [LyricLine.ID: CGFloat] {
+        var result: [LyricLine.ID: CGFloat] = [:]
+        for (id, frame) in frames {
+            let from = carried[id, default: 0]
+            let to = destination[id, default: 0] - distance
+            if frame.maxY + max(from, to) > -frame.height,
+               frame.minY + min(from, to) < height + frame.height {
+                result[id] = distance + from
+            } else {
+                result[id] = destination[id, default: 0]
+            }
+        }
+        return result
+    }
+
+    /// A row first mounted by scrollTo has no source frame. It must enter
+    /// with the scroll displacement, just like its already measured neighbors.
+    func initialOffset(for id: LyricLine.ID) -> CGFloat {
+        initialOffsetsByID[id] ?? unmeasuredOffset ?? destinationOffsetsByID[id, default: 0]
     }
 
     func starting(
@@ -273,8 +350,8 @@ struct LyricMovementTransition: Equatable {
                 animationByID = animationByID.mapValues { $0.scaledTiming(by: scale) }
             }
         }
-        let animatedInitialOffsets = initialOffsetsByID.filter {
-            animationByID[$0.key] != nil
+        let animatedInitialOffsets = animationByID.keys.reduce(into: [LyricLine.ID: CGFloat]()) { offsets, id in
+            offsets[id] = initialOffset(for: id)
         }
         let animatedDestinationOffsets = destinationOffsetsByID.filter {
             animationByID[$0.key] != nil
@@ -336,8 +413,10 @@ struct LyricMovementTransition: Equatable {
         for id: LyricLine.ID,
         fallbackOffset: CGFloat
     ) -> LyricMovementPhase {
-        guard let startedAt,
-              let configuration = animationByID[id] else {
+        guard let startedAt else {
+            return .stationary(offset: initialOffsetsByID[id] ?? unmeasuredOffset ?? fallbackOffset)
+        }
+        guard let configuration = animationByID[id] else {
             return .stationary(offset: fallbackOffset)
         }
         let destinationOffset = destinationOffsetsByID[id, default: 0]

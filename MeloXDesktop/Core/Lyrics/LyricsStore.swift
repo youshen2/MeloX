@@ -5,7 +5,18 @@ import Observation
 @Observable
 final class LyricsStore {
     private(set) var songID: Int?
-    private(set) var lyrics: [LyricLine] = []
+    private(set) var lyrics: [LyricLine] = [] {
+        didSet {
+            // Both the lazy row builder and the cascade planner query this
+            // index. Rebuild it only when the source publishes a new document.
+            interludes = LyricInterludeTimeline.interludes(in: lyrics)
+            interludeByDisplayLyricID = interludes.reduce(into: [:]) { rows, gap in
+                rows[gap.displayBeforeLyricID] = gap
+            }
+        }
+    }
+    private(set) var interludes: [LyricInterlude] = []
+    private(set) var interludeByDisplayLyricID: [LyricLine.ID: LyricInterlude] = [:]
     private(set) var plainText: String?
     private(set) var source: LyricSource?
     private(set) var isLoading = false

@@ -23,7 +23,7 @@ struct DesktopPlaybackPositionedLyricsView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            lyrics
+            lyrics(width: geometry.size.width / effectiveVisualScale)
                 .frame(
                     width: geometry.size.width / effectiveVisualScale,
                     height: geometry.size.height / effectiveVisualScale
@@ -37,10 +37,11 @@ struct DesktopPlaybackPositionedLyricsView: View {
         }
     }
 
-    @ViewBuilder private var lyrics: some View {
+    @ViewBuilder private func lyrics(width: CGFloat) -> some View {
         if model.settings.usesMelismaRenderer, !model.lyrics.lyrics.isEmpty {
             MelismaLyricsSurface(lines: model.lyrics.lyrics, player: model.player, settings: model.settings,
-                                 active: isActive && isPresented, foreground: foregroundColor, allowsBlur: allowsLyricBlur)
+                                 active: isActive && isPresented, foreground: foregroundColor, allowsBlur: allowsLyricBlur,
+                                 viewportWidth: width, compact: compact)
         } else {
             legacyLyrics
         }

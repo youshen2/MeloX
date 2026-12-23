@@ -4,6 +4,7 @@ struct DesktopLyricLineView: View, Equatable {
     private static let annotationSpacing =
         LyricAnnotationMetrics.verticalSpacing
 
+    @Environment(\.lyricsRenderingIsActive) private var lyricsRenderingIsActive
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
@@ -35,7 +36,6 @@ struct DesktopLyricLineView: View, Equatable {
         let isActiveIndependentVocalLine =
             isActualPlaybackLine
             && !isPlaybackLine
-            && line.agent?.alignment == .flipped
         let resolvedFontSize = compact
             && motionProfile == nil
             ? min(fontSize, 23)
@@ -124,8 +124,10 @@ struct DesktopLyricLineView: View, Equatable {
                 lyricID: line.id,
                 focusedLyricID: visualHighlightedLyricID,
                 movementPhase: movementPhase,
-                focusTransition: focusColorTransition
-            ) { focusColorProgress in
+                focusTransition: focusColorTransition,
+                isActive: lyricsRenderingIsActive,
+                independentVocal: isActiveIndependentVocalLine
+            ) {
                 Button {
                     if model.settings.lyricsTapToSeek {
                         model.player.seek(to: line.time)
@@ -136,7 +138,6 @@ struct DesktopLyricLineView: View, Equatable {
                         line: line,
                         isPlaybackLine: isPlaybackLine,
                         isVocalActive: isActualPlaybackLine,
-                        playbackFocusProgress: focusColorProgress,
                         usesPseudoTiming:
                             model.settings.lyricsPseudoWordByWord
                             && !hasSyllableSyncedLyrics,
@@ -209,7 +210,7 @@ struct DesktopLyricLineView: View, Equatable {
                     )
                     .visualEffect { content, geometry in
                         let frame = geometry.frame(
-                            in: .scrollView(axis: .vertical)
+                            in: .named(LyricViewport.visible)
                         )
                         let distance = abs(
                             frame.midY

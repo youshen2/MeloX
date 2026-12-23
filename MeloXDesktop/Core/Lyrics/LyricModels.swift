@@ -57,6 +57,8 @@ struct LyricBackgroundVocal: Hashable, Sendable {
     let duration: TimeInterval?
     let text: String
     let syllables: [LyricSyllable]
+    let romanization: String?
+    let romanizationSyllables: [LyricSyllable]
     let translation: String?
     let position: LyricBackgroundVocalsPosition
 
@@ -66,6 +68,8 @@ struct LyricBackgroundVocal: Hashable, Sendable {
             duration: duration,
             text: text,
             syllables: syllables,
+            romanization: romanization,
+            romanizationSyllables: romanizationSyllables,
             translation: translation,
             agent: agent
         )
@@ -73,6 +77,7 @@ struct LyricBackgroundVocal: Hashable, Sendable {
 }
 
 struct LyricLine: Identifiable, Hashable, Sendable {
+    let id: String
     let time: TimeInterval
     let duration: TimeInterval?
     let text: String
@@ -84,6 +89,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
     let backgroundVocal: LyricBackgroundVocal?
 
     init(
+        id: String? = nil,
         time: TimeInterval,
         duration: TimeInterval? = nil,
         text: String,
@@ -94,6 +100,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         agent: LyricAgent? = nil,
         backgroundVocal: LyricBackgroundVocal? = nil
     ) {
+        self.id = id ?? Self.fallbackID(time: time, text: text)
         self.time = time
         self.duration = duration
         self.text = text
@@ -105,7 +112,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         self.backgroundVocal = backgroundVocal
     }
 
-    var id: String {
+    static func fallbackID(time: TimeInterval, text: String) -> String {
         "\(time)-\(text)"
     }
 
@@ -148,6 +155,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
 
     func attachingTranslation(_ translation: String?) -> LyricLine {
         LyricLine(
+            id: id,
             time: time,
             duration: duration,
             text: text,
@@ -165,6 +173,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         romanizationSyllables: [LyricSyllable] = []
     ) -> LyricLine {
         LyricLine(
+            id: id,
             time: time,
             duration: duration,
             text: text,
@@ -183,6 +192,7 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         syllables: [LyricSyllable]? = nil
     ) -> LyricLine {
         LyricLine(
+            id: id,
             time: time,
             duration: duration,
             text: text ?? self.text,
@@ -210,6 +220,9 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         }
         if let backgroundVocal {
             components.append(backgroundVocal.text)
+            if includingRomanization, let romanization = backgroundVocal.romanization {
+                components.append(L10n.format("ui.lyrics.accessibility.romanization", romanization))
+            }
             if includingTranslation,
                let translation = backgroundVocal.translation {
                 components.append(

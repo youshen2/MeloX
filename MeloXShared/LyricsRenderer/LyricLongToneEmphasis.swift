@@ -2,13 +2,17 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// Produces the Apple Music-style long-tone emphasis for one lyric glyph.
-///
-/// Glyphs share the timing of their source syllable or word, but receive
-/// staggered animation starts. The final glyph enters just after the first
-/// glyph passes its peak, creating a continuous swell instead of a simultaneous
-/// word-scale pulse.
 enum LyricLongToneEmphasis {
+    /// Unit mass, stiffness 14, damping 7. Lift starts on the authored
+    /// boundary independently of the duration of the reveal gradient.
+    static func liftProgress(elapsed: TimeInterval) -> Double {
+        guard elapsed > 0 else { return 0 }
+        guard elapsed < 2.344 else { return 1 }
+        let frequency = sqrt(1.75)
+        let phase = frequency * elapsed
+        return 1 - exp(-3.5 * elapsed) * (cos(phase) + 3.5 / frequency * sin(phase))
+    }
+
     struct State {
         let isLongTone: Bool
         let envelope: Double
@@ -93,27 +97,17 @@ enum LyricLongToneEmphasis {
 
         let count = max(group.characterCount, 1)
         let index = min(max(group.characterIndex, 0), count - 1)
-        let staggerDelay: TimeInterval
-        if count > 1 {
-            staggerDelay = duration
-                * Metrics.staggerSpanRatio
-                * Double(index)
-                / Double(count - 1)
-        } else {
-            staggerDelay = 0
-        }
-
-        let animationDuration = max(
-            duration,
-            Metrics.minimumAnimationDuration
-        )
-        let progress = (
-            playbackTime - group.startTime - staggerDelay
-        ) / animationDuration
+        // Delay the attack per glyph, then release the whole word together.
+        let elapsed = playbackTime - group.startTime
+        let stagger = min(0.4, 0.4 * duration / Double(count))
+        let phase = max(0, elapsed - stagger * Double(index)) * 2 * .pi / min(duration, 3)
+        let attack = 1 - (1 + phase) * exp(-phase)
+        let tail = unitProgress((elapsed / duration - 0.65) / 0.35)
+        let release = 1 - tail * tail * (3 - 2 * tail)
 
         return State(
             isLongTone: true,
-            envelope: emphasisEnvelope(progress),
+            envelope: attack * release,
             expansionAmount: expansionAmount(
                 duration: duration,
                 threshold: durationThreshold
@@ -148,7 +142,7 @@ enum LyricLongToneEmphasis {
         duration: TimeInterval,
         durationThreshold: TimeInterval
     ) -> Bool {
-        !timing.isWhitespace
+        !timing.isWhitespace && duration.isFinite && duration > 0
             && duration >= max(durationThreshold, 0)
     }
 
@@ -181,17 +175,6 @@ enum LyricLongToneEmphasis {
                 characterCount: timing.characterCount
             )
         }
-    }
-
-    private static func emphasisEnvelope(_ value: Double) -> Double {
-        let progress = unitProgress(value)
-        if progress <= Metrics.peakProgress {
-            return smootherStep(progress / Metrics.peakProgress)
-        }
-        return 1 - smootherStep(
-            (progress - Metrics.peakProgress)
-                / (1 - Metrics.peakProgress)
-        )
     }
 
     private static func expansionAmount(
@@ -261,9 +244,6 @@ private extension LyricLongToneEmphasis {
     }
 
     enum Metrics {
-        static let minimumAnimationDuration: TimeInterval = 1
-        static let staggerSpanRatio = 0.55
-        static let peakProgress = 0.5
         static let fullExpansionDuration: TimeInterval = 2.8
         static let minimumExpansionAmount = 0.7
         static let maximumExpansionAmount = 1.0

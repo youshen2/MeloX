@@ -37,6 +37,7 @@ struct DesktopLyricsScrollView: View {
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scrollRequest: ScrollRequest?
+    @State private var scrollPositionID: String?
     @State private var isInitialFocusPrepared = false
     @State private var isViewportChanging = false
     @State private var isBrowsingLyrics = false
@@ -174,7 +175,7 @@ struct DesktopLyricsScrollView: View {
         guard model.settings.lyricsInterludeCountdownEnabled else {
             return []
         }
-        return LyricInterludeTimeline.interludes(in: model.lyrics.lyrics)
+        return model.lyrics.interludes
     }
 
     private var interludeByID: [LyricInterlude.ID: LyricInterlude] {
@@ -186,11 +187,7 @@ struct DesktopLyricsScrollView: View {
     }
 
     private var interludeByDisplayLyricID: [LyricLine.ID: LyricInterlude] {
-        Dictionary(
-            uniqueKeysWithValues: interludes.map { interlude in
-                (interlude.displayBeforeLyricID, interlude)
-            }
-        )
+        model.settings.lyricsInterludeCountdownEnabled ? model.lyrics.interludeByDisplayLyricID : [:]
     }
 
     private var activeManualSeekLyricID: LyricLine.ID? {
@@ -211,9 +208,10 @@ struct DesktopLyricsScrollView: View {
     /// interlude consumes a stagger slot even though its fixed row itself does
     /// not receive a lyric movement descriptor.
     private var positionCascadeLineIDs: [PositionCascadeLineID] {
-        model.lyrics.lyrics.flatMap { line in
+        let gaps = interludeByDisplayLyricID
+        return model.lyrics.lyrics.flatMap { line in
             var ids: [PositionCascadeLineID] = []
-            if let interlude = interludeByDisplayLyricID[line.id] {
+            if let interlude = gaps[line.id] {
                 ids.append(.interlude(interlude.id))
             }
             ids.append(.lyric(line.id))
@@ -701,7 +699,11 @@ struct DesktopLyricsScrollView: View {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            proxy.scrollTo(request.id, anchor: anchor)
+            if scrollPositionID == request.id {
+                proxy.scrollTo(request.id, anchor: anchor)
+            } else {
+                scrollPositionID = request.id
+            }
         }
     }
 
@@ -950,11 +952,8 @@ struct DesktopLyricsScrollView: View {
         let needsImmediateCatchUp = !isManualSeek
             && remainingFocusDuration(for: highlightedID)
                 .map { $0 <= model.settings.lyricsFocusSnapThreshold } == true
-        let interruptedPreparation = lyricMovementTransition.map {
-            $0.startedAt == nil && $0.focusID != highlightedID
-        } == true
-        if model.settings.lyricsAutoFollow,
-           needsImmediateCatchUp || interruptedPreparation {
+        if model.settings.lyricsAutoFollow, needsImmediateCatchUp,
+           model.settings.appleMusicLyricsMotionProfile == nil {
             requestScroll(to: highlightedID)
             completeCascadeMovement(to: highlightedID)
             return
@@ -1460,18 +1459,16 @@ struct DesktopLyricsScrollView: View {
         let destinationOffsets = focusedLineFollowingOffsets(
             for: highlightedID
         )
-        let preparedOffsets = Dictionary(
-            uniqueKeysWithValues: model.lyrics.lyrics.map { line in
-                (
-                    line.id,
-                    movementDistance
-                        + carriedOffsets[line.id, default: 0]
-                )
-            }
+        let initialFrames = geometryCache.frameByID
+        let preparedOffsets = LyricMovementTransition.preparedOffsets(
+            frames: initialFrames, carried: carriedOffsets,
+            destination: destinationOffsets, distance: movementDistance,
+            height: viewportHeight
         )
         let preparedTransition = LyricMovementTransition(
             focusID: highlightedID,
             initialOffsetsByID: preparedOffsets,
+            unmeasuredOffset: movementDistance,
             destinationOffsetsByID: destinationOffsets
         )
 
@@ -1508,25 +1505,20 @@ struct DesktopLyricsScrollView: View {
             completeCascadeMovement(to: highlightedID)
             return
         }
-        let effectivePreparedOffsets: [LyricLine.ID: CGFloat]
         let effectivePreparedTransition: LyricMovementTransition
         if abs(actualMovementDistance - movementDistance) > 0.5 {
-            effectivePreparedOffsets = Dictionary(
-                uniqueKeysWithValues: model.lyrics.lyrics.map { line in
-                    (
-                        line.id,
-                        actualMovementDistance
-                            + carriedOffsets[line.id, default: 0]
-                    )
-                }
+            let effectivePreparedOffsets = LyricMovementTransition.preparedOffsets(
+                frames: initialFrames, carried: carriedOffsets,
+                destination: destinationOffsets, distance: actualMovementDistance,
+                height: viewportHeight
             )
             effectivePreparedTransition = LyricMovementTransition(
                 focusID: highlightedID,
                 initialOffsetsByID: effectivePreparedOffsets,
+                unmeasuredOffset: actualMovementDistance,
                 destinationOffsetsByID: destinationOffsets
             )
         } else {
-            effectivePreparedOffsets = preparedOffsets
             effectivePreparedTransition = preparedTransition
         }
 
@@ -1586,7 +1578,9 @@ struct DesktopLyricsScrollView: View {
         }
 
         let physicalSpring: LyricPhysicalSpringParameters
-        if usesTimedWordSourceSpring,
+        if isManualSeek {
+            physicalSpring = profile.forcedLineCatchUpSpring
+        } else if usesTimedWordSourceSpring,
            let previousID,
            let sourceDuration = appleMusicTimedWordTransitionSourceDuration(
                from: previousID,
@@ -1612,22 +1606,15 @@ struct DesktopLyricsScrollView: View {
                     lyricID,
                     default: 0
                 ]
-                let initial = effectivePreparedOffsets[
-                    lyricID,
-                    default: destination
-                ]
+                let initial = effectivePreparedTransition.initialOffset(for: lyricID)
                 guard destination != initial else { return nil }
                 return (
                     lyricID,
                     LyricMovementAnimationConfiguration(
+                        retargeting: carriedPresentations[lyricID],
+                        distance: destination - initial,
                         delay: plannedLine.delay,
-                        duration: 0,
-                        physicalSpring: physicalSpring,
-                        // The recovered LyricsX descriptor always starts
-                        // this line-position path at zero velocity. Carrying
-                        // the prior SwiftUI presentation velocity gives the
-                        // old focused row a second, unsupported movement.
-                        initialVelocity: 0
+                        spring: physicalSpring
                     )
                 )
             }
@@ -1638,14 +1625,7 @@ struct DesktopLyricsScrollView: View {
         }
 
         updateVisualColorFocus(to: highlightedID)
-        let startedTransition = effectivePreparedTransition.starting(
-            with: movementAnimations,
-            at: .now,
-            maximumDuration: isManualSeek
-                ? nil
-                : remainingFocusDuration(for: highlightedID)
-                    .map { $0 * 0.8 }
-        )
+        let startedTransition = effectivePreparedTransition.starting(with: movementAnimations, at: .now)
         var movementTransaction = Transaction(animation: nil)
         movementTransaction.disablesAnimations = true
         withTransaction(movementTransaction) {
@@ -2366,6 +2346,7 @@ struct DesktopLyricsScrollView: View {
             where: \.isSyllableSynced
         )
 
+        let gaps = interludeByDisplayLyricID
         let scrollView = ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(
@@ -2373,7 +2354,7 @@ struct DesktopLyricsScrollView: View {
                     spacing: lineSpacing
                 ) {
                     ForEach(lyrics) { line in
-                        if let interlude = interludeByDisplayLyricID[line.id] {
+                        if let interlude = gaps[line.id] {
                             AppleMusicLyricInterludeView(
                                 interlude: interlude,
                                 isVisible:
@@ -2390,7 +2371,7 @@ struct DesktopLyricsScrollView: View {
                             .onGeometryChange(for: CGRect.self) { geometry in
                                 Self.quantizedGeometryFrame(
                                     geometry.frame(
-                                        in: .scrollView(axis: .vertical)
+                                        in: .named(LyricViewport.visible)
                                     )
                                 )
                             } action: { frame in
@@ -2431,6 +2412,8 @@ struct DesktopLyricsScrollView: View {
                 .scrollTargetLayout()
             }
             .scrollClipDisabled(!compact)
+            .scrollPosition(id: $scrollPositionID, anchor: UnitPoint(x: 0.5, y: resolvedFocusPosition))
+            .retainingLyricRows(height: viewportHeight)
             .defaultScrollAnchor(
                 resolvedAppleMusicLyricsMotionProfile == nil
                     ? focusAnchor(
@@ -2536,7 +2519,7 @@ struct DesktopLyricsScrollView: View {
         }
 
         if compact {
-            scrollView
+            scrollView.clipped()
         } else {
             scrollView.mask {
                 let topOpaquePercent =
@@ -2613,14 +2596,15 @@ struct DesktopLyricsScrollView: View {
             isPlaybackLine: line.id == visualHighlightedLyricID,
             isActualPlaybackLine:
                 activePlaybackLyricIDs.contains(line.id),
-            isScaleFocused: line.id == visualFocusID,
+            isScaleFocused: line.id == visualFocusID || activePlaybackLyricIDs.contains(line.id),
             isBlurFocusLine: isBlurFocusLine,
             isPrecedingFocusLine: isPrecedingFocusLine,
             isFollowingFocusLine: isFollowingFocusLine,
             isBrowsingLyrics: isBrowsingLyrics,
-            actualHighlightedLyricID: highlightedID,
-            visualHighlightedLyricID: visualHighlightedLyricID,
-            focusColorTransition: lyricFocusColorTransition,
+            actualHighlightedLyricID: resolvedAppleMusicLyricsMotionProfile == nil ? highlightedID : nil,
+            visualHighlightedLyricID: resolvedAppleMusicLyricsMotionProfile == nil || line.id == visualHighlightedLyricID
+                ? visualHighlightedLyricID : nil,
+            focusColorTransition: lyricFocusColorTransition?.includes(line.id) == true ? lyricFocusColorTransition : nil,
             movementPhase: lyricMovementPhase(for: line.id),
             fontSize: fontSize,
             layoutWidth: layoutWidth,
@@ -2641,7 +2625,7 @@ struct DesktopLyricsScrollView: View {
         .equatable()
         .onGeometryChange(for: CGRect.self) { geometry in
             Self.quantizedGeometryFrame(
-                geometry.frame(in: .scrollView(axis: .vertical))
+                geometry.frame(in: .named(LyricViewport.visible))
             )
         } action: { frame in
             guard acceptsGeometryUpdates else { return }
@@ -2659,15 +2643,7 @@ struct DesktopLyricsScrollView: View {
     private func resolvedLyricFontSize(
         for proposedViewportWidth: CGFloat
     ) -> CGFloat {
-        guard resolvedAppleMusicLyricsMotionProfile != nil else {
-            return CGFloat(model.settings.lyricsFontSize)
-        }
-        let viewportWidth = proposedViewportWidth.isFinite
-                && proposedViewportWidth > 0
-            ? proposedViewportWidth
-            : 384
-        return AppleMusicLyricsTypographyProfile.macOS26_6
-            .primaryFontSize(for: viewportWidth)
+        model.settings.effectiveAppleMusicLyricsFontSize(for: proposedViewportWidth, compact: compact)
     }
 
     private var lyricsCurrentLineScale: CGFloat {

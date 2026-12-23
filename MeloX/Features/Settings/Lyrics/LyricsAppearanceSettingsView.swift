@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LyricsAppearanceSettingsView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -59,7 +60,7 @@ struct LyricsAppearanceSettingsView: View {
                    settings.lyricsStyle == .appleMusic {
                     LabeledContent(
                         L10n.string("ui.settings.lyrics.appearance.body_font_size"),
-                        value: L10n.format("ui.common.points", 36)
+                        value: L10n.format("ui.common.points", Int(settings.effectiveAppleMusicLyricsPrimaryFontSize(regular: horizontalSizeClass == .regular)))
                     )
                     LabeledContent(
                         L10n.string("ui.settings.lyrics.appearance.font_weight"),

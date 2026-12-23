@@ -27,10 +27,6 @@ struct LyricRubyText: View {
             ForEach(rows) { row in
                 romanizationView(for: row)
                     .frame(
-                        width: row.width,
-                        alignment: .leading
-                    )
-                    .frame(
                         maxWidth: .infinity,
                         alignment: alignment.frameAlignment
                     )
@@ -56,6 +52,7 @@ struct LyricRubyText: View {
                         : staticRomanizationOpacity
                 )
             )
+            .multilineTextAlignment(.leading)
             .fixedSize()
             .textRenderer(
                 LyricRomanizationTextRenderer(
@@ -80,9 +77,9 @@ struct LyricRubyText: View {
                 )
             )
             .transaction { $0.animation = nil }
-            .frame(
-                width: row.width,
-                alignment: .leading
-            )
+            // TextRenderer moves runs after layout. Include that extra width
+            // before aligning the pronunciation to the singer's edge.
+            .padding(.trailing, row.romanizationTrailingVisualOverflow)
+            .frame(width: row.width, alignment: alignment.frameAlignment)
     }
 }

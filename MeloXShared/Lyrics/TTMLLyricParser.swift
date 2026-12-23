@@ -14,10 +14,12 @@ enum TTMLLyricParser {
             in: root
         )
 
+        var occurrences: [LyricLine.ID: Int] = [:]
         return root.descendants { $0.localName == "p" }
             .compactMap {
                 parseLine(
                     $0,
+                    occurrences: &occurrences,
                     agents: agents,
                     translations: translations,
                     transliterations: transliterations
@@ -28,9 +30,10 @@ enum TTMLLyricParser {
 
     private static func parseLine(
         _ node: TTMLNode,
+        occurrences: inout [LyricLine.ID: Int],
         agents: [String: LyricAgent],
-        translations: [String: [AuxiliaryTrack]],
-        transliterations: [String: [AuxiliaryTrack]]
+        translations: [TrackKey: [AuxiliaryTrack]],
+        transliterations: [TrackKey: [AuxiliaryTrack]]
     ) -> LyricLine? {
         guard let start = parseTime(node.attribute("begin")),
               let end = parseTime(node.attribute("end")),
@@ -68,10 +71,18 @@ enum TTMLLyricParser {
         let backgroundVocal = parseBackgroundVocal(
             in: node,
             parentStart: start,
-            parentEnd: end
+            parentEnd: end,
+            translations: translations,
+            transliterations: transliterations
         )
 
+        // Two singers can start identical text at the same time. Keep the
+        // original ID for the first row and distinguish subsequent voices.
+        let signature = LyricLine.fallbackID(time: start, text: text)
+        let occurrence = occurrences[signature, default: 0]
+        occurrences[signature] = occurrence + 1
         return LyricLine(
+            id: occurrence == 0 ? signature : "ttml:\(occurrence):\(signature)",
             time: start,
             duration: end - start,
             text: text,
@@ -87,7 +98,9 @@ enum TTMLLyricParser {
     private static func parseBackgroundVocal(
         in node: TTMLNode,
         parentStart: TimeInterval,
-        parentEnd: TimeInterval
+        parentEnd: TimeInterval,
+        translations: [TrackKey: [AuxiliaryTrack]],
+        transliterations: [TrackKey: [AuxiliaryTrack]]
     ) -> LyricBackgroundVocal? {
         let backgroundEntries = node.contents.enumerated().compactMap {
             index,
@@ -140,16 +153,31 @@ enum TTMLLyricParser {
         } else {
             .afterPrimary
         }
-        let translation = backgroundEntries.compactMap {
-            preferredRoleText(role: "x-translation", in: $0.node)
-        }.first
+        let parentKey = node.attribute("key")
+        func annotations(_ tracks: [TrackKey: [AuxiliaryTrack]], role: String) -> [AuxiliaryTrack] {
+            backgroundEntries.enumerated().compactMap { index, entry in
+                if let inline = preferredRoleText(role: role, in: entry.node) {
+                    return AuxiliaryTrack(language: nil, text: inline, syllables: [])
+                }
+                if let key = entry.node.attribute("key"), key != parentKey,
+                   let track = preferredTrack(for: key, in: tracks) {
+                    return track
+                }
+                guard let parentKey else { return nil }
+                return preferredTrack(for: parentKey, in: tracks, backing: index)
+            }
+        }
+        let translated = annotations(translations, role: "x-translation")
+        let romanized = annotations(transliterations, role: "x-roman")
 
         return LyricBackgroundVocal(
             time: start,
             duration: max(end - start, 0),
             text: text,
             syllables: syllables,
-            translation: normalized(translation),
+            romanization: normalized(romanized.map(\.text).joined(separator: " ")),
+            romanizationSyllables: romanized.flatMap(\.syllables),
+            translation: normalized(translated.map(\.text).joined(separator: " ")),
             position: position
         )
     }
@@ -192,8 +220,8 @@ enum TTMLLyricParser {
     private static func parseAuxiliaryTracks(
         named containerName: String,
         in root: TTMLNode
-    ) -> [String: [AuxiliaryTrack]] {
-        var result: [String: [AuxiliaryTrack]] = [:]
+    ) -> [TrackKey: [AuxiliaryTrack]] {
+        var result: [TrackKey: [AuxiliaryTrack]] = [:]
         let containers = root.descendants { $0.localName == containerName }
 
         for container in containers {
@@ -202,22 +230,66 @@ enum TTMLLyricParser {
                 $0.localName == "text"
             }) {
                 guard let key = textNode.attribute("for") else { continue }
-                let syllables = parseTimedSpans(in: textNode)
-                let rawText = syllables.isEmpty
-                    ? textNode.text(excludingRoles: ["x-bg"])
-                    : syllables.map(\.text).joined()
-                guard let text = normalized(rawText) else { continue }
-                result[key, default: []].append(
-                    AuxiliaryTrack(
-                        language: textNode.attribute("lang")
-                            ?? inheritedLanguage,
-                        text: text,
-                        syllables: syllables
+                let language = textNode.attribute("lang") ?? inheritedLanguage
+                func append(_ node: TTMLNode, backing: Int?) {
+                    let syllables = parseTimedSpans(in: node)
+                    let rawText: String
+                    if !syllables.isEmpty {
+                        rawText = syllables.map(\.text).joined()
+                    } else if containerName == "transliteration" {
+                        rawText = node.contents.compactMap { content -> String? in
+                            switch content {
+                            case .text(let text): normalized(text)
+                            case .child(let child): normalized(child.text(excludingRoles: ["x-bg"]))
+                            }
+                        }.joined(separator: " ")
+                    } else {
+                        rawText = node.text(excludingRoles: backing == nil ? ["x-bg"] : [])
+                    }
+                    guard let text = normalized(rawText) else { return }
+                    let id = TrackKey(line: key, backing: backing)
+                    result[id, default: []].append(
+                        AuxiliaryTrack(language: language, text: text, syllables: syllables)
                     )
-                )
+                }
+
+                append(textNode, backing: nil)
+                // Empty backing entries still occupy a slot in the metadata.
+                let backing = textNode.children.filter { $0.hasRole("x-bg") }
+                for (index, voice) in backing.enumerated() {
+                    append(voice, backing: index)
+                }
             }
         }
         return result
+    }
+
+    private static func syllableTiming(in span: TTMLNode) -> (TimeInterval, TimeInterval)? {
+        let start = parseTime(span.attribute("begin"))
+        let end = parseTime(span.attribute("end"))
+        if let start, let end {
+            return end >= start ? (start, end) : nil
+        }
+        guard span.attribute("ruby") == "container" else { return nil }
+
+        // AMLL can put the entire clock on nested readings, one span per kana.
+        // The base glyph covers their union and keeps any explicit outer bound.
+        var first = TimeInterval.infinity
+        var last = -TimeInterval.infinity
+        let bases = span.children.filter { child in
+            child.attribute("ruby") == "base" || child.attribute("ruby") == "baseContainer"
+        }
+        for child in span.descendants(where: { $0.attribute("ruby") == "text" }) {
+            guard let begin = parseTime(child.attribute("begin")),
+                  let finish = parseTime(child.attribute("end")),
+                  finish >= begin else { continue }
+            first = min(first, begin)
+            last = max(last, finish)
+        }
+        let lower = start ?? bases.lazy.compactMap { parseTime($0.attribute("begin")) }.first ?? first
+        let upper = end ?? bases.reversed().lazy.compactMap { parseTime($0.attribute("end")) }.first ?? last
+        guard lower.isFinite, upper.isFinite, upper >= lower else { return nil }
+        return (lower, upper)
     }
 
     private static func parseTimedSpans(
@@ -232,9 +304,7 @@ enum TTMLLyricParser {
                   !span.hasRole("x-translation"),
                   !span.hasRole("x-roman"),
                   !span.hasRole("x-bg"),
-                  let start = parseTime(span.attribute("begin")),
-                  let end = parseTime(span.attribute("end")),
-                  end >= start else {
+                  let (start, end) = syllableTiming(in: span) else {
                 continue
             }
 
@@ -280,9 +350,10 @@ enum TTMLLyricParser {
 
     private static func preferredTrack(
         for key: String,
-        in tracks: [String: [AuxiliaryTrack]]
+        in tracks: [TrackKey: [AuxiliaryTrack]],
+        backing: Int? = nil
     ) -> AuxiliaryTrack? {
-        preferredTrack(in: tracks[key] ?? [])
+        preferredTrack(in: tracks[TrackKey(line: key, backing: backing)] ?? [])
     }
 
     private static func preferredTrack(
@@ -341,6 +412,11 @@ enum TTMLLyricParser {
             : 0
         return hours * 3_600 + minutes * 60 + seconds
     }
+}
+
+private struct TrackKey: Hashable {
+    let line: String
+    let backing: Int?
 }
 
 private struct AuxiliaryTrack {

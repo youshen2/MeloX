@@ -107,9 +107,11 @@ struct AppleMusicLyricsFocusCoordinator: View {
     private func playbackPosition(
         at playbackTime: TimeInterval
     ) -> AppleMusicLyricsPlaybackFocusPosition {
-        let lyricPosition = LyricPlaybackTimeline.position(
+        let lyricPosition = LyricPlaybackTimeline.nativePosition(
             at: playbackTime,
-            in: lyrics
+            in: lyrics,
+            anticipates: player.isPlaying && settings.lyricsWordByWord
+                && settings.appleMusicLyricsMotionProfile != nil
         )
         let interludePosition = settings.lyricsInterludeCountdownEnabled
             ? LyricInterludeTimeline.position(

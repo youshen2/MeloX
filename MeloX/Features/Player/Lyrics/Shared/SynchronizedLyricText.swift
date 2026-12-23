@@ -65,7 +65,11 @@ struct SynchronizedLyricText: View {
     let isPlaybackLine: Bool
     let isVocalActive: Bool
     let isAnimationActive: Bool
-    let playbackFocusProgress: CGFloat?
+    @Environment(\.lyricRowFocus) private var lyricRowFocus
+    private let explicitFocusProgress: CGFloat?
+    private var playbackFocusProgress: CGFloat? {
+        explicitFocusProgress ?? (isBackgroundVocalPresentation ? nil : lyricRowFocus)
+    }
     let usesPseudoTiming: Bool
     let fontSize: CGFloat
     let romanizationFontSize: CGFloat
@@ -137,14 +141,14 @@ struct SynchronizedLyricText: View {
         self.isPlaybackLine = isPlaybackLine
         self.isVocalActive = isVocalActive ?? isPlaybackLine
         self.isAnimationActive = isAnimationActive
-        self.playbackFocusProgress = playbackFocusProgress
+        self.explicitFocusProgress = playbackFocusProgress
         self.usesPseudoTiming = usesPseudoTiming
         self.fontSize = fontSize
         let supplementalTextProfile = motionProfile == nil
             ? nil
             : AppleMusicLyricsSupplementalTextProfile.iOS26_6
         self.supplementalTextProfile = supplementalTextProfile
-        self.romanizationFontSize = supplementalTextProfile == nil
+        self.romanizationFontSize = supplementalTextProfile == nil || isBackgroundVocalPresentation
             ? romanizationFontSize
                 ?? max(fontSize * 0.55, 13 * fontScale)
             : UIFont.systemFont(
@@ -212,18 +216,17 @@ struct SynchronizedLyricText: View {
         VStack(alignment: alignment.horizontalAlignment, spacing: 0) {
             if line.backgroundVocal?.position == .beforePrimary {
                 backgroundVocalContent
-                    .padding(.bottom, backgroundVocalSpacing)
             }
 
             primaryContent
 
             if line.backgroundVocal?.position == .afterPrimary {
                 backgroundVocalContent
-                    .padding(.top, backgroundVocalSpacing)
             }
         }
         .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
         .lyricTextAttributes()
+        .allowedDynamicRange(.high)
     }
 
     private var primaryContent: some View {
@@ -338,36 +341,44 @@ struct SynchronizedLyricText: View {
     @ViewBuilder
     private var backgroundVocalContent: some View {
         if let backgroundVocal = line.backgroundVocal {
-            SynchronizedLyricText(
-                line: backgroundVocal.lyricLine(
-                    parentID: line.id,
-                    agent: line.agent
-                ),
-                isPlaybackLine: false,
-                isVocalActive: isVocalActive,
-                isAnimationActive: isAnimationActive,
-                playbackFocusProgress: nil,
-                usesPseudoTiming: false,
-                fontSize: backgroundVocalFontSize,
-                romanizationFontSize:
-                    backgroundVocalRomanizationFontSize,
-                fontWeight: fontWeight,
+            AccompanimentSlot(
+                expanded: isVocalActive,
+                before: backgroundVocal.position == .beforePrimary,
                 alignment: alignment,
-                fontScale: fontScale,
-                primaryColor: primaryColor,
-                showsTranslation: showsTranslation,
-                showsRomanization: false,
-                includesTranslation: includesTranslation,
-                includesRomanization: false,
-                reservesAnnotationSpace: false,
-                visualScale: backgroundVocalScale,
-                visualScaleAnimation: visualScaleAnimation,
-                promotedLayoutScale: promotedLayoutScale,
-                layoutWidth: layoutWidth,
-                motionProfile: motionProfile,
-                suppressesTimedGlyphBlur: suppressesTimedGlyphBlur,
-                isBackgroundVocalPresentation: true
-            )
+                spacing: backgroundVocalSpacing,
+                restScale: motionProfile?.backgroundVocalsDeselectedScale ?? 0.9
+            ) {
+                SynchronizedLyricText(
+                    line: backgroundVocal.lyricLine(
+                        parentID: line.id,
+                        agent: line.agent
+                    ),
+                    isPlaybackLine: false,
+                    isVocalActive: true,
+                    isAnimationActive: isAnimationActive,
+                    playbackFocusProgress: nil,
+                    usesPseudoTiming: false,
+                    fontSize: backgroundVocalFontSize,
+                    romanizationFontSize:
+                        backgroundVocalRomanizationFontSize,
+                    fontWeight: fontWeight,
+                    alignment: alignment,
+                    fontScale: fontScale,
+                    primaryColor: primaryColor,
+                    showsTranslation: showsTranslation,
+                    showsRomanization: showsRomanization,
+                    includesTranslation: includesTranslation,
+                    includesRomanization: includesRomanization,
+                    reservesAnnotationSpace: reservesAnnotationSpace,
+                    visualScale: visualScale,
+                    visualScaleAnimation: visualScaleAnimation,
+                    promotedLayoutScale: promotedLayoutScale,
+                    layoutWidth: layoutWidth,
+                    motionProfile: motionProfile,
+                    suppressesTimedGlyphBlur: suppressesTimedGlyphBlur,
+                    isBackgroundVocalPresentation: true
+                )
+            }
         }
     }
 
@@ -381,8 +392,7 @@ struct SynchronizedLyricText: View {
         ) { timeline in
             rubyText(
                 at: player.estimatedProgress(at: timeline.date)
-                    + settings.wordByWordLyricsAdvanceTime
-                    + (motionProfile?.animationHeadstart ?? 0),
+                    + settings.wordByWordLyricsAdvanceTime,
                 appliesTimingEffects: supportsTimedLyrics,
                 timingEffectsStrength: timedLyricPresentationProgress
             )
@@ -478,12 +488,11 @@ struct SynchronizedLyricText: View {
         ) { timeline in
             let playbackTime = player.estimatedProgress(at: timeline.date)
                 + settings.wordByWordLyricsAdvanceTime
-                + (motionProfile?.animationHeadstart ?? 0)
 
             activeSynchronizedText
                 .font(primaryFont)
                 .foregroundStyle(primaryColor)
-                .multilineTextAlignment(alignment.textAlignment)
+                .multilineTextAlignment(alignment == .trailing ? .leading : alignment.textAlignment)
                 .lineLimit(nil)
                 .fixedSize(
                     horizontal: alignment == .leading,
@@ -523,6 +532,7 @@ struct SynchronizedLyricText: View {
             layoutConfiguration: .init(
                 width: rendererLayoutWidth,
                 centersLines: alignment == .center,
+                trailsLines: alignment == .trailing,
                 trailingVisualOverflow:
                     primaryTrailingVisualOverflow
             ),
@@ -543,10 +553,7 @@ struct SynchronizedLyricText: View {
                 motionProfile == nil
                     ? settings.lyricsLongSyllableDetectionMode
                     : .character,
-            longSyllableDurationThreshold:
-                motionProfile == nil
-                    ? settings.lyricsLongSyllableDurationThreshold
-                    : settings.lyricsLongSyllableDurationThreshold,
+            longSyllableDurationThreshold: settings.lyricsLongSyllableDurationThreshold,
             unplayedOpacity: unplayedOpacity,
             focusOpacityEndpoints: focusOpacityEndpoints,
             maximumUnplayedBlurRadius: maximumUnplayedBlurRadius,
@@ -625,8 +632,7 @@ struct SynchronizedLyricText: View {
         // Independent duet vocals have no focus transition of their own.
         // Keep the focused row's timing opacity on the same continuous
         // presentation clock as its outer opacity.
-        if isVocalActive && !isPlaybackLine,
-           line.agent?.alignment == .flipped { return 1 }
+        if isVocalActive && !isPlaybackLine { return 1 }
         if let playbackFocusProgress {
             return Double(min(max(playbackFocusProgress, 0), 1))
         }
@@ -638,8 +644,7 @@ struct SynchronizedLyricText: View {
     /// Music, so tying its color to `supportsTimedLyrics` makes LRC lines use
     /// the selected-text color instead of the selected-upcoming color.
     private var supplementalFocusProgress: Double {
-        if isVocalActive && !isPlaybackLine,
-           line.agent?.alignment == .flipped { return 1 }
+        if isVocalActive && !isPlaybackLine { return 1 }
         if let playbackFocusProgress {
             return Double(min(max(playbackFocusProgress, 0), 1))
         }
@@ -721,14 +726,6 @@ struct SynchronizedLyricText: View {
             )
     }
 
-    private var backgroundVocalScale: CGFloat {
-        let relativeScale = isPlaybackLine
-            ? 1
-            : CGFloat(
-                motionProfile?.backgroundVocalsDeselectedScale ?? 0.9
-            )
-        return visualScale * relativeScale
-    }
 
     private var normalizedTranslation: String? {
         guard let translation = line.translation?

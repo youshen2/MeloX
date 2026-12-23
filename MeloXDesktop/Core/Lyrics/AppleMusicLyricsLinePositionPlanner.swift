@@ -47,7 +47,7 @@ nonisolated enum AppleMusicLyricsLinePositionPlanner {
                 return PlannedLine(
                     id: id,
                     order: order,
-                    delay: TimeInterval(max(order - 1, 0)) * delayStep
+                    delay: TimeInterval(order) * delayStep
                 )
             }
         }
@@ -59,7 +59,7 @@ nonisolated enum AppleMusicLyricsLinePositionPlanner {
             return PlannedLine(
                 id: id,
                 order: order,
-                delay: TimeInterval(max(order - 1, 0)) * delayStep
+                delay: TimeInterval(order) * delayStep
             )
         }
     }

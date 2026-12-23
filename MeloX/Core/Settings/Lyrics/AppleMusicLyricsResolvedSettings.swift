@@ -16,9 +16,13 @@ extension AppSettings {
             : nil
     }
 
-    var effectiveAppleMusicLyricsPrimaryFontSize: Double {
-        appleMusicLyricsTypographyProfile?.primaryFontSize
-            ?? lyricsFontSize
+    func effectiveAppleMusicLyricsPrimaryFontSize(regular: Bool) -> Double {
+        guard let profile = appleMusicLyricsTypographyProfile else { return lyricsFontSize }
+        return regular ? profile.regularFontSize : profile.primaryFontSize
+    }
+
+    var effectiveAppleMusicLyricsFontWeight: LyricsFontWeight {
+        appleMusicLyricsTypographyProfile?.weight ?? lyricsFontWeight
     }
 
     var effectiveAppleMusicLyricsLineSpacing: Double {

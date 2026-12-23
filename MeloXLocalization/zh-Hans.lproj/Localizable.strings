@@ -1800,7 +1800,7 @@
 "ui.desktop.settings.refresh_all_content" = "刷新所有网易云内容";
 "ui.desktop.settings.privacy" = "隐私";
 "ui.desktop.settings.privacy.message" = "账户 Cookie、下载资料库和播放设置仅保存在这台 Mac。听歌识曲只上传在本机生成的音频指纹。";
-"ui.desktop.lyrics.fixed.responsive_font_sizes" = "24 / 28 / 38 / 50 / 72 磅（随列宽）";
+"ui.desktop.lyrics.fixed.responsive_font_sizes" = "24 / 28 / 38 / 50 磅（随列宽）";
 "ui.desktop.lyrics.fixed.line_wrap_addition" = "单句换行附加";
 "ui.desktop.lyrics.fixed.focus_rule" = "焦点位置规则";
 "ui.desktop.lyrics.fixed.align_artwork_center" = "对齐主封面垂直中心";

@@ -3,10 +3,16 @@ import NaturalLanguage
 /// Produces contiguous character ranges for lyric lift animation blocks.
 /// Tokenizing each whitespace-delimited phrase separately keeps code-switched
 /// lyrics covered when the system tokenizer changes languages within a line.
+@MainActor
 enum LyricWordSegmenter {
+    private static let tokenizer = NLTokenizer(unit: .word)
+    private static var cache: [String: [Range<Int>]] = [:]
+
     static func blockRanges(in text: String) -> [Range<Int>] {
         guard !text.isEmpty else { return [] }
 
+        // The base text, pronunciation and repeated verses share token boundaries.
+        if let ranges = cache[text] { return ranges }
         let textLength = text.count
         let phraseRanges = nonWhitespaceRanges(in: text)
         let segmentedRanges = phraseRanges.flatMap {
@@ -16,10 +22,13 @@ enum LyricWordSegmenter {
             return [0..<textLength]
         }
 
-        return rangesCoveringWhitespace(
+        let ranges = rangesCoveringWhitespace(
             between: segmentedRanges,
             textLength: textLength
         )
+        if cache.count >= 512 { cache.remove(at: cache.startIndex) }
+        cache[text] = ranges
+        return ranges
     }
 
     private static func nonWhitespaceRanges(
@@ -55,7 +64,6 @@ enum LyricWordSegmenter {
             to: phraseRange.lowerBound
         )
         let phraseLength = phrase.count
-        let tokenizer = NLTokenizer(unit: .word)
         tokenizer.string = phrase
 
         var rawRanges: [Range<Int>] = []

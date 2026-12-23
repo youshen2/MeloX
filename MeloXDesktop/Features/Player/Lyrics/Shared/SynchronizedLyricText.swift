@@ -63,7 +63,11 @@ struct SynchronizedLyricText: View {
     let line: LyricLine
     let isPlaybackLine: Bool
     let isVocalActive: Bool
-    let playbackFocusProgress: CGFloat?
+    @Environment(\.lyricRowFocus) private var lyricRowFocus
+    private let explicitFocusProgress: CGFloat?
+    private var playbackFocusProgress: CGFloat? {
+        explicitFocusProgress ?? (isBackgroundVocalPresentation ? nil : lyricRowFocus)
+    }
     let usesPseudoTiming: Bool
     let allowsUnplayedBlur: Bool
     let fontSize: CGFloat
@@ -132,7 +136,7 @@ struct SynchronizedLyricText: View {
         self.line = line
         self.isPlaybackLine = isPlaybackLine
         self.isVocalActive = isVocalActive ?? isPlaybackLine
-        self.playbackFocusProgress = playbackFocusProgress
+        self.explicitFocusProgress = playbackFocusProgress
         self.usesPseudoTiming = usesPseudoTiming
         self.allowsUnplayedBlur = allowsUnplayedBlur
         self.fontSize = fontSize
@@ -187,18 +191,17 @@ struct SynchronizedLyricText: View {
         VStack(alignment: alignment.horizontalAlignment, spacing: 0) {
             if line.backgroundVocal?.position == .beforePrimary {
                 backgroundVocalContent
-                    .padding(.bottom, backgroundVocalSpacing)
             }
 
             primaryContent
 
             if line.backgroundVocal?.position == .afterPrimary {
                 backgroundVocalContent
-                    .padding(.top, backgroundVocalSpacing)
             }
         }
         .frame(maxWidth: .infinity, alignment: alignment.frameAlignment)
         .lyricTextAttributes()
+        .allowedDynamicRange(.high)
     }
 
     private var primaryContent: some View {
@@ -281,33 +284,41 @@ struct SynchronizedLyricText: View {
     @ViewBuilder
     private var backgroundVocalContent: some View {
         if let backgroundVocal = line.backgroundVocal {
-            SynchronizedLyricText(
-                line: backgroundVocal.lyricLine(agent: line.agent),
-                isPlaybackLine: false,
-                isVocalActive: isVocalActive,
-                playbackFocusProgress: nil,
-                usesPseudoTiming: false,
-                allowsUnplayedBlur: allowsUnplayedBlur,
-                fontSize: backgroundVocalFontSize,
-                romanizationFontSize:
-                    backgroundVocalRomanizationFontSize,
-                fontWeight: fontWeight,
+            AccompanimentSlot(
+                expanded: isVocalActive,
+                before: backgroundVocal.position == .beforePrimary,
                 alignment: alignment,
-                fontScale: fontScale,
-                primaryColor: primaryColor,
-                showsTranslation: showsTranslation,
-                showsRomanization: false,
-                includesTranslation: includesTranslation,
-                includesRomanization: false,
-                reservesAnnotationSpace: false,
-                annotationAffectsLayout: true,
-                visualScale: backgroundVocalScale,
-                visualScaleAnimation: visualScaleAnimation,
-                promotedLayoutScale: promotedLayoutScale,
-                layoutWidth: layoutWidth,
-                motionProfile: motionProfile,
-                isBackgroundVocalPresentation: true
-            )
+                spacing: backgroundVocalSpacing,
+                restScale: motionProfile?.backgroundVocalsDeselectedScale ?? 0.9
+            ) {
+                SynchronizedLyricText(
+                    line: backgroundVocal.lyricLine(agent: line.agent),
+                    isPlaybackLine: false,
+                    isVocalActive: true,
+                    playbackFocusProgress: nil,
+                    usesPseudoTiming: false,
+                    allowsUnplayedBlur: allowsUnplayedBlur,
+                    fontSize: backgroundVocalFontSize,
+                    romanizationFontSize:
+                        backgroundVocalRomanizationFontSize,
+                    fontWeight: fontWeight,
+                    alignment: alignment,
+                    fontScale: fontScale,
+                    primaryColor: primaryColor,
+                    showsTranslation: showsTranslation,
+                    showsRomanization: showsRomanization,
+                    includesTranslation: includesTranslation,
+                    includesRomanization: includesRomanization,
+                    reservesAnnotationSpace: true,
+                    annotationAffectsLayout: true,
+                    visualScale: visualScale,
+                    visualScaleAnimation: visualScaleAnimation,
+                    promotedLayoutScale: promotedLayoutScale,
+                    layoutWidth: layoutWidth,
+                    motionProfile: motionProfile,
+                    isBackgroundVocalPresentation: true
+                )
+            }
         }
     }
 
@@ -437,7 +448,6 @@ struct SynchronizedLyricText: View {
         ) { timeline in
             let playbackTime = player.estimatedProgress(at: timeline.date)
                 + settings.wordByWordLyricsAdvanceTime
-                + (motionProfile?.animationHeadstart ?? 0)
 
             // Keep timing effects tied to the focus transition. A finished
             // line fades its played lift back to the baseline as it becomes
@@ -589,8 +599,7 @@ struct SynchronizedLyricText: View {
         // Independent duet vocals have no focus transition of their own.
         // The focused row must keep using its presentation value when the
         // vocal clock activates, otherwise its upcoming opacity jumps.
-        if isVocalActive && !isPlaybackLine,
-           line.agent?.alignment == .flipped { return 1 }
+        if isVocalActive && !isPlaybackLine { return 1 }
         if let playbackFocusProgress {
             return Double(min(max(playbackFocusProgress, 0), 1))
         }
@@ -657,14 +666,6 @@ struct SynchronizedLyricText: View {
             )
     }
 
-    private var backgroundVocalScale: CGFloat {
-        let relativeScale = isPlaybackLine
-            ? 1
-            : CGFloat(
-                motionProfile?.backgroundVocalsDeselectedScale ?? 0.9
-            )
-        return visualScale * relativeScale
-    }
 
     /// Generic LyricsSpecs builder sets `translationSpacing = 7`; the legacy
     /// editable layout keeps its 4pt annotation gap.

@@ -80,10 +80,8 @@ struct LyricRubyText: View {
                 )
             )
             .transaction { $0.animation = nil }
-            .frame(
-                width: row.width,
-                alignment: .leading
-            )
+            .padding(.trailing, row.originalTrailingVisualOverflow)
+            .frame(width: row.width, alignment: alignment.frameAlignment)
     }
 
     private func romanizationView(
@@ -99,9 +97,6 @@ struct LyricRubyText: View {
             .foregroundStyle(
                 primaryColor.opacity(romanizationOpacity)
             )
-            // Same as the primary row: ruby placement owns its horizontal
-            // offsets, so keep line alignment leading to avoid pushing a
-            // trailing-aligned duet row past the panel's right edge.
             .multilineTextAlignment(.leading)
             .fixedSize()
             .textRenderer(
@@ -115,10 +110,10 @@ struct LyricRubyText: View {
                 )
             )
             .transaction { $0.animation = nil }
-            .frame(
-                width: row.width,
-                alignment: .leading
-            )
+            // TextRenderer moves runs after layout. Include that extra width
+            // before aligning the pronunciation to the singer's edge.
+            .padding(.trailing, row.romanizationTrailingVisualOverflow)
+            .frame(width: row.width, alignment: alignment.frameAlignment)
             .opacity(annotationVisibility)
             .accessibilityHidden(true)
     }

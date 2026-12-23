@@ -118,8 +118,9 @@ struct AppleMusicLyricRowView: View, Equatable {
             movementPhase: movementPhase,
             focusTransition: focusTransition,
             isActive: isActive,
-            rowContent: { focusColorProgress in
-                lyricRowBody(focusColorProgress: focusColorProgress)
+            independentVocal: isActiveIndependentVocalLine,
+            rowContent: {
+                lyricRowBody()
             },
             presentation: { (
                 rowContent: LyricPressInteraction<SynchronizedLyricText>,
@@ -150,7 +151,7 @@ struct AppleMusicLyricRowView: View, Equatable {
         .onGeometryChange(for: AppleMusicLyricGeometryMeasurement.self) {
             geometry in
             AppleMusicLyricGeometryMeasurement(
-                frame: geometry.frame(in: .scrollView(axis: .vertical)),
+                frame: geometry.frame(in: .named(LyricViewport.visible)),
                 layoutHeight: geometry.size.height
             )
         } action: { measurement in
@@ -187,7 +188,7 @@ struct AppleMusicLyricRowView: View, Equatable {
             .contentShape(.rect)
             .visualEffect { content, geometry in
                 let frame = geometry.frame(
-                    in: .scrollView(axis: .vertical)
+                    in: .named(LyricViewport.visible)
                 )
                 let visualMidY = frame.midY + movementOffset
                 let distance = AppleMusicLyricsView.lyricVisualDistance(
@@ -256,9 +257,7 @@ struct AppleMusicLyricRowView: View, Equatable {
         )
     }
 
-    private func lyricRowBody(
-        focusColorProgress: CGFloat
-    ) -> LyricPressInteraction<SynchronizedLyricText> {
+    private func lyricRowBody() -> LyricPressInteraction<SynchronizedLyricText> {
         LyricPressInteraction(
             isSelected: isSelected,
             allowsTap: allowsTap,
@@ -271,7 +270,6 @@ struct AppleMusicLyricRowView: View, Equatable {
                 isPlaybackLine: isPlaybackLine,
                 isVocalActive: isActualPlaybackLine,
                 isAnimationActive: isActive,
-                playbackFocusProgress: focusColorProgress,
                 usesPseudoTiming: usesPseudoTiming,
                 fontSize: fontSize,
                 romanizationFontSize: romanizationFontSize,

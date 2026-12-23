@@ -5,10 +5,9 @@ nonisolated struct AppleMusicLyricsTypographyProfile: Equatable, Sendable {
     let regularFontSize: CGFloat
     let mediumFontSize: CGFloat
     let largeFontSize: CGFloat
-    let extraLargeFontSize: CGFloat
 
     /// Reconstructed from Music's LyricsX specs builder. Pretty mode keeps
-    /// the lyric type on five discrete width breakpoints instead of scaling
+    /// the lyric type on four discrete width ranges instead of scaling
     /// a single source size continuously.
     func primaryFontSize(
         for viewportWidth: CGFloat,
@@ -22,10 +21,8 @@ nonisolated struct AppleMusicLyricsTypographyProfile: Equatable, Sendable {
             return regularFontSize
         case ..<672:
             return mediumFontSize
-        case ..<760:
-            return largeFontSize
         default:
-            return extraLargeFontSize
+            return largeFontSize
         }
     }
 
@@ -33,7 +30,6 @@ nonisolated struct AppleMusicLyricsTypographyProfile: Equatable, Sendable {
         compactFontSize: 24,
         regularFontSize: 28,
         mediumFontSize: 38,
-        largeFontSize: 50,
-        extraLargeFontSize: 72
+        largeFontSize: 50
     )
 }

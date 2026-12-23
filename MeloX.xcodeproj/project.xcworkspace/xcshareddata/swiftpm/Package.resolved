@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kmgcc/melismakit.git",
       "state" : {
-        "revision" : "a7d52422dcc91216d06984b52a0448abc34fe9a2",
-        "version" : "0.5.2"
+        "revision" : "a0b4b5179996b005983c28f46f18afc4f77cdaf6",
+        "version" : "1.1.1"
       }
     },
     {

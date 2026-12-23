@@ -61,10 +61,10 @@ final class AppSettings {
     static let appleMusicLyricsInterfaceAutoHideDelayRange = 3.0...15.0
     static let defaultAppleMusicLyricsScrollHideThreshold = 200.0
     static let appleMusicLyricsScrollHideThresholdRange = 40.0...240.0
-    static let defaultLyricsFontSize = 27.0
+    static let defaultLyricsFontSize = 28.0
     static let desktopLyricsFontSizeRange = 20.0...64.0
     static let desktopLyricsLineSpacingRange = 20.0...64.0
-    static let defaultLyricsFontWeight: LyricsFontWeight = .heavy
+    static let defaultLyricsFontWeight: LyricsFontWeight = .bold
     static let defaultLyricsCurrentLineScale = 1.02
     static let defaultLyricsLineSpacing = 48.0
     static let defaultLyricsBlurIntensity = 0.8

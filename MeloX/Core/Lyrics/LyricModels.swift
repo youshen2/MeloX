@@ -66,6 +66,8 @@ struct LyricBackgroundVocal: Hashable, Sendable {
     let duration: TimeInterval?
     let text: String
     let syllables: [LyricSyllable]
+    let romanization: String?
+    let romanizationSyllables: [LyricSyllable]
     let translation: String?
     let position: LyricBackgroundVocalsPosition
 
@@ -79,6 +81,8 @@ struct LyricBackgroundVocal: Hashable, Sendable {
             duration: duration,
             text: text,
             syllables: syllables,
+            romanization: romanization,
+            romanizationSyllables: romanizationSyllables,
             translation: translation,
             agent: agent
         )
@@ -269,6 +273,9 @@ struct LyricLine: Identifiable, Hashable, Sendable {
         }
         if let backgroundVocal {
             components.append(backgroundVocal.text)
+            if includingRomanization, let romanization = backgroundVocal.romanization {
+                components.append(L10n.format("ui.lyrics.accessibility.romanization", romanization))
+            }
             if includingTranslation,
                let translation = backgroundVocal.translation {
                 components.append(

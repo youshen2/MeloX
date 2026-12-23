@@ -69,6 +69,7 @@ struct AppleMusicLyricsView: View {
 
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
 
@@ -149,8 +150,8 @@ struct AppleMusicLyricsView: View {
         hasSyllableSyncedLyrics = lyrics.contains {
             $0.isSyllableSynced
         }
-        hasTranslations = lyrics.contains { $0.hasTranslation }
-        hasRomanizations = lyrics.contains { $0.hasRomanization }
+        hasTranslations = lyrics.contains { $0.hasTranslation || $0.backgroundVocal?.translation != nil }
+        hasRomanizations = lyrics.contains { $0.hasRomanization || $0.backgroundVocal?.romanization != nil }
         interludeCandidates = LyricInterludeTimeline.candidates(in: lyrics)
         _scrollPositionID = State(initialValue: highlightedLyricID)
         _visualHighlightedLyricID = State(initialValue: highlightedLyricID)
@@ -469,7 +470,7 @@ struct AppleMusicLyricsView: View {
                                 .onGeometryChange(for: CGRect.self) {
                                     geometry in
                                     geometry.frame(
-                                        in: .scrollView(axis: .vertical)
+                                        in: .named(LyricViewport.visible)
                                     )
                                 } action: { frame in
                                     recordInterludeGeometry(
@@ -533,15 +534,13 @@ struct AppleMusicLyricsView: View {
         context: LyricRowVisualContext
     ) -> some View {
         let isPlaybackLine = line.id == visualHighlightedLyricID
-        let isCascadeFocusLine = line.id == visualCascadeFocusLyricID
-        let isVisualScaleFocusLine =
-            line.id == context.visualScaleFocusLyricID
         let isActualPlaybackLine =
             context.activePlaybackLyricIDs.contains(line.id)
         let isActiveIndependentVocalLine =
             isActualPlaybackLine
             && !isPlaybackLine
-            && line.agent?.alignment == .flipped
+        let isCascadeFocusLine = line.id == visualCascadeFocusLyricID || isActiveIndependentVocalLine
+        let isVisualScaleFocusLine = line.id == context.visualScaleFocusLyricID || isActiveIndependentVocalLine
         let isRetainedCascadeLine =
             context.retainedCascadeLyricIDs.contains(line.id)
         let showsTranslation = showsLyricTranslation(
@@ -579,9 +578,9 @@ struct AppleMusicLyricsView: View {
                 && line.text.count
                     <= LyricsSelectionManager.defaultCharacterLimit,
             isActive: isActive,
-            visualHighlightedLyricID: visualHighlightedLyricID,
+            visualHighlightedLyricID: isPlaybackLine ? line.id : nil,
             movementPhase: movementPhase,
-            focusTransition: lyricFocusColorTransition,
+            focusTransition: lyricFocusColorTransition?.includes(line.id) == true ? lyricFocusColorTransition : nil,
             usesPseudoTiming: context.usesPseudoTiming,
             fontSize: CGFloat(resolvedLyricsFontSize),
             romanizationFontSize: context.romanizationFontSize,
@@ -674,6 +673,7 @@ struct AppleMusicLyricsView: View {
                 id: $scrollPositionID,
                 anchor: UnitPoint(x: 0.5, y: context.focusPosition)
             )
+            .retainingLyricRows(height: context.viewportSize.height)
             .transaction { transaction in
                 if isPreparingInitialFocus {
                     transaction.animation = nil
@@ -1027,7 +1027,7 @@ struct AppleMusicLyricsView: View {
                     .offset(
                         y:
                             -geometry.frame(
-                                in: .scrollView(axis: .vertical)
+                                in: .named(LyricViewport.visible)
                             ).minY
                             + max(viewportHeight - tapHeight, 0)
                     )
@@ -1093,13 +1093,14 @@ struct AppleMusicLyricsView: View {
                         focusedLyricID: visualHighlightedLyricID,
                         movementPhase: movementPhase,
                         focusTransition: lyricFocusColorTransition,
-                        isActive: isActive
-                    ) { focusColorProgress in
+                        isActive: isActive,
+                        independentVocal: activePlaybackLyricIDs.contains(line.id) && !isPlaybackLine
+                    ) {
                         SynchronizedLyricText(
                             line: line,
                             isPlaybackLine: isPlaybackLine,
+                            isVocalActive: activePlaybackLyricIDs.contains(line.id),
                             isAnimationActive: isActive,
-                            playbackFocusProgress: focusColorProgress,
                             usesPseudoTiming: usesPseudoTiming,
                             fontSize: CGFloat(
                                 resolvedLyricsFontSize
@@ -1277,13 +1278,11 @@ struct AppleMusicLyricsView: View {
     }
 
     private var resolvedLyricsFontSize: Double {
-        settings.effectiveAppleMusicLyricsPrimaryFontSize
+        settings.effectiveAppleMusicLyricsPrimaryFontSize(regular: horizontalSizeClass == .regular)
     }
 
     private var resolvedLyricsFontWeight: LyricsFontWeight {
-        settings.appleMusicLyricsTypographyProfile == nil
-            ? settings.lyricsFontWeight
-            : .bold
+        settings.effectiveAppleMusicLyricsFontWeight
     }
 
     private var interludeDetectionPolicy: LyricInterludeDetectionPolicy? {
@@ -1996,10 +1995,7 @@ struct AppleMusicLyricsView: View {
         let needsImmediateCatchUp = !isManualSeekTransition
             && remainingFocusDuration(for: highlightedLyricID)
                 .map { $0 <= settings.lyricsFocusSnapThreshold } == true
-        let interruptedPreparation = lyricMovementTransition.map {
-            $0.startedAt == nil && $0.focusID != highlightedLyricID
-        } == true
-        if needsImmediateCatchUp || interruptedPreparation {
+        if needsImmediateCatchUp && settings.appleMusicLyricsMotionProfile == nil {
             completeCascadeMovement(to: highlightedLyricID)
             return
         }
@@ -2017,8 +2013,6 @@ struct AppleMusicLyricsView: View {
         let movementFocusLyricID = lyricMovementTransition?.focusID
             ?? visualCascadeFocusLyricID
             ?? scrollPositionID
-        // Apple's manual/forced (kind 1) caller supplies a zero curve input
-        // and resolves to the fixed line-change spring.
         let timedWordTransitionSourceDuration = isManualSeekTransition
             ? nil
             : appleMusicTimedWordTransitionSourceDuration(
@@ -2107,19 +2101,8 @@ struct AppleMusicLyricsView: View {
         }
 
         var carriedMovementOffsets = lyricMovementOffsetByID
-        var carriedMovementVelocities: [LyricLine.ID: CGFloat] = [:]
-        if let presentationStates = lyricMovementTransition?
-            .presentationStates(at: .now) {
-            carriedMovementOffsets.merge(
-                presentationStates.mapValues(\.offset),
-                uniquingKeysWith: { _, presentationState in
-                    presentationState
-                }
-            )
-            carriedMovementVelocities = presentationStates.mapValues(
-                \.velocity
-            )
-        }
+        let carriedPresentations = lyricMovementTransition?.presentationStates(at: .now) ?? [:]
+        carriedMovementOffsets.merge(carriedPresentations.mapValues(\.offset)) { _, sampled in sampled }
         let cascadeViewportHeight = settings.appleMusicLyricsMotionProfile
             != nil
             ? viewportHeight
@@ -2179,25 +2162,22 @@ struct AppleMusicLyricsView: View {
             )
         let retainedLyrics =
             AppleMusicRetainedViewportPlanner.retainedLyrics(
-                isNonAdjacentTransition: isNonAdjacent,
+                isNonAdjacentTransition: isNonAdjacent && abs(expectedMovementDistance) > cascadeViewportHeight,
                 initialVisibleIDs: initialVisibleIDs,
                 framesByID: initialFramesSnapshot,
                 movementDistance: expectedMovementDistance,
                 destinationOffsetsByID: destinationOffsets,
                 viewportHeight: cascadeViewportHeight
             )
-        let preparedMovementOffsets = Dictionary(
-            uniqueKeysWithValues: lyrics.map { line in
-                (
-                    line.id,
-                    expectedMovementDistance
-                        + carriedMovementOffsets[line.id, default: 0]
-                )
-            }
+        let preparedMovementOffsets = LyricMovementTransition.preparedOffsets(
+            frames: initialFramesSnapshot, carried: carriedMovementOffsets,
+            destination: destinationOffsets, distance: expectedMovementDistance,
+            height: cascadeViewportHeight
         )
         var preparedMovementTransition = LyricMovementTransition(
             focusID: highlightedLyricID,
             initialOffsetsByID: preparedMovementOffsets,
+            unmeasuredOffset: expectedMovementDistance,
             destinationOffsetsByID: destinationOffsets
         )
 
@@ -2229,7 +2209,8 @@ struct AppleMusicLyricsView: View {
             focusPosition: focusPosition,
             initialFrame: nextFocusFrame
         )
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled,
+              lyricMovementTransition?.id == preparedMovementTransition.id else { return }
         guard let preparedFrame else {
             completeCascadeMovement(to: highlightedLyricID)
             await ensureFocusAlignment(
@@ -2255,26 +2236,23 @@ struct AppleMusicLyricsView: View {
         if abs(actualMovementDistance - expectedMovementDistance) > 0.5 {
             let rebasedRetainedLyrics =
                 AppleMusicRetainedViewportPlanner.retainedLyrics(
-                    isNonAdjacentTransition: isNonAdjacent,
+                    isNonAdjacentTransition: isNonAdjacent && abs(actualMovementDistance) > cascadeViewportHeight,
                     initialVisibleIDs: initialVisibleIDs,
                     framesByID: initialFramesSnapshot,
                     movementDistance: actualMovementDistance,
                     destinationOffsetsByID: destinationOffsets,
                     viewportHeight: cascadeViewportHeight
                 )
-            let rebasedOffsets = Dictionary(
-                uniqueKeysWithValues: lyrics.map { line in
-                    (
-                        line.id,
-                        actualMovementDistance
-                            + carriedMovementOffsets[line.id, default: 0]
-                    )
-                }
+            let rebasedOffsets = LyricMovementTransition.preparedOffsets(
+                frames: initialFramesSnapshot, carried: carriedMovementOffsets,
+                destination: destinationOffsets, distance: actualMovementDistance,
+                height: cascadeViewportHeight
             )
             let rebasedTransition = LyricMovementTransition(
                 id: preparedMovementTransition.id,
                 focusID: highlightedLyricID,
                 initialOffsetsByID: rebasedOffsets,
+                unmeasuredOffset: actualMovementDistance,
                 destinationOffsetsByID: destinationOffsets
             )
             var rebaseTransaction = Transaction(animation: nil)
@@ -2373,6 +2351,7 @@ struct AppleMusicLyricsView: View {
                 timedWordTransitionSourceDuration:
                     timedWordTransitionSourceDuration,
                 isManualSeekTransition: isManualSeekTransition,
+                carriedPresentations: carriedPresentations,
                 transition: preparedMovementTransition
             )
             return
@@ -2483,7 +2462,7 @@ struct AppleMusicLyricsView: View {
             maximumChaseOrder: maximumChaseOrder,
             cascadeTiming: cascadeTiming,
             focusColorLeadTime: focusColorLeadTime,
-            carriedVelocityByID: carriedMovementVelocities,
+            carriedVelocityByID: carriedPresentations.mapValues(\.velocity),
             isManualSeekTransition: isManualSeekTransition,
             transition: preparedMovementTransition
         )
@@ -2657,10 +2636,7 @@ struct AppleMusicLyricsView: View {
                 )
                 let destinationOffset = transition
                     .destinationOffsetsByID[id, default: 0]
-                let initialOffset = transition.initialOffsetsByID[
-                    id,
-                    default: destinationOffset
-                ]
+                let initialOffset = transition.initialOffset(for: id)
                 let movementDistance =
                     destinationOffset - initialOffset
                 let carriedVelocity = carriedVelocityByID[id, default: 0]
@@ -2763,6 +2739,7 @@ struct AppleMusicLyricsView: View {
         profile: AppleMusicLyricsMotionProfile,
         timedWordTransitionSourceDuration: TimeInterval?,
         isManualSeekTransition: Bool,
+        carriedPresentations: [LyricLine.ID: LyricMovementPresentation],
         transition: LyricMovementTransition
     ) async {
         let animationByID = plan.reduce(
@@ -2773,26 +2750,18 @@ struct AppleMusicLyricsView: View {
             guard case let .lyric(lyricID) = line.id else { return }
             let destinationOffset = transition
                 .destinationOffsetsByID[lyricID, default: 0]
-            let initialOffset = transition.initialOffsetsByID[
-                lyricID,
-                default: destinationOffset
-            ]
+            let initialOffset = transition.initialOffset(for: lyricID)
             let movementDistance = destinationOffset - initialOffset
             guard movementDistance != 0 else { return }
-            let spring = timedWordTransitionSourceDuration.map(
-                profile.dynamicSpring(sourceDuration:)
-            ) ?? profile.lineChangeSpring
-            // Apple derives the timed-word source from the final selected
-            // line's start minus the previous next-line's authored end. LRC
-            // and missing-duration rows cannot represent that contract, so
-            // they fall back to the observed fixed line-change spring.
-            // No binary evidence supports carrying a presentation velocity
-            // into this descriptor, therefore its initial velocity is zero.
+            let spring = isManualSeekTransition
+                ? profile.forcedLineCatchUpSpring
+                : timedWordTransitionSourceDuration.map(profile.dynamicSpring(sourceDuration:))
+                    ?? profile.lineChangeSpring
             animations[lyricID] = LyricMovementAnimationConfiguration(
+                retargeting: carriedPresentations[lyricID],
+                distance: movementDistance,
                 delay: line.delay,
-                duration: 0,
-                physicalSpring: spring,
-                initialVelocity: 0
+                spring: spring
             )
         }
         guard !animationByID.isEmpty else {
@@ -2803,14 +2772,7 @@ struct AppleMusicLyricsView: View {
               lyricMovementTransition?.id == transition.id else { return }
 
         startFocusColorTransition(to: highlightedLyricID)
-        let startedTransition = transition.starting(
-            with: animationByID,
-            at: .now,
-            maximumDuration: isManualSeekTransition
-                ? nil
-                : remainingFocusDuration(for: highlightedLyricID)
-                    .map { $0 * 0.8 }
-        )
+        let startedTransition = transition.starting(with: animationByID, at: .now)
         var movementTransaction = Transaction(animation: nil)
         movementTransaction.disablesAnimations = true
         withTransaction(movementTransaction) {

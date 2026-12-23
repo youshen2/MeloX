@@ -42,7 +42,6 @@ nonisolated struct AppleMusicLyricsMotionProfile: Equatable, Sendable {
     let focusBlurTransitionControlPoint1Y: Double
     let focusBlurTransitionControlPoint2X: Double
     let focusBlurTransitionControlPoint2Y: Double
-    let animationHeadstart: TimeInterval
     let emphasisScaleRange: ClosedRange<Double>
     let lineFinishProgressAnimationDuration: TimeInterval
     let lineProgressionGradientFeather: Double
@@ -93,7 +92,6 @@ nonisolated struct AppleMusicLyricsMotionProfile: Equatable, Sendable {
         focusBlurTransitionControlPoint1Y: 0,
         focusBlurTransitionControlPoint2X: 0.2,
         focusBlurTransitionControlPoint2Y: 0.1,
-        animationHeadstart: 0.1,
         emphasisScaleRange: 1...1.14,
         lineFinishProgressAnimationDuration: 0.25,
         lineProgressionGradientFeather: 30,
@@ -164,7 +162,6 @@ nonisolated struct AppleMusicLyricsMotionProfile: Equatable, Sendable {
         focusBlurTransitionControlPoint1Y: 0,
         focusBlurTransitionControlPoint2X: 0.2,
         focusBlurTransitionControlPoint2Y: 0.1,
-        animationHeadstart: 0.1,
         emphasisScaleRange: 1...1.14,
         lineFinishProgressAnimationDuration: 0.25,
         lineProgressionGradientFeather: 30,

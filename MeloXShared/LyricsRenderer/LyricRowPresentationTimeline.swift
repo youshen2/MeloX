@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Samples movement and focus at the same display timestamp. Keeping this
-/// container mounted also preserves the text's in-flight scale and layout.
-/// Rows that are only translating reuse their prebuilt `rowContent` across
-/// movement frames instead of rebuilding `SynchronizedLyricText` at 60–120 FPS.
+extension EnvironmentValues {
+    @Entry var lyricRowFocus: CGFloat? = nil
+}
+
+/// Drive ink and position from one clock. Keep the prepared text and button
+/// outside the display callback even when the active singer changes.
 struct LyricRowPresentationTimeline<
     RowContent: View,
     PresentedContent: View
@@ -16,7 +18,10 @@ struct LyricRowPresentationTimeline<
     let movementPhase: LyricMovementPhase
     let focusTransition: LyricFocusColorTransition?
     let isActive: Bool
-    private let rowContent: (CGFloat) -> RowContent
+    let independentVocal: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var releaseStart: Date?
+    private let rowContent: RowContent
     private let presentation:
         (RowContent, CGFloat, LyricFocusVisualProgress) -> PresentedContent
 
@@ -26,7 +31,8 @@ struct LyricRowPresentationTimeline<
         movementPhase: LyricMovementPhase,
         focusTransition: LyricFocusColorTransition?,
         isActive: Bool,
-        @ViewBuilder rowContent: @escaping (CGFloat) -> RowContent,
+        independentVocal: Bool = false,
+        @ViewBuilder rowContent: () -> RowContent,
         @ViewBuilder presentation: @escaping (
             RowContent,
             CGFloat,
@@ -38,14 +44,14 @@ struct LyricRowPresentationTimeline<
         self.movementPhase = movementPhase
         self.focusTransition = focusTransition
         self.isActive = isActive
-        self.rowContent = rowContent
+        self.independentVocal = independentVocal
+        self.rowContent = rowContent()
         self.presentation = presentation
     }
 
     var body: some View {
-        let animatesFocus = focusTransition?.includes(lyricID) == true
+        let animatesFocus = releaseStart != nil || focusTransition?.includes(lyricID) == true
         let staticFocus = stationaryFocusProgress
-        let cachedRow = animatesFocus ? nil : rowContent(staticFocus.color)
 
         TimelineView(
             .animation(
@@ -60,11 +66,18 @@ struct LyricRowPresentationTimeline<
             let focus = animatesFocus
                 ? animatedFocusProgress(at: context.date)
                 : staticFocus
-            presentation(
-                cachedRow ?? rowContent(focus.color),
-                movementOffset,
-                focus
-            )
+            presentation(rowContent, movementOffset, focus)
+                .environment(\.lyricRowFocus, focus.color)
+        }
+        .onChange(of: independentVocal) { wasActive, active in
+            releaseStart = wasActive && !active && isActive && !reduceMotion ? .now : nil
+        }
+        .task(id: releaseStart) {
+            guard let releaseStart else { return }
+            do {
+                try await Task.sleep(for: .seconds(0.32))
+                if self.releaseStart == releaseStart { self.releaseStart = nil }
+            } catch { return }
         }
     }
 
@@ -76,12 +89,19 @@ struct LyricRowPresentationTimeline<
     private func animatedFocusProgress(
         at date: Date
     ) -> LyricFocusVisualProgress {
-        guard let focusTransition else {
-            return stationaryFocusProgress
+        let base = stationaryFocusProgress
+        let color = focusTransition?.colorProgress(for: lyricID, at: date) ?? base.color
+        let blur = focusTransition?.blurProgress(for: lyricID, at: date) ?? base.blur
+        // A parallel voice may finish after the focus spring has already
+        // settled on its successor. Release it on the same clock as movement.
+        guard let releaseStart else {
+            return LyricFocusVisualProgress(color: color, blur: blur)
         }
+        let t = min(1, max(0, date.timeIntervalSince(releaseStart) / 0.32))
+        let remaining = 1 - t * t * (3 - 2 * t)
         return LyricFocusVisualProgress(
-            color: focusTransition.colorProgress(for: lyricID, at: date),
-            blur: focusTransition.blurProgress(for: lyricID, at: date)
+            color: max(color, remaining),
+            blur: max(blur, remaining)
         )
     }
 }

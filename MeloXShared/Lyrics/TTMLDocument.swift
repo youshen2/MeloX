@@ -60,12 +60,18 @@ final class TTMLNode {
     }
 
     func text(excludingRoles excludedRoles: Set<String> = []) -> String {
-        if excludedRoles.contains(where: hasRole) {
-            return ""
+        if excludedRoles.contains(where: hasRole) { return "" }
+        // Read the visible base and surrounding punctuation once. The
+        // pronunciation has its own timing, but is not additional lyric text.
+        switch attribute("ruby") {
+        case "text", "textContainer", "delimiter": return ""
+        default: break
         }
+        let rubyContainer = attribute("ruby") == "container"
         return contents.map { content in
             switch content {
-            case .text(let text): text
+            case .text(let text):
+                rubyContainer && text.contains("\n") ? text.trimmingCharacters(in: .whitespacesAndNewlines) : text
             case .child(let child): child.text(excludingRoles: excludedRoles)
             }
         }.joined()

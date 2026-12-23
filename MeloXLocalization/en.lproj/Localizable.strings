@@ -1800,7 +1800,7 @@
 "ui.desktop.settings.refresh_all_content" = "Refresh All NetEase Content";
 "ui.desktop.settings.privacy" = "Privacy";
 "ui.desktop.settings.privacy.message" = "Account cookies, the download library, and playback settings are stored only on this Mac. Song Recognition uploads only the audio fingerprint generated on this device.";
-"ui.desktop.lyrics.fixed.responsive_font_sizes" = "24 / 28 / 38 / 50 / 72 pt (by column width)";
+"ui.desktop.lyrics.fixed.responsive_font_sizes" = "24 / 28 / 38 / 50 pt (by column width)";
 "ui.desktop.lyrics.fixed.line_wrap_addition" = "Wrapped-Line Addition";
 "ui.desktop.lyrics.fixed.focus_rule" = "Focus Position Rule";
 "ui.desktop.lyrics.fixed.align_artwork_center" = "Align to the Main Artwork’s Vertical Center";
