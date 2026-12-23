@@ -2269,3 +2269,13 @@
 "ui.desktop.artist.all_albums" = "All Albums";
 "ui.desktop.artist.all_songs" = "All Songs";
 "ui.desktop.artist.catalog_empty" = "No releases available";
+"ui.widget.playback.name" = "Music Player";
+"ui.widget.playback.description" = "Pick up where you left off. Play, pause, like and skip from your Home Screen.";
+"ui.widget.playback.resume" = "Resume playback";
+"ui.widget.playback.open" = "Open MeloX";
+"ui.widget.playback.open_player" = "Open Now Playing";
+"ui.widget.playback.empty" = "Pick up where you left off";
+"ui.widget.playback.loading" = "Loading…";
+"ui.widget.playback.failed" = "Playback failed. Tap to retry.";
+"ui.widget.playback.favorite_failed" = "Couldn't update like. Try again.";
+"ui.widget.playback.song_changed" = "The song changed. Try again.";
