@@ -2,10 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DesktopLibraryView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let section: DesktopSection
 
+    @State private var pendingUnlike: [Song]?
     @State private var showsCreation = false
     @State private var showsOrder = false
     @State private var pendingDeletion: Playlist?
@@ -79,7 +81,9 @@ struct DesktopLibraryView: View {
                 await trackLocator.scroll(using: proxy, reduceMotion: reduceMotion)
             }
         }
+        .onChange(of: favoriteSearchQuery) { trackSelection.clear() }
         .onChange(of: section) {
+            trackSelection.clear()
             songToLocate = nil
             trackLocator.reset()
             favoriteSearchText = ""
@@ -134,6 +138,27 @@ struct DesktopLibraryView: View {
             Text(locateErrorMessage ?? "")
         }
         .disabled(isDeletingPlaylist)
+        .confirmationDialog(
+            unlikeTitle,
+            isPresented: Binding(
+                get: { pendingUnlike != nil },
+                set: { if !$0 { pendingUnlike = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingUnlike
+        ) { selected in
+            Button(unlikeTitle, role: .destructive) {
+                trackSelection.clear()
+                Task { await model.library.unlike(selected) }
+            }
+            Button("ui.common.cancel", role: .cancel) {}
+        } message: { selected in
+            if selected.count == 1, let song = selected.first {
+                Text(song.name)
+            } else {
+                Text(L10n.format("ui.song.unlike_selected.message", L10n.integer(selected.count)))
+            }
+        }
         .confirmationDialog(
             "ui.playlists.delete.title",
             isPresented: Binding(
@@ -350,6 +375,10 @@ struct DesktopLibraryView: View {
         }
     }
 
+    private var unlikeTitle: LocalizedStringKey {
+        (pendingUnlike?.count ?? 0) > 1 ? "ui.song.unlike_selected" : "ui.song.unlike"
+    }
+
     private var favoriteSearchQuery: String {
         favoriteSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -415,7 +444,9 @@ struct DesktopLibraryView: View {
                         song: song,
                         index: index,
                         songs: songs,
+                        selection: $trackSelection,
                         showsArtwork: true,
+                        onUnlikeSongs: section == .songs ? { pendingUnlike = $0 } : nil,
                         onPlaySong: section == .songs ? { song in playFavoriteSongs(startingAt: song) } : nil,
                         isHighlighted: section == .songs
                             && trackLocator.highlightedSongID == song.id
@@ -558,6 +589,7 @@ struct DesktopLibraryView: View {
                         song: item.simpleSong,
                         index: index,
                         songs: model.cloud.songs,
+                        selection: $trackSelection,
                         showsArtwork: true,
                         onDeleteFromCloud: { Task { await model.cloud.delete(item) } }
                     )

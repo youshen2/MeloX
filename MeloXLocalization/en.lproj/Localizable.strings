@@ -1264,6 +1264,8 @@
 "ui.song.view_information" = "View Song Information";
 "ui.song.like" = "Like Song";
 "ui.song.unlike" = "Unlike Song";
+"ui.song.unlike_selected" = "Unlike Selected Songs";
+"ui.song.unlike_selected.message" = "Unlike %@ selected songs?";
 "ui.song.more_actions" = "More Actions for %@";
 "ui.song.detail.title" = "Song Details";
 "ui.song.share" = "Share Song";
@@ -2181,6 +2183,8 @@
 
 "ui.playlists.remove_song" = "Remove from Playlist";
 "ui.playlists.remove_song.message" = "Remove “%@” from this playlist?";
+"ui.playlists.remove_selected" = "Remove Selected Songs from Playlist";
+"ui.playlists.remove_selected.message" = "Remove %@ selected songs from this playlist?";
 
 "ui.settings.general.search_suggestions" = "Search Suggestions";
 

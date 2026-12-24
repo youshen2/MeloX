@@ -1264,6 +1264,8 @@
 "ui.song.view_information" = "查看歌曲资料";
 "ui.song.like" = "喜欢歌曲";
 "ui.song.unlike" = "取消喜欢";
+"ui.song.unlike_selected" = "取消喜欢所选歌曲";
+"ui.song.unlike_selected.message" = "取消喜欢所选的 %@ 首歌曲？";
 "ui.song.more_actions" = "%@的更多操作";
 "ui.song.detail.title" = "歌曲详情";
 "ui.song.share" = "分享歌曲";
@@ -2181,6 +2183,8 @@
 
 "ui.playlists.remove_song" = "从歌单移除";
 "ui.playlists.remove_song.message" = "从此歌单中移除“%@”？";
+"ui.playlists.remove_selected" = "从歌单移除所选歌曲";
+"ui.playlists.remove_selected.message" = "从此歌单中移除所选的 %@ 首歌曲？";
 
 "ui.settings.general.search_suggestions" = "搜索联想";
 

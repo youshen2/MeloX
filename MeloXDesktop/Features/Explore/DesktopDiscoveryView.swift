@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DesktopDiscoveryView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
 
     private let columns = [
@@ -24,6 +25,7 @@ struct DesktopDiscoveryView: View {
                                     song: song,
                                     index: index,
                                     songs: model.home.newSongs,
+                                    selection: $trackSelection,
                                     showsArtwork: true
                                 )
                             }
@@ -91,6 +93,7 @@ struct DesktopDiscoveryView: View {
 }
 
 struct DesktopRadioView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
 
     private let columns = [
@@ -158,22 +161,24 @@ struct DesktopRadioView: View {
                     }
                 }
 
-                if !model.home.podcastPrograms.isEmpty {
+                let playablePrograms: [(program: PodcastProgram, song: Song)] =
+                    model.home.podcastPrograms.compactMap { program in
+                        program.playbackSong.map { (program, $0) }
+                    }
+                let playbackSongs = playablePrograms.map(\.song)
+                if !playablePrograms.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         DesktopSectionHeader(title: L10n.string("ui.desktop.podcasts.latest_episodes"))
                         LazyVStack(spacing: 2) {
-                            ForEach(Array(model.home.podcastPrograms.enumerated()), id: \.element.id) {
-                                index,
-                                program in
-                                if let song = program.playbackSong {
-                                    DesktopTrackRow(
-                                        song: song,
-                                        index: index,
-                                        songs: model.home.podcastPrograms.compactMap(\.playbackSong),
-                                        sourceID: program.radio.id,
-                                        showsArtwork: true
-                                    )
-                                }
+                            ForEach(Array(playablePrograms.enumerated()), id: \.element.program.id) { index, item in
+                                DesktopTrackRow(
+                                    song: item.song,
+                                    index: index,
+                                    songs: playbackSongs,
+                                    selection: $trackSelection,
+                                    sourceID: item.program.radio.id,
+                                    showsArtwork: true
+                                )
                             }
                         }
                     }
