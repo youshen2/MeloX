@@ -2269,3 +2269,13 @@
 "ui.desktop.artist.all_albums" = "全部专辑";
 "ui.desktop.artist.all_songs" = "全部歌曲";
 "ui.desktop.artist.catalog_empty" = "暂无可显示的作品";
+"ui.widget.playback.name" = "音乐播放器";
+"ui.widget.playback.description" = "接着上次的位置听歌，在主屏幕控制播放、切歌和喜欢。";
+"ui.widget.playback.resume" = "继续播放";
+"ui.widget.playback.open" = "打开 MeloX";
+"ui.widget.playback.open_player" = "打开当前播放页面";
+"ui.widget.playback.empty" = "从上次听到的地方继续";
+"ui.widget.playback.loading" = "正在加载…";
+"ui.widget.playback.failed" = "播放失败，点击重试";
+"ui.widget.playback.favorite_failed" = "喜欢失败，请重试";
+"ui.widget.playback.song_changed" = "歌曲已切换，请重试";

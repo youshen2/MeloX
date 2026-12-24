@@ -44,6 +44,9 @@ final class PlayerStore {
     private(set) var duration: TimeInterval = 0
     private(set) var seekRevision = 0
     private(set) var isLoading = false
+    var isPlaybackRequested: Bool {
+        isPlaying || (isLoading && currentLoadShouldAutoplay)
+    }
     private(set) var playbackIssue: PlaybackIssue?
     private(set) var volume: Double = 1
     private(set) var isListenTogetherSessionActive = false
@@ -242,8 +245,14 @@ final class PlayerStore {
     @ObservationIgnored
     private var isResolvingSource = false
 
+    private(set) var hasRestoredPlayback = false
+
     @ObservationIgnored
-    private var hasRestoredPlayback = false
+    private var restorationTask: Task<Void, Never>?
+
+    /// An explicit widget action or now-playing link takes precedence over
+    /// the optional "start heart mode on launch" preference.
+    var suppressAutomaticLaunchPlayback = false
 
     @ObservationIgnored
     private var shouldResumeAfterInterruption = false
@@ -347,8 +356,21 @@ final class PlayerStore {
         }
     }
 
-    func restore() async {
+    func restore(prepareAudio: Bool = true) async {
+        if let restorationTask {
+            await restorationTask.value
+            return
+        }
         guard !hasRestoredPlayback else { return }
+        let task = Task { @MainActor in
+            await self.restoreSavedPlayback(prepareAudio: prepareAudio)
+        }
+        restorationTask = task
+        await task.value
+        restorationTask = nil
+    }
+
+    private func restoreSavedPlayback(prepareAudio: Bool) async {
         hasRestoredPlayback = true
         _ = claimQueueGeneration()
         #if DEBUG && targetEnvironment(simulator)
@@ -391,10 +413,28 @@ final class PlayerStore {
         )
         applyVolumeControlMode()
 
-        await loadCurrentSong(
-            autoplay: false,
-            startAt: progress
-        )
+        if prepareAudio {
+            await loadCurrentSong(autoplay: false, startAt: progress)
+        }
+    }
+
+    func togglePlaybackFromWidget() async {
+        guard currentSong != nil else { return }
+        if isLoading || engine.hasCurrentItem {
+            let wantsPlayback = isLoading ? currentLoadShouldAutoplay : isPlaying
+            setLocalPlaybackIntent(!wantsPlayback)
+        } else {
+            // Restoring metadata never activates audio. Resolve a fresh source
+            // only when the person explicitly asks to resume.
+            await retry()
+        }
+    }
+
+    func checkpointPlayback() {
+        guard currentSong != nil else { return }
+        let position = engine.currentPlaybackTime ?? estimatedProgress()
+        progress = clampedPlaybackPosition(position)
+        persistSnapshot()
     }
 
     func beginListenTogetherSession(isHost: Bool) {
@@ -744,7 +784,7 @@ final class PlayerStore {
             engine.play()
         } else {
             engine.pause()
-            persistSnapshot()
+            checkpointPlayback()
         }
         updateNowPlayingState()
         onListenTogetherTransport?(shouldPlay ? .play : .pause, currentSong?.id)

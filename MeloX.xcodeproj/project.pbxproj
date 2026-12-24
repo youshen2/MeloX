@@ -159,6 +159,11 @@
 			path = MeloXLocalization;
 			sourceTree = "<group>";
 		};
+		E71000000000000000000001 /* MeloXPlaybackWidgetShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MeloXPlaybackWidgetShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,6 +230,7 @@
 				B10000000000000000000003 /* MeloXWatch */,
 				CCEB73D46F0F496D8CBFF0CE /* MeloXLyricsWidget */,
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
+				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 				6DB1D883300F5FA000FB3AEE /* Products */,
 				6D9D36B630CD1DDC0098EB83 /* Recovered References */,
 			);
@@ -258,6 +264,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
+				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 				CCEB73D46F0F496D8CBFF0CE /* MeloXLyricsWidget */,
 				E40000000000000000000001 /* MeloXLocalization */,
 			);
@@ -290,6 +297,7 @@
 				A57E00000000000000000001 /* MeloXShared */,
 				B10000000000000000000004 /* MeloXWatchShared */,
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
+				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 				E40000000000000000000001 /* MeloXLocalization */,
 			);
 			name = MeloX;
@@ -749,6 +757,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -791,6 +800,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

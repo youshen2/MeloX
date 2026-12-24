@@ -4,6 +4,7 @@ import UIKit
 @MainActor
 final class SongFavoriteWrite {
     var desired: Bool
+    var task: Task<Void, Never>?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(desired: Bool) {

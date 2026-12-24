@@ -562,7 +562,7 @@ final class LibraryStore {
         let cookie = settings.cookie
         let write = SongFavoriteWrite(desired: isLiked)
         favoriteWrites[song.id] = write
-        Task {
+        write.task = Task {
             defer {
                 write.finish()
                 if favoriteWrites[song.id] === write { favoriteWrites[song.id] = nil }
@@ -583,6 +583,41 @@ final class LibraryStore {
                 }
             }
         }
+    }
+
+    /// The audio intent must await the server write before its background
+    /// execution ends. A cold launch fetches favorite IDs without loading the library UI.
+    func toggleSongFromWidget(_ song: Song) async throws {
+        guard isLoggedIn, song.id > 0, song.musicSource == nil, !song.isPodcastProgram else {
+            throw APIError.notLoggedIn
+        }
+        let cookie = settings.cookie
+        if !hasCurrentFavoriteStatus {
+            if loadedCookie != cookie.trimmingCharacters(in: .whitespacesAndNewlines) {
+                let cached: LibraryContentSnapshot? = await api.pageContentCache.value(
+                    for: LibraryContentSnapshot.cacheKey
+                )
+                guard settings.cookie == cookie else { throw APIError.notLoggedIn }
+                loadedCookie = cookie.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let cached { restoreContent(cached) }
+            }
+            let account = try await api.accountProfile()
+            let ids = try await api.likedSongIDs(userID: account.id, likedPlaylistID: likedPlaylistID)
+            guard settings.cookie == cookie else { throw APIError.notLoggedIn }
+            profile = account
+            loadedCookie = cookie.trimmingCharacters(in: .whitespacesAndNewlines)
+            favoriteSongIDs = ids
+            favoriteSongIDSet = Set(ids)
+            favoriteSongTotalCount = ids.count
+            favoriteStatusCookie = loadedCookie
+        }
+        let desired = !contains(song: song)
+        setSongLiked(song, isLiked: desired)
+        await favoriteWrites[song.id]?.task?.value
+        guard settings.cookie == cookie, contains(song: song) == desired else {
+            throw APIError.invalidResponse
+        }
+        await persistContent()
     }
 
     func toggle(playlist: Playlist) {
