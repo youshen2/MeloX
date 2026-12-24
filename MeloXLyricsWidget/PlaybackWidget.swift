@@ -39,17 +39,25 @@ struct PlaybackWidgetProvider: TimelineProvider {
 struct PlaybackWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: PlaybackWidgetState.kind, provider: PlaybackWidgetProvider()) { entry in
-            PlaybackWidgetView(state: entry.state)
+            PlaybackWidgetEntryView(state: entry.state)
         }
         .configurationDisplayName(L10n.string("ui.widget.playback.name"))
         .description(L10n.string("ui.widget.playback.description"))
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }
 }
 
+struct PlaybackWidgetEntryView: View {
+    let state: PlaybackWidgetState
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View { PlaybackWidgetView(state: state, family: family) }
+}
+
 struct PlaybackWidgetView: View {
     let state: PlaybackWidgetState
+    let family: WidgetFamily
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var locale: Locale {
@@ -62,47 +70,11 @@ struct PlaybackWidgetView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 170
-            let artworkSize = min(78, max(48, geometry.size.height - 101))
-            VStack(spacing: 8) {
-                artwork
-                    .frame(width: artworkSize, height: artworkSize)
-                    .frame(maxWidth: .infinity)
-                VStack(spacing: 2) {
-                    Text(state.songID == nil ? "MeloX" : state.title)
-                        .font(.system(size: compact ? 13 : 14, weight: .semibold))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                    Text(subtitle)
-                        .font(.system(size: 10, weight: .medium))
-                        .lineLimit(1)
-                        .opacity(state.errorMessage == nil ? 0.72 : 1)
-                }
-                .invalidatableContent()
-
-                if let songID = state.songID {
-                    HStack(spacing: 0) {
-                        control(.toggleFavorite, songID: songID,
-                                symbol: state.isLiked ? "heart.fill" : "heart",
-                                label: text(state.isLiked ? "ui.common.unfavorite" : "ui.common.favorite"),
-                                enabled: state.canLike)
-                        control(.togglePlayback, songID: songID,
-                                symbol: state.isPlaying ? "pause.fill" : "play.fill",
-                                label: text(state.isPlaying ? "ui.player.pause" : "ui.widget.playback.resume"),
-                                prominent: true)
-                        control(.next, songID: songID, symbol: "forward.end.fill",
-                                label: text("ui.player.next"), enabled: state.canPlayNext)
-                    }
-                    .frame(height: 32)
-                } else {
-                    Label(text("ui.widget.playback.open"), systemImage: "play.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(height: 32)
-                }
+            if family == .systemMedium {
+                mediumContent(size: geometry.size)
+            } else {
+                smallContent(size: geometry.size)
             }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 12)
-            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .foregroundStyle(renderingMode == .fullColor ? Color.white : Color.primary)
         .containerBackground(for: .widget) {
@@ -119,6 +91,85 @@ struct PlaybackWidgetView: View {
             )
         }
         .widgetURL(PlaybackWidgetState.nowPlayingURL)
+    }
+
+    private func smallContent(size: CGSize) -> some View {
+        let artworkSize = min(78, max(48, size.height - 101))
+        return VStack(spacing: 8) {
+            artwork
+                .frame(width: artworkSize, height: artworkSize)
+                .frame(maxWidth: .infinity)
+            songInformation(titleSize: size.height < 170 ? 13 : 14, artistSize: 10, centered: true)
+            controls
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 12)
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func mediumContent(size: CGSize) -> some View {
+        let artworkSize = min(132, max(88, size.height - 32), size.width * 0.39)
+        return HStack(spacing: 18) {
+            artwork
+                .frame(width: artworkSize, height: artworkSize)
+            VStack(alignment: .leading, spacing: 0) {
+                songInformation(titleSize: 16, artistSize: 12, centered: false)
+                Spacer(minLength: 12)
+                controls
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(16)
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func songInformation(titleSize: CGFloat, artistSize: CGFloat, centered: Bool) -> some View {
+        VStack(alignment: centered ? .center : .leading, spacing: centered ? 2 : 6) {
+            Text(state.songID == nil ? "MeloX" : state.title)
+                .font(.system(size: titleSize, weight: .semibold))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+            Text(subtitle)
+                .font(.system(size: artistSize, weight: .medium))
+                .lineLimit(1)
+                .opacity(state.errorMessage == nil ? 0.72 : 1)
+        }
+        .invalidatableContent()
+    }
+
+    private var controlHeight: CGFloat { family == .systemMedium ? 44 : 32 }
+
+    @ViewBuilder
+    private var controls: some View {
+        if let songID = state.songID {
+            HStack(spacing: 0) {
+                if family == .systemMedium {
+                    control(.previous, songID: songID, symbol: "backward.end.fill",
+                            label: text("ui.player.previous"))
+                } else {
+                    favoriteControl(songID: songID)
+                }
+                control(.togglePlayback, songID: songID,
+                        symbol: state.isPlaying ? "pause.fill" : "play.fill",
+                        label: text(state.isPlaying ? "ui.player.pause" : "ui.widget.playback.resume"),
+                        prominent: true)
+                control(.next, songID: songID, symbol: "forward.end.fill",
+                        label: text("ui.player.next"), enabled: state.canPlayNext)
+                if family == .systemMedium { favoriteControl(songID: songID) }
+            }
+            .frame(height: controlHeight)
+        } else {
+            Label(text("ui.widget.playback.open"), systemImage: "play.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .frame(height: controlHeight)
+        }
+    }
+
+    private func favoriteControl(songID: Int) -> some View {
+        control(.toggleFavorite, songID: songID,
+                symbol: state.isLiked ? "heart.fill" : "heart",
+                label: text(state.isLiked ? "ui.common.unfavorite" : "ui.common.favorite"),
+                enabled: state.canLike)
     }
 
     private var subtitle: String {
@@ -161,8 +212,12 @@ struct PlaybackWidgetView: View {
     ) -> some View {
         Button(intent: PlaybackWidgetIntent(action, songID: songID)) {
             Image(systemName: symbol)
+                .widgetAccentedRenderingMode(action == .toggleFavorite ? .fullColor : nil)
                 .font(.system(size: prominent ? 25 : 19, weight: .semibold))
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .foregroundStyle(action == .toggleFavorite
+                                 ? (state.isLiked ? Color.red : Color.white)
+                                 : (renderingMode == .fullColor ? Color.white : Color.primary))
+                .frame(maxWidth: .infinity, minHeight: controlHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -173,6 +228,13 @@ struct PlaybackWidgetView: View {
 }
 
 #Preview(as: .systemSmall) {
+    PlaybackWidget()
+} timeline: {
+    PlaybackWidgetEntry(date: .now, state: PlaybackWidgetProvider.preview)
+    PlaybackWidgetEntry(date: .now, state: .empty)
+}
+
+#Preview(as: .systemMedium) {
     PlaybackWidget()
 } timeline: {
     PlaybackWidgetEntry(date: .now, state: PlaybackWidgetProvider.preview)

@@ -77,6 +77,14 @@ final class PlaybackWidgetCoordinator {
             switch action {
             case .togglePlayback:
                 await player.togglePlaybackFromWidget()
+            case .previous:
+                player.dismissPlaybackIssue()
+                await player.previous()
+                // The app can restart the current song instead of moving back.
+                // Start audio as well when that happens while paused or cold.
+                if !player.isPlaybackRequested, player.playbackIssue == nil {
+                    await player.togglePlaybackFromWidget()
+                }
             case .next:
                 if player.canPlayNext { await player.next() }
             case .toggleFavorite:

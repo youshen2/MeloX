@@ -1,7 +1,11 @@
 # Home Screen playback widget
 
-The iPhone widget supports the small (2 × 2) system family. It shows the current
-song's artwork, title and artist, with Like, Play/Pause and Next controls.
+The iPhone widget supports the small (2 × 2) and medium (4 × 2) system families.
+Both show the current song's artwork, title and artist. The small layout has
+Like, Play/Pause and Next controls. The medium layout places a larger record cover
+on the left, song information on the right, and Previous, Play/Pause, Next and
+Like controls beneath the information. A liked heart is solid red; an unliked
+heart has a white outline.
 
 - Play resumes the phone's actual queue at its saved position, including shuffle
   order and repeat mode. It does not rebuild the source playlist.
@@ -9,6 +13,8 @@ song's artwork, title and artist, with Like, Play/Pause and Next controls.
   `melox://now-playing` and presents the current player without starting a new queue.
 - Next starts the next track even if the current track was paused. It is disabled
   at the end of a queue when no repeat, roaming or autoplay continuation is available.
+- Previous follows the app's previous-track/restart preference and starts playback
+  when paused or cold. At the start of a non-repeating queue it restarts the current song.
 - Like applies to the displayed song. An out-of-date widget must refresh rather
   than accidentally like a different song. The control is disabled for signed-out
   accounts, local/custom-source tracks and podcast programs.
@@ -24,7 +30,7 @@ target; the extension uses the same intent declaration without linking the app's
 audio engine or account services.
 
 A background intent restores queue metadata before handling its command. Only
-Play and Next load audio. In particular, liking a song after a cold launch does
+Play, Previous and Next load audio. In particular, liking a song after a cold launch does
 not start audio. Concurrent restore requests await the same task, and widget
 commands execute in order. An explicit widget action takes precedence over the
 optional automatic heart-mode launch setting.
@@ -66,7 +72,7 @@ python3 Tools/Tests/test_playback_song_switch.py
 
 Device acceptance checks:
 
-1. Launch the app once, then add **MeloX → Music Player** to the Home Screen.
+1. Launch the app once, then add both sizes of **MeloX → Music Player** to the Home Screen.
 2. Start a playlist, pause partway through a song, and note its queue index and time.
 3. On the Home Screen, resume and pause. Verify that the app never opens and that
    both controls and the app agree on the song and time.
@@ -74,9 +80,12 @@ Device acceptance checks:
    verify the same song, time and subsequent shuffle order.
 5. Tap Next while paused. Verify the next track starts, then tap its artwork to
    open Now Playing without changing the queue or restarting the song.
-6. Like and unlike the displayed song. Verify the app and account agree. Repeat
+6. In the medium widget, test Previous while paused and after terminating the app.
+   Verify the original shuffle/repeat order and the app's restart preference are respected.
+7. Like and unlike the displayed song in each size. Verify that solid red and white
+   outline hearts switch together, and the app and account agree. Repeat
    after terminating the app while paused; it must not start playback.
-7. Check a signed-out account, an empty queue, a queue's final track, unavailable
+8. Check a signed-out account, an empty queue, a queue's final track, unavailable
    network/audio, long titles, and tinted Home Screen appearance.
 
 Interactive widgets require an actual device or a booted iOS runtime. A successful

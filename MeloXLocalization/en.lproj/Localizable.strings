@@ -2270,7 +2270,7 @@
 "ui.desktop.artist.all_songs" = "All Songs";
 "ui.desktop.artist.catalog_empty" = "No releases available";
 "ui.widget.playback.name" = "Music Player";
-"ui.widget.playback.description" = "Pick up where you left off. Play, pause, like and skip from your Home Screen.";
+"ui.widget.playback.description" = "Pick up where you left off. Control playback, change tracks and like songs from your Home Screen.";
 "ui.widget.playback.resume" = "Resume playback";
 "ui.widget.playback.open" = "Open MeloX";
 "ui.widget.playback.open_player" = "Open Now Playing";

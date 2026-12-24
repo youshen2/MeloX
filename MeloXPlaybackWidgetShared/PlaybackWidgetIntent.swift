@@ -2,6 +2,7 @@ import AppIntents
 
 enum PlaybackWidgetAction: String, AppEnum {
     case togglePlayback
+    case previous
     case next
     case toggleFavorite
 
@@ -9,6 +10,7 @@ enum PlaybackWidgetAction: String, AppEnum {
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] {
         [
             .togglePlayback: "Play or pause",
+            .previous: "Previous song",
             .next: "Next song",
             .toggleFavorite: "Like or unlike"
         ]

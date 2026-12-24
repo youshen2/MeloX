@@ -2270,7 +2270,7 @@
 "ui.desktop.artist.all_songs" = "全部歌曲";
 "ui.desktop.artist.catalog_empty" = "暂无可显示的作品";
 "ui.widget.playback.name" = "音乐播放器";
-"ui.widget.playback.description" = "接着上次的位置听歌，在主屏幕播放、暂停、喜欢或切换下一首。";
+"ui.widget.playback.description" = "接着上次的位置听歌，在主屏幕控制播放、切歌和喜欢。";
 "ui.widget.playback.resume" = "继续播放";
 "ui.widget.playback.open" = "打开 MeloX";
 "ui.widget.playback.open_player" = "打开当前播放页面";

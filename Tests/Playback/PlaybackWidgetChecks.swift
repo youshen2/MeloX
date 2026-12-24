@@ -39,6 +39,8 @@ struct PlaybackWidgetChecks {
         precondition(queue.currentSong?.id == 8)
         precondition(queue.persistedShuffleOrder == shuffleOrder)
         precondition(queue.move(by: 1, wraps: true) && queue.currentSong?.id == 1)
+        precondition(queue.move(by: -1, wraps: true) && queue.currentSong?.id == 8)
+        precondition(queue.move(by: -1, wraps: true) && queue.currentSong?.id == 6)
 
         // A corrupt/out-of-range snapshot must not make the queue subscript crash.
         queue.restore(songs: songs, currentIndex: 999, isShuffled: true, shuffledOrder: [1, 1])
