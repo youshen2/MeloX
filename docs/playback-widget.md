@@ -92,3 +92,11 @@ Device acceptance checks:
 
 Interactive widgets require an actual device or a booted iOS runtime. A successful
 SDK build and standalone checks do not establish that all device cases passed.
+
+## Device preview
+
+The following screenshot was provided by the tester after confirming the widgets
+on an iPhone 15 with development build 9110603. The medium widget is shown above
+the small widget.
+
+![Medium and small playback widgets on iPhone](screenshots/ios/playback-widgets.jpg)
