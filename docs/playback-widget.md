@@ -1,11 +1,13 @@
 # Home Screen playback widget
 
 The iPhone widget supports the small (2 × 2) and medium (4 × 2) system families.
-Both show the current song's artwork, title and artist. The small layout has
-Like, Play/Pause and Next controls. The medium layout places a larger record cover
-on the left, song information on the right, and Previous, Play/Pause, Next and
-Like controls beneath the information. A liked heart is solid red; an unliked
-heart has a white outline.
+Both show the current song's artwork, title and artist. The small layout uses an
+enlarged record cover and one line of `Title - Artist`, with trailing ellipsis
+when the text does not fit. It has Like, Play/Pause and Next controls. Loading
+and error messages temporarily replace the compact information line. The medium
+layout places a larger record cover on the left, song information on the right,
+and Previous, Play/Pause, Next and Like controls beneath the information. A liked
+heart is solid red; an unliked heart has a white outline.
 
 - Play resumes the phone's actual queue at its saved position, including shuffle
   order and repeat mode. It does not rebuild the source playlist.

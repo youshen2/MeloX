@@ -94,17 +94,30 @@ struct PlaybackWidgetView: View {
     }
 
     private func smallContent(size: CGSize) -> some View {
-        let artworkSize = min(78, max(48, size.height - 101))
+        let artworkSize = min(96, max(56, size.height - 90))
         return VStack(spacing: 8) {
             artwork
                 .frame(width: artworkSize, height: artworkSize)
                 .frame(maxWidth: .infinity)
-            songInformation(titleSize: size.height < 170 ? 13 : 14, artistSize: 10, centered: true)
+            Text(compactInformation)
+                .font(.system(size: size.height < 170 ? 13 : 14, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity)
+                .invalidatableContent()
             controls
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 12)
         .frame(width: size.width, height: size.height)
+    }
+
+    private var compactInformation: String {
+        if let error = state.errorMessage { return error }
+        guard state.songID != nil else { return "MeloX" }
+        if state.isLoading { return text("ui.widget.playback.loading") }
+        let artist = state.artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        return artist.isEmpty ? state.title : "\(state.title) - \(artist)"
     }
 
     private func mediumContent(size: CGSize) -> some View {
