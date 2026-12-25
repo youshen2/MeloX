@@ -457,7 +457,7 @@
 "ui.settings.player_appearance.screen_awake" = "Keep Screen Awake";
 "ui.settings.player_appearance.screen.section" = "Screen";
 "ui.settings.player_appearance.screen.footer" = "Controls when the portrait player prevents auto-lock. Landscape Skyline Lyrics has a separate setting.";
-"ui.settings.player_appearance.background.apple_music.footer" = "The Apple Music background uses public SwiftUI and Metal APIs. Optional music response is off by default and respects Reduce Motion and Dim Flashing Lights.";
+"ui.settings.player_appearance.background.apple_music.footer" = "The Apple Music background uses public SwiftUI and Metal APIs. Music response can be turned off and respects Reduce Motion and Dim Flashing Lights.";
 "ui.settings.player_appearance.background.melisma.footer" = "The Apple Music (Melisma) background from MelismaKit turns the artwork into flowing folds of light. Music response pulses gently with the beat and respects Reduce Motion and Dim Flashing Lights.";
 "ui.settings.player_appearance.background.flowing_light.footer" = "Flowing Light extracts colors from the artwork. 100% is the enhanced motion baseline. Beat Vignette reacts to detected onsets, beats, and downbeats, and respects Reduce Motion and Dim Flashing Lights.";
 "ui.settings.player_appearance.background.blurred_artwork.footer" = "Blurred Artwork preserves the original background effect. Background options update immediately.";

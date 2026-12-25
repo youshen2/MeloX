@@ -6,12 +6,12 @@ import Observation
 final class AppSettings {
     static let defaultPlayerVolumeControlMode: PlayerVolumeControlMode = .system
     static let defaultPlayerBackgroundStyle: PlayerBackgroundStyle =
-        .appleMusicBackdrop
+        .melisma
     static let defaultPlayerBackgroundRenderQuality:
         PlayerBackgroundRenderQuality = .automatic
     static let defaultPlayerBackgroundMotionIntensity = 1.0
     static let defaultPlayerBackgroundSaturation = 1.0
-    static let defaultPlayerBackgroundAudioResponseEnabled = false
+    static let defaultPlayerBackgroundAudioResponseEnabled = true
     static let defaultPlayerBackgroundBeatEffectsEnabled = false
     static let defaultBeatNetDebugEnabled = false
     static let defaultAlwaysMixesWithOtherApps = false

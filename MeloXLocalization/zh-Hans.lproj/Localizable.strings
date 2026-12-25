@@ -457,7 +457,7 @@
 "ui.settings.player_appearance.screen_awake" = "屏幕常亮";
 "ui.settings.player_appearance.screen.section" = "屏幕";
 "ui.settings.player_appearance.screen.footer" = "决定竖屏播放器何时阻止自动锁屏；横屏天际歌词使用独立设置。";
-"ui.settings.player_appearance.background.apple_music.footer" = "Apple Music 背景由公开的 SwiftUI 与 Metal API 实现；可选的音乐响应默认关闭，效果遵循“减少动态效果”和“调暗闪烁光线”设置。";
+"ui.settings.player_appearance.background.apple_music.footer" = "Apple Music 背景由公开的 SwiftUI 与 Metal API 实现；音乐响应可随时关闭，并遵循“减少动态效果”和“调暗闪烁光线”设置。";
 "ui.settings.player_appearance.background.melisma.footer" = "Apple Music（Melisma）背景由 MelismaKit 提供，会从封面生成流动的折皱光影。音乐响应会随鼓点轻微起伏，并遵循“减少动态效果”和“调暗闪烁光线”设置。";
 "ui.settings.player_appearance.background.flowing_light.footer" = "流动光影会从封面提取颜色；100% 是增强后的流动基准。开启“重拍暗角”后会响应 Onset、Beat 与 Downbeat；效果遵循系统的“减少动态效果”和“调暗闪烁光线”设置。";
 "ui.settings.player_appearance.background.blurred_artwork.footer" = "模糊封面保留原有背景效果。背景选项会实时生效。";
