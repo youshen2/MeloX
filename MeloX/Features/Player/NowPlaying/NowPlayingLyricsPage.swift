@@ -242,7 +242,10 @@ private struct MelismaLyricsPageContent: View, Equatable {
                 player: player,
                 settings: settings,
                 active: isActive,
-                foreground: .white,
+                visibleCanvasSize: CGSize(
+                    width: proxy.size.width,
+                    height: viewportHeight * bottomClear
+                ),
                 horizontalPadding: presentation == .portrait ? 32 : 20,
                 isInterfaceHidden: isInterfaceHidden,
                 onInterfaceVisibilityChange: onInterfaceVisibilityChange,

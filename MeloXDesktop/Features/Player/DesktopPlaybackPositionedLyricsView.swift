@@ -4,6 +4,7 @@ import SwiftUI
 /// player chrome does not observe progress and rebuild open menus every tick.
 struct DesktopPlaybackPositionedLyricsView: View {
     @Environment(DesktopAppModel.self) private var model
+    @Environment(\.colorScheme) private var colorScheme
 
     var compact = false
     var allowsLyricBlur = true
@@ -19,6 +20,11 @@ struct DesktopPlaybackPositionedLyricsView: View {
 
     private var effectiveVisualScale: CGFloat {
         max(visualScale, 1)
+    }
+
+    /// The full player always sits on artwork; panels follow the color scheme.
+    private var usesLightInk: Bool {
+        !compact || colorScheme == .dark
     }
 
     var body: some View {
@@ -40,8 +46,10 @@ struct DesktopPlaybackPositionedLyricsView: View {
     @ViewBuilder private func lyrics(width: CGFloat) -> some View {
         if model.settings.usesMelismaRenderer, !model.lyrics.lyrics.isEmpty {
             MelismaLyricsSurface(lines: model.lyrics.lyrics, player: model.player, settings: model.settings,
-                                 active: isActive && isPresented, foreground: foregroundColor, allowsBlur: allowsLyricBlur,
+                                 active: isActive && isPresented, usesLightInk: usesLightInk, allowsBlur: allowsLyricBlur,
                                  viewportWidth: width, compact: compact)
+                // Dark ink would vanish in an additive blend.
+                .blendMode(usesLightInk ? .plusLighter : .normal)
         } else {
             legacyLyrics
         }

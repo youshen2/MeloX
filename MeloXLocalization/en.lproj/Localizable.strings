@@ -741,6 +741,9 @@
 "ui.common.character_widths" = "%.1f Character Widths";
 "ui.settings.lyrics.appearance.style" = "Lyrics Style";
 "ui.settings.lyrics.appearance.melisma.description" = "MelismaKit is a third-party, open-source lyrics rendering library developed independently of MeloX.";
+"ui.settings.lyrics.appearance.melisma.subtitle" = "Presentation, font size, and weight";
+"ui.settings.lyrics.appearance.melisma.secondary_size" = "Translation and Romanization Size";
+"ui.settings.lyrics.appearance.melisma.footer" = "Lyrics follow the system text size and scale up on wide layouts. MelismaKit handles animation, blur, and spacing.";
 "ui.settings.lyrics.appearance.motion_preset" = "Presentation Preset";
 "ui.settings.lyrics.appearance.section.style" = "Style";
 "ui.settings.lyrics.appearance.body_font_size" = "Body Font Size";

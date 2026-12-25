@@ -741,6 +741,9 @@
 "ui.common.character_widths" = "%.1f 个字宽";
 "ui.settings.lyrics.appearance.style" = "歌词样式";
 "ui.settings.lyrics.appearance.melisma.description" = "MelismaKit 是独立于 MeloX 开发的第三方开源歌词渲染库。";
+"ui.settings.lyrics.appearance.melisma.subtitle" = "呈现方案、字号与粗细";
+"ui.settings.lyrics.appearance.melisma.secondary_size" = "翻译与罗马音大小";
+"ui.settings.lyrics.appearance.melisma.footer" = "歌词会跟随系统文字大小，宽屏布局会等比放大。动画、模糊与间距由 MelismaKit 处理。";
 "ui.settings.lyrics.appearance.motion_preset" = "呈现方案";
 "ui.settings.lyrics.appearance.section.style" = "样式";
 "ui.settings.lyrics.appearance.body_font_size" = "正文字号";

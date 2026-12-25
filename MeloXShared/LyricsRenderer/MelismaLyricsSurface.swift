@@ -8,11 +8,15 @@ struct MelismaLyricsSurface {
     let player: PlayerStore
     let settings: AppSettings
     let active: Bool
-    let foreground: Color
+    /// Light ink for dark or artwork backdrops, dark ink for light panels.
+    var usesLightInk = true
     var allowsBlur = true
     #if os(macOS)
     var viewportWidth: CGFloat
     var compact: Bool
+    #else
+    /// Region the host mask can reveal, from the top left of the surface.
+    var visibleCanvasSize: CGSize? = nil
     #endif
     var horizontalPadding: Double? = nil
     var isInterfaceHidden = false
@@ -37,6 +41,30 @@ struct MelismaLyricsSurface {
         var onShareLyric: ((LyricLine) -> Void)?
         var hasUserScrollHandler = false
         var hasLongPressHandler = false
+        private var canvasTarget: CGRect?
+        private var canvasShrinkTask: Task<Void, Never>?
+
+        /// Grows before the mask reveals an area and shrinks once the mask
+        /// animation (0.28 s) has covered it, so each toggle resizes once.
+        @MainActor func setVisibleCanvas(_ size: CGSize?, on view: LyricsView) {
+            let target = size.map { CGRect(origin: .zero, size: $0) }
+            guard target != canvasTarget else { return }
+            canvasTarget = target
+            canvasShrinkTask?.cancel()
+            canvasShrinkTask = nil
+            guard let target, let current = view.visibleCanvasRect else {
+                view.visibleCanvasRect = target
+                return
+            }
+            let covering = current.union(target)
+            view.visibleCanvasRect = covering
+            guard covering != target else { return }
+            canvasShrinkTask = Task { @MainActor [weak view] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled else { return }
+                view?.visibleCanvasRect = target
+            }
+        }
         #endif
 
         func hasSameLines(as candidate: [LyricLine]) -> Bool {
@@ -69,65 +97,58 @@ struct MelismaLyricsSurface {
         if active != view.automaticDisplayUpdates { view.automaticDisplayUpdates = active }
         guard active else { return }
 
-        let color = foreground.resolve(in: environment)
-        func ink(_ alpha: Double) -> LyricsColor {
-            LyricsColor(Double(color.red), Double(color.green), Double(color.blue), alpha: alpha * Double(color.opacity))
-        }
+        // Start from MelismaKit's defaults. Override only what the user can set
+        // in MeloX and what the surrounding layout needs.
         var config = LyricsConfiguration()
-        let profile = settings.appleMusicLyricsMotionProfile
-        // PlayerStore already applies the user's lyric offset.
-        config.behavior.timing.isLeadInEnabled = false
-        config.behavior.timing.preservesCompletedParallelHighlight = false
-        // MelismaKit 1.1.1 subtracts 100 ms from the sweep clock.
-        config.behavior.timing.highlightAdvance = 0.1
-        config.behavior.timing.highlightAnticipation = 0
-        config.behavior.timing.bridgeShortGap = settings.lyricsWordByWord ? 0 : 1
-        config.behavior.timing.backgroundYieldsToNextLine = false
         config.behavior.interaction.browseResumeDelay = settings.lyricsFollowDelay
-        config.behavior.outro.autoHide = false
-        config.layout.focusOffset = 0
         config.layout.horizontalPadding = horizontalPadding
+        #if os(iOS)
+        config.typography.fontWeight = Self.melismaFontWeight(for: settings.lyricsFontWeight)
+        #else
         config.typography.fontWeight = Self.melismaFontWeight(for: settings.effectiveAppleMusicLyricsFontWeight)
-        config.typography.secondaryFontWeight = .semibold
-        config.effects.blurRadius = profile?.nonFocusedBlurRadius ?? settings.lyricsBlurIntensity
-        config.effects.maxBlurRadius = profile?.maximumNonFocusedBlurRadius ?? (2 * settings.lyricsBlurIntensity)
-        config.effects.isBlurEnabled = allowsBlur && !reduceMotion && config.effects.blurRadius > 0
-        config.effects.isGlowEnabled = settings.lyricsGlowEnabled && !reduceMotion
-        config.effects.isInactiveRowScaleEnabled = !reduceMotion
-        config.effects.isEmphasisEnabled = !reduceMotion && settings.lyricsWordByWord
+        #endif
+        config.effects.isBlurEnabled = allowsBlur
+        #if os(macOS)
+        if settings.appleMusicLyricsMotionProfile == nil {
+            // The slider scales the whole ramp, so rows keep getting softer
+            // with distance. Its default value matches MelismaKit's default.
+            let scale = settings.lyricsBlurIntensity / AppSettings.defaultLyricsBlurIntensity
+            config.effects.blurRadius *= scale
+            config.effects.blurRowStep *= scale
+            config.effects.maxBlurRadius *= scale
+            config.effects.isBlurEnabled = allowsBlur && scale > 0
+        }
+        config.effects.isGlowEnabled = settings.lyricsGlowEnabled
+        #endif
+        config.effects.isEmphasisEnabled = settings.lyricsWordByWord
         config.effects.forcesLineTiming = !settings.lyricsWordByWord
-        config.motion.isSpringEnabled = !reduceMotion
         config.content.showsTranslation = settings.lyricsTranslationEnabled
         config.content.showsRomanization = settings.lyricsRomanizationEnabled
-        #if os(iOS)
+        // The SwiftUI host applies `.blendMode`.
         view.defersSurfaceBlendToHost = true
-        let fontSize = settings.effectiveAppleMusicLyricsPrimaryFontSize(regular: environment.horizontalSizeClass == .regular)
-        config.behavior.interaction.showsTapHighlight = true
-        config.layout.interludeDotScale = 2.25
+        #if os(iOS)
+        state.setVisibleCanvas(visibleCanvasSize, on: view)
+        let fontSize = settings.melismaLyricsFontSize(regular: environment.horizontalSizeClass == .regular)
+        // The song header sits right above, so the focused line stays near the top.
         config.layout.focusPosition = 0.075
-        config.appearance.contentOpacity = 0.88
-        config.appearance.inactiveRowOpacity = 0.90
-        config.effects.blurTransition = 0.40
-        let inactive = ink(0.26)
-        let secondary = inactive
+        config.layout.focusOffset = 0
+        // The page mask already fades both edges and follows the controls.
+        config.effects.topEdgeFadeFraction = 0
+        config.effects.bottomEdgeFadeFraction = 0
         #else
         let fontSize = settings.effectiveAppleMusicLyricsFontSize(for: viewportWidth, compact: compact)
-        config.effects.blurTransition = profile?.focusBlurTransitionDuration ?? 0.12
-        let inactive = ink(0.58)
-        let secondary = ink(settings.lyricsTranslationOpacity)
         #endif
         config.typography.fontSize = fontSize
         config.typography.secondaryFontSize = fontSize * settings.lyricsTranslationFontScale
-        config.appearance.palette = LyricsPalette(
-            mainActive: ink(1),
-            mainInactive: inactive,
-            lineTimingInactive: inactive,
-            secondary: secondary,
-            lineTimingSecondary: ink(0.56),
-            backgroundActive: ink(0.86),
-            backgroundInactive: ink(0.55),
-            backgroundKaraoke: ink(0.9)
-        )
+        // Heavier than MelismaKit's regular, to stay legible at the smaller size.
+        config.typography.secondaryFontWeight = .semibold
+        // Keep the last lines on screen through an instrumental ending.
+        config.behavior.outro.autoHide = false
+        var palette = usesLightInk ? LyricsPalette.dark : .light
+        #if os(macOS)
+        palette.secondary.alpha *= settings.lyricsTranslationOpacity / AppSettings.defaultLyricsTranslationOpacity
+        #endif
+        config.appearance.palette = palette
         if view.configuration != config { view.configuration = config }
         // The renderer interpolates between the player's published clock samples.
         _ = player.progress
