@@ -25,6 +25,7 @@ struct NowPlayingView: View {
     @State private var hasDisplayDivision = false
     @State private var viewportSize = CGSize.zero
     @State private var showsFullScreenLyrics = false
+    @State private var stage = NowPlayingStage()
     @Namespace private var pageArtworkNamespace
 
     private var page: NowPlayingPage {
@@ -159,6 +160,7 @@ struct NowPlayingView: View {
                 highlightedLyricID: $highlightedLyricID
             )
         }
+        .environment(\.nowPlayingStage, stage)
         .keepsScreenAwake(keepsPlayerScreenAwake)
         .preferredColorScheme(.dark)
         .task(id: beatAnalysisTaskID) {

@@ -95,6 +95,18 @@ struct NowPlayingBackground: View {
                 height: size.height
             )
 
+        case .melisma:
+            NowPlayingMelismaBackground(
+                artworkURL: artworkURL,
+                audioResponseEnabled:
+                    settings
+                        .playerBackgroundAudioResponseEnabled
+            )
+            .frame(
+                width: size.width,
+                height: size.height
+            )
+
         case .flowingLight:
             NowPlayingFlowingLightBackground(
                 size: size,
@@ -192,7 +204,7 @@ struct NowPlayingBackground: View {
 
     private var backgroundVeilOpacity: Double {
         switch settings.playerBackgroundStyle {
-        case .appleMusicBackdrop:
+        case .appleMusicBackdrop, .melisma:
             0
         case .flowingLight:
             0.02
@@ -203,7 +215,7 @@ struct NowPlayingBackground: View {
 
     private var legibilityGradientColors: [Color] {
         switch settings.playerBackgroundStyle {
-        case .appleMusicBackdrop:
+        case .appleMusicBackdrop, .melisma:
             []
         case .flowingLight:
             [
