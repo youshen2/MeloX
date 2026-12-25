@@ -107,7 +107,7 @@ final class AppSettings {
     static let lyricsFocusColorLeadTimeRange = -0.3...0.3
     static let defaultLyricsRomanizationFontScale = 0.65
     static let defaultLyricsRomanizationOpacity = 0.9
-    static let defaultLyricsTranslationFontScale = 0.65
+    static let defaultLyricsTranslationFontScale = 0.55
     static let defaultLyricsTranslationOpacity = 0.9
     static let defaultLyricsLiftMode: LyricsLiftMode = .character
     static let defaultLyricsSourcePreference: LyricSourcePreference = .automatic

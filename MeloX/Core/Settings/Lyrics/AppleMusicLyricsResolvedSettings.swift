@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 @MainActor
 extension AppSettings {
@@ -14,6 +14,20 @@ extension AppSettings {
         appleMusicLyrics.usesAppleMusic26Motion
             ? .iOS26_6
             : nil
+    }
+
+    /// MelismaKit brings its own motion and layout, so MeloX's detailed
+    /// options for its built-in renderer do not apply.
+    var usesMelismaLyrics: Bool {
+        lyricsStyle == .appleMusic && usesMelismaRenderer
+    }
+
+    /// The chosen size, following Dynamic Type and larger on wide layouts.
+    func melismaLyricsFontSize(regular: Bool) -> Double {
+        let scale = regular
+            ? 48.0 / Self.defaultLyricsFontSize
+            : UIFont.preferredFont(forTextStyle: .largeTitle).pointSize / 34
+        return lyricsFontSize * scale
     }
 
     func effectiveAppleMusicLyricsPrimaryFontSize(regular: Bool) -> Double {
