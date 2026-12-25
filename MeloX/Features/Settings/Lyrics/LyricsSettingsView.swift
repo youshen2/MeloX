@@ -12,7 +12,11 @@ struct LyricsSettingsView: View {
                     Label {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("ui.settings.lyrics.appearance.title")
-                            Text("ui.settings.lyrics.appearance.subtitle")
+                            Text(
+                                settings.usesMelismaLyrics
+                                    ? "ui.settings.lyrics.appearance.melisma.subtitle"
+                                    : "ui.settings.lyrics.appearance.subtitle"
+                            )
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

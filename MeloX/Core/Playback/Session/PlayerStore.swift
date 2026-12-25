@@ -72,6 +72,21 @@ final class PlayerStore {
         engine.audioSpectrumSnapshot
     }
 
+    var currentBeatLevels: PlaybackBeatLevels { engine.beatLevels }
+
+    @ObservationIgnored private var beatObserverCount = 0
+
+    func beginBeatObservation() {
+        beatObserverCount += 1
+        if beatObserverCount == 1 { engine.setBeatAnalysisEnabled(true) }
+    }
+
+    func endBeatObservation() {
+        guard beatObserverCount > 0 else { return }
+        beatObserverCount -= 1
+        if beatObserverCount == 0 { engine.setBeatAnalysisEnabled(false) }
+    }
+
     @ObservationIgnored private var audioSpectrumObserverCount = 0
 
     func beginAudioSpectrumObservation() {

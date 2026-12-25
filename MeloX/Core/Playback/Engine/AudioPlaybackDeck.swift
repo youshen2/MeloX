@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 @preconcurrency import AudioStreaming
+import QuartzCore
 
 @MainActor
 final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
@@ -30,6 +31,15 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     var spectrumSnapshot: PlaybackAudioSpectrumSnapshot { spectrum.snapshot() }
     func setSpectrumAnalysisEnabled(_ isEnabled: Bool) {
         spectrum.setEnabled(isEnabled)
+    }
+
+    private let beat = PlaybackBeatEnvelope()
+    private var beatTap: PlaybackBeatTap?
+    func beatLevels(latency: TimeInterval) -> PlaybackBeatLevels {
+        beat.levels(at: CACurrentMediaTime(), latency: latency)
+    }
+    func setBeatAnalysisEnabled(_ isEnabled: Bool) {
+        beat.setEnabled(isEnabled)
     }
     #endif
 
@@ -91,12 +101,13 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         channelCount = format?.channelCount ?? 2
         player.volume = 0
         player.delegate = self
-        equalizer.attach(to: player)
+        let equalizerNode = equalizer.attach(to: player)
         #if os(iOS)
         let analyzer = PlaybackAudioSpectrumAnalyzer(sharedSpectrum: spectrum)
         player.frameFiltering.add(entry: "melox.spectrum") { buffer, _ in
             analyzer.process(buffer: buffer)
         }
+        beatTap = PlaybackBeatTap(node: equalizerNode, envelope: beat)
         #endif
         return await withCheckedContinuation { continuation in
             loadContinuation = continuation
@@ -163,6 +174,9 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         currentEntryID = nil
         player?.delegate = nil
         player?.stop()
+        #if os(iOS)
+        beatTap = nil
+        #endif
         player = nil
         initialSeek = nil
         isSeeking = false

@@ -61,6 +61,7 @@
 "ui.settings.volume_control.system" = "System Volume";
 "ui.settings.volume_control.system.detail" = "The player slider and the device volume buttons control the same system volume.";
 "ui.settings.player_background.apple_music" = "Apple Music";
+"ui.settings.player_background.melisma" = "Apple Music (Melisma)";
 "ui.settings.player_background.flowing_light" = "Flowing Light";
 "ui.settings.player_background.blurred_artwork" = "Blurred Artwork";
 "ui.settings.screen_awake.player" = "Keep Player Awake";
@@ -456,7 +457,8 @@
 "ui.settings.player_appearance.screen_awake" = "Keep Screen Awake";
 "ui.settings.player_appearance.screen.section" = "Screen";
 "ui.settings.player_appearance.screen.footer" = "Controls when the portrait player prevents auto-lock. Landscape Skyline Lyrics has a separate setting.";
-"ui.settings.player_appearance.background.apple_music.footer" = "The Apple Music background uses public SwiftUI and Metal APIs. Optional music response is off by default and respects Reduce Motion and Dim Flashing Lights.";
+"ui.settings.player_appearance.background.apple_music.footer" = "The Apple Music background uses public SwiftUI and Metal APIs. Music response can be turned off and respects Reduce Motion and Dim Flashing Lights.";
+"ui.settings.player_appearance.background.melisma.footer" = "The Apple Music (Melisma) background from MelismaKit turns the artwork into flowing folds of light. Music response pulses gently with the beat and respects Reduce Motion and Dim Flashing Lights.";
 "ui.settings.player_appearance.background.flowing_light.footer" = "Flowing Light extracts colors from the artwork. 100% is the enhanced motion baseline. Beat Vignette reacts to detected onsets, beats, and downbeats, and respects Reduce Motion and Dim Flashing Lights.";
 "ui.settings.player_appearance.background.blurred_artwork.footer" = "Blurred Artwork preserves the original background effect. Background options update immediately.";
 
@@ -741,6 +743,9 @@
 "ui.common.character_widths" = "%.1f Character Widths";
 "ui.settings.lyrics.appearance.style" = "Lyrics Style";
 "ui.settings.lyrics.appearance.melisma.description" = "MelismaKit is a third-party, open-source lyrics rendering library developed independently of MeloX.";
+"ui.settings.lyrics.appearance.melisma.subtitle" = "Presentation, font size, and weight";
+"ui.settings.lyrics.appearance.melisma.secondary_size" = "Translation and Romanization Size";
+"ui.settings.lyrics.appearance.melisma.footer" = "Lyrics follow the system text size and scale up on wide layouts. MelismaKit handles animation, blur, and spacing.";
 "ui.settings.lyrics.appearance.motion_preset" = "Presentation Preset";
 "ui.settings.lyrics.appearance.section.style" = "Style";
 "ui.settings.lyrics.appearance.body_font_size" = "Body Font Size";

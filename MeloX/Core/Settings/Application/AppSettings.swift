@@ -6,12 +6,12 @@ import Observation
 final class AppSettings {
     static let defaultPlayerVolumeControlMode: PlayerVolumeControlMode = .system
     static let defaultPlayerBackgroundStyle: PlayerBackgroundStyle =
-        .appleMusicBackdrop
+        .melisma
     static let defaultPlayerBackgroundRenderQuality:
         PlayerBackgroundRenderQuality = .automatic
     static let defaultPlayerBackgroundMotionIntensity = 1.0
     static let defaultPlayerBackgroundSaturation = 1.0
-    static let defaultPlayerBackgroundAudioResponseEnabled = false
+    static let defaultPlayerBackgroundAudioResponseEnabled = true
     static let defaultPlayerBackgroundBeatEffectsEnabled = false
     static let defaultBeatNetDebugEnabled = false
     static let defaultAlwaysMixesWithOtherApps = false
@@ -59,7 +59,7 @@ final class AppSettings {
     static let appleMusicLyricsInterfaceAutoHideDelayRange = 3.0...15.0
     static let defaultAppleMusicLyricsScrollHideThreshold = 200.0
     static let appleMusicLyricsScrollHideThresholdRange = 40.0...240.0
-    static let defaultLyricsFontSize = 34.0
+    static let defaultLyricsFontSize = 35.0
     static let defaultLyricsFontWeight: LyricsFontWeight = .bold
     static let defaultLyricsCurrentLineScale = 1.02
     static let defaultLyricsLineSpacing = 28.0
@@ -100,7 +100,8 @@ final class AppSettings {
     static let lyricsFocusColorLeadTimeRange = -0.3...0.3
     static let defaultLyricsRomanizationFontScale = 0.65
     static let defaultLyricsRomanizationOpacity = 0.9
-    static let defaultLyricsTranslationFontScale = 0.65
+    /// 18.7 pt at the default font size.
+    static let defaultLyricsTranslationFontScale = 0.535
     static let defaultLyricsTranslationOpacity = 0.9
     static let defaultLyricsLiftMode: LyricsLiftMode = .character
     static let defaultLyricsSourcePreference: LyricSourcePreference = .automatic

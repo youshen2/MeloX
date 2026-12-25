@@ -11,7 +11,9 @@ final class AudioEqualizerProcessor {
         self.configuration = configuration
     }
 
-    func attach(to player: AudioStreaming.AudioPlayer) {
+    /// Returns the node that renders the player's audio.
+    @discardableResult
+    func attach(to player: AudioStreaming.AudioPlayer) -> AVAudioUnit {
         let equalizer = AVAudioUnitEQ(numberOfBands: AudioEqualizerBand.count)
         let autoMixEqualizer = AVAudioUnitEQ(numberOfBands: 3)
         self.equalizer = equalizer
@@ -30,6 +32,7 @@ final class AudioEqualizerProcessor {
         }
         update(configuration: configuration)
         player.attach(nodes: [equalizer, autoMixEqualizer])
+        return equalizer
     }
 
     func update(configuration: AudioEqualizerConfiguration) {

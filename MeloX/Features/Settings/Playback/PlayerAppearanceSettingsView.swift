@@ -17,64 +17,71 @@ struct PlayerAppearanceSettingsView: View {
                     }
                 }
 
-                valueSlider(
-                    title: L10n.string("ui.settings.player_appearance.saturation"),
-                    value: $settings.playerBackgroundSaturation,
-                    range: 0.4...1.2,
-                    step: 0.05,
-                    valueText:
-                        L10n.percent(settings.playerBackgroundSaturation)
-                )
-
-                if settings.playerBackgroundStyle != .blurredArtwork {
-                    Picker(
-                        "ui.settings.player_appearance.render_quality",
-                        selection: $settings.playerBackgroundRenderQuality
-                    ) {
-                        ForEach(PlayerBackgroundRenderQuality.allCases) { quality in
-                            Text(quality.title).tag(quality)
-                        }
-                    }
-
-                    Text(settings.playerBackgroundRenderQuality.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    valueSlider(
-                        title: L10n.string("ui.settings.player_appearance.motion_speed"),
-                        value:
-                            $settings
-                                .playerBackgroundMotionIntensity,
-                        range: 0.4...1.4,
-                        step: 0.1,
-                        valueText:
-                            L10n.percent(settings.playerBackgroundMotionIntensity)
+                if settings.playerBackgroundStyle == .melisma {
+                    Toggle(
+                        "ui.settings.player_appearance.audio_response",
+                        isOn: $settings.playerBackgroundAudioResponseEnabled
                     )
-
-                    if settings.playerBackgroundStyle == .flowingLight {
-                        Toggle(
-                            "ui.settings.player_appearance.beat_vignette",
-                            isOn:
-                                $settings
-                                    .playerBackgroundBeatEffectsEnabled
-                        )
-                    } else {
-                        Toggle(
-                            "ui.settings.player_appearance.audio_response",
-                            isOn:
-                                $settings
-                                    .playerBackgroundAudioResponseEnabled
-                        )
-                    }
                 } else {
                     valueSlider(
-                        title: L10n.string("ui.settings.player_appearance.blur"),
-                        value: $settings.playerBackgroundBlur,
-                        range: 0...140,
-                        step: 5,
+                        title: L10n.string("ui.settings.player_appearance.saturation"),
+                        value: $settings.playerBackgroundSaturation,
+                        range: 0.4...1.2,
+                        step: 0.05,
                         valueText:
-                            L10n.integer(Int(settings.playerBackgroundBlur))
+                            L10n.percent(settings.playerBackgroundSaturation)
                     )
+
+                    if settings.playerBackgroundStyle != .blurredArtwork {
+                        Picker(
+                            "ui.settings.player_appearance.render_quality",
+                            selection: $settings.playerBackgroundRenderQuality
+                        ) {
+                            ForEach(PlayerBackgroundRenderQuality.allCases) { quality in
+                                Text(quality.title).tag(quality)
+                            }
+                        }
+
+                        Text(settings.playerBackgroundRenderQuality.detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        valueSlider(
+                            title: L10n.string("ui.settings.player_appearance.motion_speed"),
+                            value:
+                                $settings
+                                    .playerBackgroundMotionIntensity,
+                            range: 0.4...1.4,
+                            step: 0.1,
+                            valueText:
+                                L10n.percent(settings.playerBackgroundMotionIntensity)
+                        )
+
+                        if settings.playerBackgroundStyle == .flowingLight {
+                            Toggle(
+                                "ui.settings.player_appearance.beat_vignette",
+                                isOn:
+                                    $settings
+                                        .playerBackgroundBeatEffectsEnabled
+                            )
+                        } else {
+                            Toggle(
+                                "ui.settings.player_appearance.audio_response",
+                                isOn:
+                                    $settings
+                                        .playerBackgroundAudioResponseEnabled
+                            )
+                        }
+                    } else {
+                        valueSlider(
+                            title: L10n.string("ui.settings.player_appearance.blur"),
+                            value: $settings.playerBackgroundBlur,
+                            range: 0...140,
+                            step: 5,
+                            valueText:
+                                L10n.integer(Int(settings.playerBackgroundBlur))
+                        )
+                    }
                 }
 
                 Toggle(
@@ -110,6 +117,8 @@ struct PlayerAppearanceSettingsView: View {
         switch settings.playerBackgroundStyle {
         case .appleMusicBackdrop:
             L10n.string("ui.settings.player_appearance.background.apple_music.footer")
+        case .melisma:
+            L10n.string("ui.settings.player_appearance.background.melisma.footer")
         case .flowingLight:
             L10n.string("ui.settings.player_appearance.background.flowing_light.footer")
         case .blurredArtwork:
