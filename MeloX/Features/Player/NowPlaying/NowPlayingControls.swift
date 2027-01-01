@@ -1,5 +1,6 @@
 import AVKit
 import MediaPlayer
+import MelismaControls
 import SwiftUI
 
 struct NowPlayingProgressControl: View {
@@ -188,7 +189,6 @@ struct NowPlayingTransportControls: View {
         case tablet
     }
 
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(PlayerStore.self) private var player
 
     var presentation: Presentation = .standard
@@ -217,83 +217,19 @@ struct NowPlayingTransportControls: View {
 
             Spacer(minLength: isTablet ? 0 : nil)
 
-            Button {
+            SkipButton(direction: .previous, configuration: controlConfiguration) {
                 Task { await player.previous() }
-            } label: {
-                Image(systemName: "backward.fill")
-                    .font(.system(size: isTablet ? 24 : 34, weight: .medium))
-                    .frame(width: controlDiameter, height: controlDiameter)
-                    .contentShape(.circle)
             }
-            .buttonStyle(
-                NowPlayingTransportButtonStyle(
-                    reducesMotion: accessibilityReduceMotion,
-                    diameter: controlDiameter
-                )
-            )
-            .accessibilityLabel("ui.player.previous")
 
             Spacer(minLength: isTablet ? 0 : nil)
 
-            Button {
-                player.togglePlayback()
-            } label: {
-                Group {
-                    if player.isLoading {
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.white)
-                    } else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: isTablet ? 30 : 48, weight: .medium))
-                            .contentTransition(
-                                accessibilityReduceMotion
-                                    ? .identity
-                                    : .symbolEffect(
-                                        .replace.downUp.wholeSymbol,
-                                        options: .speed(1.6)
-                                    )
-                            )
-                            .animation(
-                                accessibilityReduceMotion
-                                    ? nil
-                                    : .snappy(duration: 0.2, extraBounce: 0),
-                                value: player.isPlaying
-                            )
-                    }
-                }
-                .frame(width: controlDiameter, height: controlDiameter)
-                .contentShape(.circle)
-            }
-            .buttonStyle(
-                NowPlayingTransportButtonStyle(
-                    reducesMotion: accessibilityReduceMotion,
-                    diameter: controlDiameter
-                )
-            )
-            .accessibilityLabel(
-                player.isPlaying
-                    ? L10n.string("ui.player.pause")
-                    : L10n.string("ui.common.play")
-            )
+            playPauseButton
 
             Spacer(minLength: isTablet ? 0 : nil)
 
-            Button {
+            SkipButton(direction: .next, configuration: controlConfiguration) {
                 Task { await player.next() }
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: isTablet ? 24 : 34, weight: .medium))
-                    .frame(width: controlDiameter, height: controlDiameter)
-                    .contentShape(.circle)
             }
-            .buttonStyle(
-                NowPlayingTransportButtonStyle(
-                    reducesMotion: accessibilityReduceMotion,
-                    diameter: controlDiameter
-                )
-            )
-            .accessibilityLabel("ui.player.next")
 
             Spacer(minLength: isTablet ? 0 : nil)
 
@@ -311,6 +247,52 @@ struct NowPlayingTransportControls: View {
             }
         }
         .frame(height: isTablet ? 52 : 82)
+    }
+
+    @ViewBuilder
+    private var playPauseButton: some View {
+        if player.isLoading {
+            Button(action: player.togglePlayback) {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
+                    .frame(width: controlDiameter, height: controlDiameter)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                player.isPlaying
+                    ? L10n.string("ui.player.pause")
+                    : L10n.string("ui.common.play")
+            )
+        } else {
+            PlayPauseButton(
+                isPlaying: player.isPlaying,
+                configuration: controlConfiguration,
+                action: player.togglePlayback
+            )
+        }
+    }
+
+    private var controlConfiguration: ControlConfiguration {
+        ControlConfiguration(
+            metrics: ControlMetrics(
+                hitSize: controlDiameter,
+                playSymbolSize: isTablet ? 28 : 44,
+                skipSymbolSize: isTablet ? 50 : 72
+            ),
+            style: ControlStyle(
+                tintColor: .white(1),
+                hapticFeedback: .none,
+                showsPressHighlight: true
+            ),
+            accessibilityLabels: ControlAccessibilityLabels(
+                play: L10n.string("ui.common.play"),
+                pause: L10n.string("ui.player.pause"),
+                previous: L10n.string("ui.player.previous"),
+                next: L10n.string("ui.player.next")
+            )
+        )
     }
 }
 
