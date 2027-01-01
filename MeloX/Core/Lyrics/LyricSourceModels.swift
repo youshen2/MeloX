@@ -53,7 +53,23 @@ struct ResolvedLyrics: Hashable, Sendable {
     let quality: LyricQuality
     let lines: [LyricLine]
     let isPureMusic: Bool
-    var plainText: String? = nil
+    let plainText: String?
+
+    init(
+        source: LyricSource,
+        quality: LyricQuality,
+        lines: [LyricLine],
+        isPureMusic: Bool,
+        plainText: String? = nil
+    ) {
+        self.source = source
+        self.quality = quality
+        // Every lyrics view keys its rows by line id, so two identical
+        // lines at the same timestamp must never share one.
+        self.lines = lines.withUniqueIDs()
+        self.isPureMusic = isPureMusic
+        self.plainText = plainText
+    }
 }
 
 enum LyricQuality: Int, Hashable, Sendable {

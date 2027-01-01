@@ -11,6 +11,7 @@
 - 优化了原生歌词中合唱、和声、注音和间奏的显示及长音高亮效果（感谢 @NEORUAA）
 - 将 MelismaKit 歌词渲染库更新至 1.2.0（感谢 @kmgcc）
 - 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
+- 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 
 ### English
 
@@ -21,6 +22,7 @@
 - Improved native lyrics for overlapping vocals, backing lines, pronunciation guides, interludes and sustained notes (thanks to @NEORUAA)
 - Updated the MelismaKit lyrics renderer to 1.2.0 (thanks to @kmgcc)
 - Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
+- Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
 
 ## macOS
 
@@ -37,6 +39,7 @@
 - 将 MelismaKit 歌词渲染库更新至 1.2.0（感谢 @kmgcc）
 - 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
 - 修复了每日推荐为空时的显示异常，以及窗口缩放时侧边栏按钮闪烁和右栏开关状态不同步的问题（感谢 @zeyugao）
+- 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 
 ### English
 
@@ -51,3 +54,4 @@
 - Updated the MelismaKit lyrics renderer to 1.2.0 (thanks to @kmgcc)
 - Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
 - Fixed empty daily recommendations, sidebar button flicker and the right sidebar toggle falling out of sync when resizing the window (thanks to @zeyugao)
+- Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
