@@ -16,6 +16,7 @@
 - 听歌识曲可直接切换音源和时长，持续识别时收起波形以显示更多结果（感谢 @zeyugao）
 - 新增「按日语读音对齐」开关，默认按词语读音对齐罗马音，逐字歌词的读音随原文同步高亮（感谢 @RichardLiuda）
 - 播放页的上一首、播放、暂停和下一首按钮采用 MelismaControls，优化了按压反馈和图标切换动画（感谢 @kmgcc）
+- 修复了在迷你播放器上左右滑动切歌时误打开播放页的问题
 
 ### English
 
@@ -31,6 +32,7 @@
 - Song recognition now offers source and duration menus and collapses the waveform to show more continuous recognition results (thanks to @zeyugao)
 - Added an option to align romanization by Japanese pronunciation, enabled by default. Timed readings highlight along with their words (thanks to @RichardLiuda)
 - Updated the player’s transport buttons with MelismaControls for smoother press feedback and icon transitions (thanks to @kmgcc)
+- Fixed swipes on the mini player opening Now Playing while changing tracks
 
 ## macOS
 

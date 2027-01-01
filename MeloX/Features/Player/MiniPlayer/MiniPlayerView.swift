@@ -93,7 +93,7 @@ struct MiniPlayerView: View {
             .padding(.vertical, isInline ? 3 : 6)
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
-            .simultaneousGesture(trackSwipeGesture)
+            .highPriorityGesture(trackSwipeGesture)
             .accessibilityAction(named: L10n.string("ui.player.previous")) {
                 Task { await player.previous() }
             }
