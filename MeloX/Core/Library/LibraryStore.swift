@@ -770,6 +770,9 @@ final class LibraryStore {
         }
         let cookie = settings.cookie
         try await api.addSong(id: song.id, toPlaylistID: playlist.id)
+        if cookie == settings.cookie, playlist.id == likedPlaylistID {
+            setLocalSong(song, isLiked: true)
+        }
         await refreshPlaylistAfterMutation(id: playlist.id, cookie: cookie)
     }
 

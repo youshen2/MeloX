@@ -1254,6 +1254,8 @@
 "ui.downloads.select_quality" = "选择下载音质";
 "ui.playlists.add_to" = "添加到歌单";
 "ui.playlists.add_failed" = "添加失败";
+"ui.playlists.already_added" = "已添加";
+"ui.playlists.already_added_message" = "该歌曲已在此歌单中";
 "ui.playlists.login_to_add" = "登录网易云音乐后，才能把歌曲添加到自己的歌单。";
 "ui.playlists.loading" = "正在读取歌单";
 "ui.playlists.none_available" = "没有可选歌单";

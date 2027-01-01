@@ -1,5 +1,21 @@
 import Foundation
 
+enum PlaylistTrackError: Error {
+    case alreadyAdded
+}
+
+private struct PlaylistTrackResponse: Decodable {
+    let code: Int
+    let message: String?
+    let msg: String?
+
+    var reportsDuplicate: Bool {
+        guard code >= 400, let detail = message ?? msg else { return false }
+        return ["已存在", "已经存在", "已在歌单", "重复添加", "歌曲重复", "already exists"]
+            .contains(where: detail.localizedCaseInsensitiveContains)
+    }
+}
+
 extension NeteaseAPI {
     func removeSong(id: Int, fromPlaylistID playlistID: Int) async throws {
         try await manipulatePlaylistTrack(id: id, playlistID: playlistID, operation: "del")
@@ -10,7 +26,7 @@ extension NeteaseAPI {
         // use the authenticated versioned EAPI route, as for adding tracks.
         let path = "/api/v1/playlist/manipulate/tracks"
         let trackID = String(id)
-        var response: APIStatusResponse = try await client.eapi(
+        var response: PlaylistTrackResponse = try await client.eapi(
             path,
             data: ["op": operation, "pid": playlistID, "trackIds": "[\"\(trackID)\"]", "imme": "true"],
             authenticated: true
@@ -22,7 +38,10 @@ extension NeteaseAPI {
                 authenticated: true
             )
         }
-        try validate(responseCode: response.code, message: response.message)
+        if operation == "add", response.reportsDuplicate {
+            throw PlaylistTrackError.alreadyAdded
+        }
+        try validate(responseCode: response.code, message: response.message ?? response.msg)
     }
 
     func deletePlaylist(id: Int) async throws {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AddToPlaylistSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(NeteaseAPI.self) private var api
     @Environment(LibraryStore.self) private var library
 
     let song: Song
@@ -9,6 +10,9 @@ struct AddToPlaylistSheet: View {
     @State private var showsCreation = false
     @State private var addingToPlaylistID: Playlist.ID?
     @State private var errorMessage: String?
+    @State private var membership: [Playlist.ID: Bool] = [:]
+    @State private var refreshID = UUID()
+    @State private var showsAlreadyAdded = false
 
     var body: some View {
         NavigationStack {
@@ -34,6 +38,12 @@ struct AddToPlaylistSheet: View {
             .presentationDetents([.medium])
         }
         .interactiveDismissDisabled(addingToPlaylistID != nil)
+        .onChange(of: library.profile?.id) { _, _ in
+            resetMembership()
+        }
+        .alert("ui.playlists.already_added_message", isPresented: $showsAlreadyAdded) {
+            Button("ui.common.ok", role: .cancel) {}
+        }
         .alert(
             "ui.playlists.add_failed",
             isPresented: Binding(
@@ -78,10 +88,9 @@ struct AddToPlaylistSheet: View {
             }
         } else {
             List(library.ownedPlaylists) { playlist in
+                let added = isAdded(to: playlist)
                 Button {
-                    Task {
-                        await addSong(to: playlist)
-                    }
+                    Task { await addSong(to: playlist) }
                 } label: {
                     HStack(spacing: 12) {
                         ArtworkImage(url: playlist.artworkURL, cornerRadius: 7)
@@ -99,12 +108,20 @@ struct AddToPlaylistSheet: View {
 
                         if addingToPlaylistID == playlist.id {
                             ProgressView()
+                        } else if added {
+                            Text("ui.playlists.already_added")
+                                .font(.subheadline)
                         }
                     }
-                    .foregroundStyle(.primary)
+                    .contentShape(.rect)
+                    .opacity(added ? 0.5 : 1)
                 }
                 .buttonStyle(.plain)
                 .disabled(addingToPlaylistID != nil)
+                .task(id: refreshID) {
+                    await loadMembership(in: playlist)
+                }
+                .accessibilityValue(added ? L10n.string("ui.playlists.already_added") : "")
                 .accessibilityLabel(
                     L10n.format(
                         "ui.playlists.add_to_accessibility",
@@ -116,22 +133,72 @@ struct AddToPlaylistSheet: View {
             .listStyle(.plain)
             .refreshable {
                 await library.refresh(force: true)
+                resetMembership()
             }
         }
     }
 
+    private func resetMembership() {
+        membership.removeAll()
+        refreshID = UUID()
+    }
+
+    private func isAdded(to playlist: Playlist) -> Bool {
+        if let known = membership[playlist.id] { return known }
+        if playlist.id == library.likedPlaylistID, library.hasCurrentFavoriteStatus {
+            return library.contains(song: song)
+        }
+        return playlist.containsTrack(song.id)
+    }
+
+    private func loadMembership(in playlist: Playlist) async {
+        guard membership[playlist.id] == nil, playlist.trackCount > playlist.trackIDs.count,
+              playlist.id != library.likedPlaylistID || !library.hasCurrentFavoriteStatus else { return }
+        guard let contains = await fetchMembership(in: playlist), !Task.isCancelled else { return }
+        // A duplicate response may have confirmed membership while this request was in flight.
+        if membership[playlist.id] == nil { membership[playlist.id] = contains }
+    }
+
+    private func fetchMembership(in playlist: Playlist) async -> Bool? {
+        // A zero track limit fetches the ID list without downloading song details.
+        guard let detail = try? await api.playlist(id: playlist.id, trackLimit: 0),
+              detail.trackCount == 0 || !detail.trackIDs.isEmpty else { return nil }
+        return detail.containsTrack(song.id)
+    }
+
     private func addSong(to playlist: Playlist) async {
         guard addingToPlaylistID == nil else { return }
+        guard !isAdded(to: playlist) else {
+            showsAlreadyAdded = true
+            return
+        }
         addingToPlaylistID = playlist.id
         defer { addingToPlaylistID = nil }
 
         do {
             try await library.add(song: song, to: playlist)
             dismiss()
+        } catch PlaylistTrackError.alreadyAdded {
+            membership[playlist.id] = true
+            showsAlreadyAdded = true
+        } catch let error as APIError {
+            // A gateway failure can also return 502. Confirm before reporting a duplicate.
+            if case .server(502, _) = error, await fetchMembership(in: playlist) == true {
+                membership[playlist.id] = true
+                showsAlreadyAdded = true
+            } else {
+                errorMessage = error.localizedDescription
+            }
         } catch is CancellationError {
             return
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+private extension Playlist {
+    func containsTrack(_ id: Int) -> Bool {
+        trackIDs.contains { $0.id == id } || tracks.contains { $0.id == id }
     }
 }

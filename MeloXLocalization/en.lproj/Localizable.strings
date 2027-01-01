@@ -1254,6 +1254,8 @@
 "ui.downloads.select_quality" = "Choose Download Quality";
 "ui.playlists.add_to" = "Add to Playlist";
 "ui.playlists.add_failed" = "Could Not Add to Playlist";
+"ui.playlists.already_added" = "Added";
+"ui.playlists.already_added_message" = "This song is already in the playlist.";
 "ui.playlists.login_to_add" = "Sign in to NetEase Cloud Music before adding songs to one of your playlists.";
 "ui.playlists.loading" = "Loading Playlists";
 "ui.playlists.none_available" = "No Available Playlists";
