@@ -73,6 +73,21 @@ final class AudioPlaybackEngine {
     var hasPreparedAutoMix: Bool { autoMixController.hasPreparedTransition }
     #if os(iOS)
     var audioSpectrumSnapshot: PlaybackAudioSpectrumSnapshot { activeDeck.spectrumSnapshot }
+    /// The backdrop needs about this long to show a hit.
+    private static let backdropResponseTime = 0.05
+    private var beatLatency = (value: 0.0, expires: 0.0)
+    var beatLevels: PlaybackBeatLevels {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now >= beatLatency.expires {
+            // Bluetooth is heard much later than it is rendered.
+            let latency = AVAudioSession.sharedInstance().outputLatency
+            beatLatency = (max(0, latency - Self.backdropResponseTime), now + 1)
+        }
+        return activeDeck.beatLevels(latency: beatLatency.value)
+    }
+    func setBeatAnalysisEnabled(_ isEnabled: Bool) {
+        for deck in decks { deck.setBeatAnalysisEnabled(isEnabled) }
+    }
     func setAudioSpectrumAnalysisEnabled(_ isEnabled: Bool) {
         for deck in decks {
             deck.setSpectrumAnalysisEnabled(isEnabled)

@@ -39,13 +39,15 @@ struct LyricsAppearanceSettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Picker(
-                        "ui.settings.lyrics.appearance.motion_preset",
-                        selection: $appleMusicLyrics.motionPreset
-                    ) {
-                        ForEach(AppleMusicLyricsMotionPreset.allCases) {
-                            preset in
-                            Text(preset.title).tag(preset)
+                    if !settings.usesMelismaLyrics {
+                        Picker(
+                            "ui.settings.lyrics.appearance.motion_preset",
+                            selection: $appleMusicLyrics.motionPreset
+                        ) {
+                            ForEach(AppleMusicLyricsMotionPreset.allCases) {
+                                preset in
+                                Text(preset.title).tag(preset)
+                            }
                         }
                     }
                 }
@@ -56,7 +58,34 @@ struct LyricsAppearanceSettingsView: View {
             }
 
             Section {
-                if appleMusicLyrics.usesAppleMusic26Motion,
+                if settings.usesMelismaLyrics {
+                    valueSlider(
+                        title: L10n.string("ui.settings.lyrics.appearance.font_size"),
+                        value: melismaFontSize,
+                        range: 24...44,
+                        step: 1,
+                        valueText: L10n.format("ui.common.points", Int(settings.lyricsFontSize))
+                    )
+
+                    if settings.lyricsTranslationEnabled || settings.lyricsRomanizationEnabled {
+                        valueSlider(
+                            title: L10n.string("ui.settings.lyrics.appearance.melisma.secondary_size"),
+                            value: melismaSecondaryFontSize,
+                            range: 12...30,
+                            step: 1,
+                            valueText: L10n.format("ui.common.points", Int(melismaSecondaryFontSize.wrappedValue.rounded()))
+                        )
+                    }
+
+                    Picker(
+                        "ui.settings.lyrics.appearance.font_weight",
+                        selection: $settings.lyricsFontWeight
+                    ) {
+                        ForEach(LyricsFontWeight.allCases) { weight in
+                            Text(weight.title).tag(weight)
+                        }
+                    }
+                } else if appleMusicLyrics.usesAppleMusic26Motion,
                    settings.lyricsStyle == .appleMusic {
                     LabeledContent(
                         L10n.string("ui.settings.lyrics.appearance.body_font_size"),
@@ -90,7 +119,7 @@ struct LyricsAppearanceSettingsView: View {
                 Text(typographyDescription)
             }
 
-            if settings.lyricsStyle == .appleMusic {
+            if settings.lyricsStyle == .appleMusic, !settings.usesMelismaLyrics {
                 Section {
                     Picker(
                         "ui.settings.lyrics.appearance.intro_interlude",
@@ -238,7 +267,7 @@ struct LyricsAppearanceSettingsView: View {
     }
 
     private var styleDescription: String {
-        guard settings.lyricsStyle == .appleMusic else {
+        guard settings.lyricsStyle == .appleMusic, !settings.usesMelismaLyrics else {
             return settings.lyricsStyle.description
         }
         return settings.lyricsStyle.description
@@ -246,7 +275,29 @@ struct LyricsAppearanceSettingsView: View {
             + settings.appleMusicLyrics.motionPreset.description
     }
 
+    /// The setting stores a ratio. Keep the translation's own size.
+    private var melismaFontSize: Binding<Double> {
+        Binding {
+            settings.lyricsFontSize
+        } set: { size in
+            let secondarySize = melismaSecondaryFontSize.wrappedValue
+            settings.lyricsFontSize = size
+            settings.lyricsTranslationFontScale = secondarySize / size
+        }
+    }
+
+    private var melismaSecondaryFontSize: Binding<Double> {
+        Binding {
+            settings.lyricsFontSize * settings.lyricsTranslationFontScale
+        } set: { size in
+            settings.lyricsTranslationFontScale = size / settings.lyricsFontSize
+        }
+    }
+
     private var typographyDescription: String {
+        if settings.usesMelismaLyrics {
+            return L10n.string("ui.settings.lyrics.appearance.melisma.footer")
+        }
         if settings.lyricsStyle == .appleMusic,
            settings.appleMusicLyrics.usesAppleMusic26Motion {
             return L10n.string("ui.settings.lyrics.appearance.typography.footer.fixed")

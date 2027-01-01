@@ -23,7 +23,9 @@ struct LyricsAnimationSettingsView: View {
                 Text("ui.settings.lyrics.animation.performance.footer")
             }
 
-            if settings.lyricsStyle == .appleMusic,
+            if settings.usesMelismaLyrics {
+                EmptyView()
+            } else if settings.lyricsStyle == .appleMusic,
                appleMusicLyrics.motionPreset == .custom {
                 Section {
                     valueSlider(

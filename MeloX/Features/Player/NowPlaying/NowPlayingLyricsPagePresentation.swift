@@ -27,13 +27,14 @@ private struct NowPlayingLyricsPagePresentationModifier: ViewModifier {
             let scale = presentationScale
                 + (1 - presentationScale) * CGFloat(spatialProgress)
 
+            let opacity = opacitySpec.transformedProgress(opacityProgress)
+
             content
+                .environment(\.lyricsPresentationOpacity, opacity)
                 .offset(y: visualState.offsetY)
                 .scaleEffect(scale)
                 .blur(radius: visualState.blurRadius)
-                .opacity(
-                    opacitySpec.transformedProgress(opacityProgress)
-                )
+                .opacity(opacity)
         }
     }
 }

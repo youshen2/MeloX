@@ -8,7 +8,7 @@ private struct AppleMusicBackdropArtworkKey: Hashable {
 }
 
 @MainActor
-private final class AppleMusicBackdropArtworkCache {
+final class AppleMusicBackdropArtworkCache {
     static let shared = AppleMusicBackdropArtworkCache()
 
     private var rawImages: [URL: UIImage] = [:]
@@ -79,7 +79,7 @@ private final class AppleMusicBackdropArtworkCache {
         return result
     }
 
-    private func rawImage(for sourceURL: URL) async -> UIImage? {
+    func rawImage(for sourceURL: URL) async -> UIImage? {
         if let cached = rawImages[sourceURL] {
             return cached
         }

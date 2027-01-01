@@ -14,6 +14,7 @@ struct LyricsContentSettingsView: View {
 
     private var usesCustomAppleMusicPresentation: Bool {
         settings.lyricsStyle == .appleMusic
+            && !settings.usesMelismaLyrics
             && !settings.appleMusicLyrics.usesAppleMusic26Motion
     }
 
@@ -146,15 +147,17 @@ struct LyricsContentSettingsView: View {
 
             CustomLyricsSettingsSection(settings: settings)
 
-            Section {
-                Toggle(
-                    "ui.settings.lyrics.content.duet_layout",
-                    isOn: $settings.lyricsDuetLayoutEnabled
-                )
-            } header: {
-                Text("ui.settings.lyrics.content.section.performer_layout")
-            } footer: {
-                Text("ui.settings.lyrics.content.duet_layout.footer")
+            if !settings.usesMelismaLyrics {
+                Section {
+                    Toggle(
+                        "ui.settings.lyrics.content.duet_layout",
+                        isOn: $settings.lyricsDuetLayoutEnabled
+                    )
+                } header: {
+                    Text("ui.settings.lyrics.content.section.performer_layout")
+                } footer: {
+                    Text("ui.settings.lyrics.content.duet_layout.footer")
+                }
             }
 
             Section {
@@ -163,17 +166,21 @@ struct LyricsContentSettingsView: View {
                     isOn: $settings.lyricsWordByWord
                 )
 
-                Toggle(
-                    "ui.settings.lyrics.content.pseudo_word_by_word",
-                    isOn: $settings.lyricsPseudoWordByWord
-                )
+                if !settings.usesMelismaLyrics {
+                    Toggle(
+                        "ui.settings.lyrics.content.pseudo_word_by_word",
+                        isOn: $settings.lyricsPseudoWordByWord
+                    )
+                }
             } header: {
                 Text("ui.settings.lyrics.content.section.word_by_word")
             } footer: {
-                Text("ui.settings.lyrics.content.word_by_word.footer")
+                if !settings.usesMelismaLyrics {
+                    Text("ui.settings.lyrics.content.word_by_word.footer")
+                }
             }
 
-            if usesWordByWordPresentation {
+            if usesWordByWordPresentation, !settings.usesMelismaLyrics {
                 if usesAppleMusic26Motion {
                     Section {
                         LabeledContent(L10n.string("ui.settings.lyrics.content.highlight_gradient"), value: L10n.format("ui.common.points", 30))

@@ -22,12 +22,15 @@ struct LyricsInteractionSettingsView: View {
                     )
                 }
 
-                Toggle(
-                    "ui.settings.lyrics.interaction.auto_follow",
-                    isOn: $settings.lyricsAutoFollow
-                )
+                // MelismaKit always returns to the current line.
+                if !settings.usesMelismaLyrics {
+                    Toggle(
+                        "ui.settings.lyrics.interaction.auto_follow",
+                        isOn: $settings.lyricsAutoFollow
+                    )
+                }
 
-                if settings.lyricsAutoFollow {
+                if settings.lyricsAutoFollow || settings.usesMelismaLyrics {
                     valueSlider(
                         title: L10n.string("ui.settings.lyrics.interaction.follow_delay"),
                         value: $settings.lyricsFollowDelay,
@@ -39,7 +42,9 @@ struct LyricsInteractionSettingsView: View {
             } header: {
                 Text("ui.settings.lyrics.interaction.section.browse_seek")
             } footer: {
-                Text("ui.settings.lyrics.interaction.auto_follow.footer")
+                if !settings.usesMelismaLyrics {
+                    Text("ui.settings.lyrics.interaction.auto_follow.footer")
+                }
             }
 
             Section {

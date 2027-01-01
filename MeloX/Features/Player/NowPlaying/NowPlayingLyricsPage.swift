@@ -199,6 +199,11 @@ struct NowPlayingLyricsPage: View {
 private struct MelismaLyricsPageContent: View, Equatable {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettings.self) private var settings
+    @Environment(\.nowPlayingStage) private var stage
+    @Environment(\.lyricsPresentationOpacity) private var presentationOpacity
+
+    /// Global position, including the page transition's offset.
+    @State private var origin: CGPoint?
 
     let song: Song
     let lyrics: [LyricLine]
@@ -237,31 +242,73 @@ private struct MelismaLyricsPageContent: View, Equatable {
             )
             let bottomClear: CGFloat = isInterfaceHidden ? 1.0 : visibleRatio
             let bottomOpaque: CGFloat = isInterfaceHidden ? 0.92 : visibleRatio * 0.84
-            MelismaLyricsSurface(
-                lines: lyrics,
-                player: player,
-                settings: settings,
-                active: isActive,
-                foreground: .white,
-                horizontalPadding: presentation == .portrait ? 32 : 20,
-                isInterfaceHidden: isInterfaceHidden,
-                onInterfaceVisibilityChange: onInterfaceVisibilityChange,
-                onShareLyric: onShareLyric
-            )
-            .mask(
-                AppleMusicLyricsView.viewportMask(
-                    topOpaque: 0.06,
-                    bottomOpaque: bottomOpaque,
-                    bottomClear: bottomClear
-                )
-                .animation(
-                    reduceMotion ? nil : .easeInOut(duration: 0.28),
-                    value: isInterfaceHidden
-                )
-            )
-            .blendMode(.plusLighter)
+            Group {
+                if let stage, usesSharedCanvas {
+                    MelismaLyricsSurface(
+                        lines: lyrics,
+                        player: player,
+                        settings: settings,
+                        active: isActive,
+                        stage: stage,
+                        placement: origin.map {
+                            StageLyricsPlacement(
+                                origin: $0,
+                                pageSize: CGSize(width: proxy.size.width, height: viewportHeight),
+                                focusY: viewportHeight * 0.075,
+                                topFade: viewportHeight * 0.06,
+                                bottom: .init(
+                                    opaque: viewportHeight * bottomOpaque,
+                                    clear: viewportHeight * bottomClear
+                                ),
+                                opacity: presentationOpacity
+                            )
+                        },
+                        horizontalPadding: presentation == .portrait ? 32 : 20,
+                        isInterfaceHidden: isInterfaceHidden,
+                        onInterfaceVisibilityChange: onInterfaceVisibilityChange,
+                        onShareLyric: onShareLyric
+                    )
+                    .onGeometryChange(for: CGPoint.self) {
+                        $0.frame(in: .global).origin
+                    } action: {
+                        origin = $0
+                    }
+                } else {
+                    MelismaLyricsSurface(
+                        lines: lyrics,
+                        player: player,
+                        settings: settings,
+                        active: isActive,
+                        visibleCanvasSize: CGSize(
+                            width: proxy.size.width,
+                            height: viewportHeight * bottomClear
+                        ),
+                        horizontalPadding: presentation == .portrait ? 32 : 20,
+                        isInterfaceHidden: isInterfaceHidden,
+                        onInterfaceVisibilityChange: onInterfaceVisibilityChange,
+                        onShareLyric: onShareLyric
+                    )
+                    .mask(
+                        AppleMusicLyricsView.viewportMask(
+                            topOpaque: 0.06,
+                            bottomOpaque: bottomOpaque,
+                            bottomClear: bottomClear
+                        )
+                        .animation(
+                            reduceMotion ? nil : .easeInOut(duration: 0.28),
+                            value: isInterfaceHidden
+                        )
+                    )
+                    .blendMode(.plusLighter)
+                }
+            }
             .onAppear { onInitialFocusPrepared?() }
         }
         .padding(.horizontal, presentation == .portrait ? -32 : 0)
+    }
+
+    /// Only the Melisma backdrop is drawn on the canvas the lyrics can join.
+    private var usesSharedCanvas: Bool {
+        settings.playerBackgroundStyle == .melisma
     }
 }
