@@ -1,26 +1,22 @@
 import Foundation
 
 extension NeteaseAPI {
-    func removeSong(id: Int, fromPlaylistID playlistID: Int) async throws {
-        try await manipulatePlaylistTrack(id: id, playlistID: playlistID, operation: "del")
-    }
-
-    func manipulatePlaylistTrack(id: Int, playlistID: Int, operation: String) async throws {
-        // The original route and parameters follow playlist_tracks.js;
-        // use the authenticated versioned EAPI route, as for adding tracks.
-        let path = "/api/v1/playlist/manipulate/tracks"
-        let trackID = String(id)
-        var response: APIStatusResponse = try await client.eapi(
-            path,
-            data: ["op": operation, "pid": playlistID, "trackIds": "[\"\(trackID)\"]", "imme": "true"],
-            authenticated: true
-        )
-        if response.code == 512 {
-            response = try await client.eapi(
-                path,
-                data: ["op": operation, "pid": playlistID, "trackIds": "[\"\(trackID)\",\"\(trackID)\"]", "imme": "true"],
+    func manipulatePlaylistTracks(ids: [Int], playlistID: Int, operation: String) async throws {
+        func send(_ ids: [Int]) async throws -> APIStatusResponse {
+            let data = try JSONEncoder().encode(ids.map(String.init))
+            return try await client.eapi(
+                "/api/v1/playlist/manipulate/tracks",
+                data: [
+                    "op": operation, "pid": playlistID,
+                    "trackIds": String(decoding: data, as: UTF8.self), "imme": "true"
+                ],
                 authenticated: true
             )
+        }
+
+        var response = try await send(ids)
+        if response.code == 512, ids.count == 1 {
+            response = try await send(ids + ids)
         }
         try validate(responseCode: response.code, message: response.message)
     }

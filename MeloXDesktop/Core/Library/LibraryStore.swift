@@ -150,7 +150,8 @@ final class LibraryStore {
     var refreshingFavorites: Bool { favoriteRefreshTask != nil }
     private(set) var favoriteRefreshError: String?
     @ObservationIgnored private var editedDuringRefresh = Set<Int>()
-    @ObservationIgnored private var favoriteWrites: [Int: Bool] = [:]
+    @ObservationIgnored private var favoriteEditVersions: [Int: Int] = [:]
+    @ObservationIgnored private var favoriteWrites: [Int: (desired: Bool, task: Task<Bool, Never>)] = [:]
 
     private var accountCookie: String {
         settings.cookie.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -581,34 +582,67 @@ final class LibraryStore {
             return
         }
 
+        favoriteEditVersions[song.id, default: 0] += 1
+        _ = writeFavorite(song, isLiked: !contains(song: song))
+    }
+
+    func unlike(_ songs: [Song]) async {
+        let revision = accountRevision
+        guard isLoggedIn, let cookie = loadedCookie, cookie == accountCookie else { return }
+        let initialVersions = Dictionary(
+            songs.map { ($0.id, favoriteEditVersions[$0.id, default: 0]) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        songLoop: for song in songs {
+            guard favoriteEditVersions[song.id, default: 0] == initialVersions[song.id] else { continue }
+            while let pending = favoriteWrites[song.id] {
+                guard revision == accountRevision, cookie == accountCookie,
+                      await pending.task.value else { return }
+                guard favoriteEditVersions[song.id, default: 0] == initialVersions[song.id] else {
+                    continue songLoop
+                }
+            }
+            guard revision == accountRevision, cookie == accountCookie, !Task.isCancelled else { return }
+            guard contains(song: song) else { continue }
+            guard await writeFavorite(song, isLiked: false).value else { return }
+        }
+    }
+
+    private func writeFavorite(_ song: Song, isLiked: Bool) -> Task<Bool, Never> {
         let wasLiked = contains(song: song)
-        setLocalSong(song, isLiked: !wasLiked)
+        setLocalSong(song, isLiked: isLiked)
         // One writer per song drains changes to the most recent intent.
-        guard favoriteWrites.updateValue(!wasLiked, forKey: song.id) == nil else { return }
+        if let pending = favoriteWrites[song.id] {
+            favoriteWrites[song.id]?.desired = isLiked
+            return pending.task
+        }
         let revision = accountRevision
         let cookie = accountCookie
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return false }
             defer {
                 if revision == accountRevision { favoriteWrites[song.id] = nil }
             }
             var confirmed: Bool? = wasLiked
             while revision == accountRevision, cookie == accountCookie,
-                  let desired = favoriteWrites[song.id], desired != confirmed {
+                  let desired = favoriteWrites[song.id]?.desired, desired != confirmed {
                 do {
                     try await api.setSongLiked(id: song.id, isLiked: desired)
                     confirmed = desired
                 } catch {
-                    guard revision == accountRevision, cookie == accountCookie else { return }
-                    if favoriteWrites[song.id] == desired {
+                    guard revision == accountRevision, cookie == accountCookie else { return false }
+                    if favoriteWrites[song.id]?.desired == desired {
                         if let confirmed { setLocalSong(song, isLiked: confirmed) }
                         operationErrorMessage = error.localizedDescription
-                        return
+                        return false
                     }
                     confirmed = nil
                 }
             }
+            return revision == accountRevision && cookie == accountCookie
         }
+        favoriteWrites[song.id] = (isLiked, task)
+        return task
     }
 
     func toggle(playlist: Playlist) {
@@ -756,12 +790,16 @@ final class LibraryStore {
         favoritePlaylists.insert(summary, at: 0)
     }
 
-    func remove(song: Song, from playlist: Playlist) async throws {
+    func remove(songs: [Song], from playlist: Playlist) async throws {
         guard isLoggedIn else { throw APIError.notLoggedIn }
         guard canDelete(playlist) else { throw LibraryOperationError.playlistIsNotOwned }
-        try await api.removeSong(id: song.id, fromPlaylistID: playlist.id)
+        let revision = accountRevision
+        let ids = songs.map(\.id)
+        guard !ids.isEmpty else { return }
+        try await api.manipulatePlaylistTracks(ids: ids, playlistID: playlist.id, operation: "del")
+        try checkAccount(revision)
         if let index = favoritePlaylists.firstIndex(where: { $0.id == playlist.id }) {
-            favoritePlaylists[index].removeSong(id: song.id)
+            for id in ids { favoritePlaylists[index].removeSong(id: id) }
         }
     }
 
@@ -799,6 +837,7 @@ final class LibraryStore {
         favoriteRefreshTask = nil
         editedDuringRefresh.removeAll()
         favoriteWrites.removeAll()
+        favoriteEditVersions.removeAll()
         favoriteSongPageLoadTask?.cancel()
         favoriteSongPageLoadTask = nil
         favoriteSongPageLoadID = nil

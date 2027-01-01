@@ -172,6 +172,7 @@ private enum DesktopSearchSource: Hashable {
 }
 
 struct DesktopSearchView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
     @State private var store = DesktopSearchStore()
 
@@ -262,6 +263,7 @@ struct DesktopSearchView: View {
         .task(id: "\(model.settings.searchSuggestionsEnabled):\(store.source):\(store.query)") {
             await store.loadSuggestions(using: model)
         }
+        .onChange(of: searchRequestID) { trackSelection.clear() }
         .task(id: searchRequestID) {
             await store.search(using: model, debounced: true)
         }
@@ -299,6 +301,7 @@ struct DesktopSearchView: View {
                             song: song,
                             index: index,
                             songs: songs,
+                            selection: $trackSelection,
                             showsArtwork: true
                         )
                     }

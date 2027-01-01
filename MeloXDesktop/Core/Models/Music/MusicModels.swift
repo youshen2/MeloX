@@ -422,8 +422,10 @@ struct Playlist: Codable, Hashable, Identifiable {
     mutating func removeSong(id songID: Int) -> Int? {
         let index = trackIDs.firstIndex { $0.id == songID }
         tracks.removeAll { $0.id == songID }
+        let before = trackIDs.count
         trackIDs.removeAll { $0.id == songID }
-        trackCount = max(trackCount - 1, 0)
+        let removed = before - trackIDs.count
+        trackCount = max(trackCount - (removed > 0 ? removed : 1), 0)
         return index
     }
 

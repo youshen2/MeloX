@@ -981,7 +981,7 @@ final class NeteaseAPI {
     }
 
     func addSong(id: Int, toPlaylistID playlistID: Int) async throws {
-        try await manipulatePlaylistTrack(id: id, playlistID: playlistID, operation: "add")
+        try await manipulatePlaylistTracks(ids: [id], playlistID: playlistID, operation: "add")
     }
 
     func validate(responseCode: Int, message: String? = nil) throws {

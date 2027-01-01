@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DesktopPodcastDetailView: View {
+    @State private var trackSelection = DesktopTrackSelection()
     @Environment(DesktopAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let podcastID: Int
@@ -63,6 +64,7 @@ struct DesktopPodcastDetailView: View {
                                         song: song,
                                         index: index,
                                         songs: playbackSongs,
+                                        selection: $trackSelection,
                                         sourceID: podcast.id,
                                         showsArtwork: true
                                     )
