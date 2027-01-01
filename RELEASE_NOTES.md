@@ -4,54 +4,50 @@
 
 ### 简体中文
 
-- 增加了播放页悬浮窗歌词按钮的显示开关，隐藏后可将投送按钮从音量条右侧移到该位置
-- 增加了悬浮窗歌词背景不透明度设置，可将歌词背景调至透明，画中画窗口的实际底色取决于系统
-- 增加了歌曲和专辑的 🅴 标志，方便在搜索、曲目列表和播放页区分露骨内容版本
-- 修复了网易云音乐登录二维码失效的问题
-- 修复了歌曲播放结束或切歌后，听歌时长未正确上报到网易云音乐的问题
-- 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
-- 修复了大歌单随机播放容易重复开场的问题。网易云歌曲按云端顺序播放，起点会避开最近听过的歌曲，收藏歌曲页也可直接随机播放
-- 优化了 MelismaKit 歌词的排版和滚动效果，长按歌词可直接分享选中的句子（感谢 @kmgcc）
-- iOS 默认开启 MelismaKit 歌词渲染，保留已保存的开关设置
+- 新增小号和中号主屏幕播放小组件，可从上次的队列和进度继续播放，也能切歌和收藏（感谢 @KevinLeeeee323）
+- 播放页新增默认启用的 Apple Music（Melisma）背景，色彩随音乐节拍变化，歌词与背景融合显示（感谢 @kmgcc）
+- 播放大歌单时先播放已加载的歌曲，再在后台补齐队列，缩短点歌后的等待时间（感谢 @zeyugao）
+- 可在评论下直接展开和收起回复，查看回复对象和原文（感谢 @zeyugao）
+- 优化了原生歌词中合唱、和声、注音和间奏的显示及长音高亮效果（感谢 @NEORUAA）
+- 将 MelismaKit 歌词渲染库更新至 1.2.0（感谢 @kmgcc）
+- 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
 
 ### English
 
-- Added an option to hide the Floating Lyrics button in the player and move AirPlay from the volume slider to its place
-- Added a background opacity slider for floating lyrics. The lyrics background can be fully transparent, while the system controls the Picture in Picture window backdrop
-- Added an 🅴 badge to distinguish explicit songs and albums in search results, track lists and the player
-- Fixed invalid QR codes when signing in to NetEase Cloud Music
-- Fixed listening time reporting to NetEase Cloud Music when a track finishes or is skipped
-- Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
-- Fixed repetitive openings when shuffling large playlists. NetEase tracks follow the cloud order, starting past recently played songs. Shuffle is also available in Liked Songs
-- Improved MelismaKit lyrics layout and scrolling. Touch and hold a line to share it (thanks to @kmgcc)
-- MelismaKit is now enabled by default on iOS. Your saved preference is preserved
+- Added small and medium Home Screen widgets to resume the saved queue and position, skip tracks and like songs (thanks to @KevinLeeeee323)
+- Added the Apple Music (Melisma) player background, enabled by default, with beat-responsive colors and lyrics blended into the background (thanks to @kmgcc)
+- Large playlists start playing from loaded tracks while the rest of the queue fills in the background (thanks to @zeyugao)
+- Replies now expand and collapse inline, with the original comment and recipient shown in context (thanks to @zeyugao)
+- Improved native lyrics for overlapping vocals, backing lines, pronunciation guides, interludes and sustained notes (thanks to @NEORUAA)
+- Updated the MelismaKit lyrics renderer to 1.2.0 (thanks to @kmgcc)
+- Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
 
 ## macOS
 
 ### 简体中文
 
-- 增加了 AirPods 系统空间音频支持，可在 macOS 中选择固定或头部跟踪模式（感谢 @zeyugao）
-- 增加了本地音乐库，可按歌手、专辑或歌曲浏览封面墙和列表，扫描 FLAC 等音乐文件，管理收藏、评分、普通歌单和智能歌单，并读取内嵌歌词与同名歌词文件（感谢 @Ultraw）
-- 增加了歌曲和专辑的 🅴 标志，方便在搜索、曲目列表和播放页区分露骨内容版本
-- 修复了切换栏目时标题栏的侧边栏按钮短暂闪烁的问题（感谢 @zeyugao）
-- 修复了网易云音乐登录二维码失效的问题
-- 修复了歌曲播放结束或切歌后，听歌时长未正确上报到网易云音乐的问题
-- 修复了自上传且未匹配网易云曲库的网盘歌曲无法显示内嵌歌词的问题
-- 修复了大歌单随机播放容易重复开场的问题。网易云歌曲按云端顺序播放，起点会避开最近听过的歌曲，收藏歌曲页也可直接随机播放
-- 更新了 MelismaKit 歌词渲染库，与 iOS 共用同一版本（感谢 @kmgcc）
-- 默认开启 MelismaKit 歌词渲染，保留已保存的开关设置
-- 优化了隐藏或最小化主窗口后的内存占用，释放曲库列表和封面缓存，后台继续播放并保存播放统计（感谢 @Ultraw）
+- 扩大了列表播放按钮的点击区域，支持多选曲目并从歌单中批量移除（感谢 @ZihaoZhou）
+- 加快了曲库加载，支持刷新其他设备上的收藏变更（感谢 @ZihaoZhou）
+- 新增图片和音频磁盘缓存，可分别管理和清理（感谢 @zeyugao）
+- 底部播放栏新增 AirPlay 设备选择和加载提示，优化了音量条伸缩动画（感谢 @zeyugao）
+- 播放大歌单时先播放已加载的歌曲，再在后台补齐队列，缩短点歌后的等待时间（感谢 @zeyugao）
+- 提前加载下一首网易云歌曲和歌词，修复切歌后歌词再次跳动和滚动时画面撕裂的问题（感谢 @zeyugao）
+- 可在评论下直接展开和收起回复，查看回复对象和原文（感谢 @zeyugao）
+- 优化了原生歌词中合唱、和声、注音和间奏的显示及长音高亮效果（感谢 @NEORUAA）
+- 将 MelismaKit 歌词渲染库更新至 1.2.0（感谢 @kmgcc）
+- 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
+- 修复了每日推荐为空时的显示异常，以及窗口缩放时侧边栏按钮闪烁和右栏开关状态不同步的问题（感谢 @zeyugao）
 
 ### English
 
-- Added support for Spatial Audio on AirPods, with Fixed and Head Tracked modes available in macOS (thanks to @zeyugao)
-- Added a local library with artist, album and song grids and lists, FLAC scanning, favorites, ratings, regular and smart playlists, and support for embedded and sidecar lyrics (thanks to @Ultraw)
-- Added an 🅴 badge to distinguish explicit songs and albums in search results, track lists and the player
-- Fixed the sidebar button briefly flashing in the title bar when switching sections (thanks to @zeyugao)
-- Fixed invalid QR codes when signing in to NetEase Cloud Music
-- Fixed listening time reporting to NetEase Cloud Music when a track finishes or is skipped
-- Fixed missing embedded lyrics for Cloud Drive uploads without a matching NetEase catalog track
-- Fixed repetitive openings when shuffling large playlists. NetEase tracks follow the cloud order, starting past recently played songs. Shuffle is also available in Liked Songs
-- Updated the MelismaKit lyrics renderer to the version shared with iOS (thanks to @kmgcc)
-- MelismaKit is now enabled by default. Your saved preference is preserved
-- Reduced memory use when the main window is hidden or minimized by releasing library views and artwork caches while playback and listening statistics continue (thanks to @Ultraw)
+- Enlarged the play button hit area in track lists and added multiple selection and bulk removal from playlists (thanks to @ZihaoZhou)
+- Made the library load faster and added refresh support for songs liked on other devices (thanks to @ZihaoZhou)
+- Added separate disk caches for artwork and audio that can be managed and cleared independently (thanks to @zeyugao)
+- Added an AirPlay picker and loading indicator to the bottom player and refined the volume slider animation (thanks to @zeyugao)
+- Large playlists start playing from loaded tracks while the rest of the queue fills in the background (thanks to @zeyugao)
+- Preloaded the next NetEase track and its lyrics and fixed lyrics jumping after track changes or tearing while scrolling (thanks to @zeyugao)
+- Replies now expand and collapse inline, with the original comment and recipient shown in context (thanks to @zeyugao)
+- Improved native lyrics for overlapping vocals, backing lines, pronunciation guides, interludes and sustained notes (thanks to @NEORUAA)
+- Updated the MelismaKit lyrics renderer to 1.2.0 (thanks to @kmgcc)
+- Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
+- Fixed empty daily recommendations, sidebar button flicker and the right sidebar toggle falling out of sync when resizing the window (thanks to @zeyugao)
