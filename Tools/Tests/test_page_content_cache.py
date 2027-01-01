@@ -16,6 +16,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [
     "MeloX/Core/Storage/PageContentCache.swift",
+    "MeloXShared/Playlists/Playlist+PrivateRadar.swift",
     "MeloX/Core/Storage/AppStorageLocations.swift",
     "MeloX/Core/Models/Account/AccountModels.swift",
     "MeloX/Core/Models/Music/MusicModels.swift",
@@ -98,6 +99,7 @@ enum FixtureError: Error { case offline }
 }
 
 @MainActor final class SongFavoriteWrite {
+    var task: Task<Void, Never>?
     var desired: Bool
     init(desired: Bool) { self.desired = desired }
     func finish() {}
@@ -110,6 +112,7 @@ enum FixtureError: Error { case offline }
     var accountDetail: AccountDetail?
     var favoriteSongs: [Song] = []
     var favoritePlaylists: [Playlist] = []
+    var playlistContentRevisions: [Int: Int] = [:]
     var favoriteAlbums: [Album] = []
     var favoriteArtists: [Artist] = []
     var subscribedPodcasts: [Podcast] = []
@@ -214,6 +217,19 @@ enum FixtureError: Error { case offline }
         let ignoredWrite: [Int]? = await cache.value(for: "disabled-write")
         precondition(ignoredWrite == nil)
 
+        await cache.store([1], for: "playlist-to-invalidate")
+        await cache.store([2], for: "playlist-to-preserve")
+        settings.cookie = "account-b"
+        await cache.store([3], for: "playlist-to-invalidate")
+        settings.cookie = "account-a"
+        await cache.remove(for: "playlist-to-invalidate")
+        let invalidated: [Int]? = await cache.value(for: "playlist-to-invalidate")
+        let untouchedKey: [Int]? = await cache.value(for: "playlist-to-preserve")
+        precondition(invalidated == nil && untouchedKey == [2])
+        settings.cookie = "account-b"
+        let untouchedAccount: [Int]? = await cache.value(for: "playlist-to-invalidate")
+        precondition(untouchedAccount == [3])
+        settings.cookie = "account-a"
         await cache.removeAccount(cookie: "account-a")
         let removed: LibraryContentSnapshot? = await cache.value(for: LibraryContentSnapshot.cacheKey)
         precondition(removed == nil)
@@ -284,7 +300,7 @@ class PageContentCacheTests(unittest.TestCase):
                 "func refresh(force:", "private func isCurrentRefresh(", "func clearAccountData()",
                 "private func clearRemoteContent()", "private func restoreContent(", "private func persistContent()",
                 "var hasCurrentFavoriteStatus:", "var isLoggedIn:", "func contains(song:", "func setSongLiked(",
-                "private func setLocalSong(", "private func persistContentInBackground()",
+                "private func invalidatePlaylist(", "private func setLocalSong(", "private func persistContentInBackground()",
             ):
                 start = source.index(signature)
                 opening = source.index("{", start)

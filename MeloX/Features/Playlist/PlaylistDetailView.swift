@@ -17,8 +17,10 @@ struct PlaylistDetailView: View {
     private var setTabViewBottomAccessorySuppressed
 
     @State private var playlist: Playlist?
-    @State private var contentAccountToken: Int?
     @State private var showsOrder = false
+    @State private var contentAccountToken: String?
+    @State private var contentRevision: Int?
+    @State private var contentLoadID = UUID()
     @State private var pendingRemoval: Song?
     @State private var isRemovingTrack = false
     @State private var removalError: String?
@@ -201,6 +203,10 @@ struct PlaylistDetailView: View {
             guard playlist == nil else { return }
             await load(waitingForNavigationTransition: true)
         }
+        .onChange(of: library.playlistContentRevisions[id, default: 0]) { _, _ in
+            guard !isRemovingTrack else { return }
+            Task { await load() }
+        }
         .task(id: artworkURL) {
             let transitionDelay = navigationTransitionDelay()
             defer { transitionDelay.cancel() }
@@ -294,7 +300,8 @@ struct PlaylistDetailView: View {
     }
 
     private var artworkURL: URL? {
-        displayedPlaylist.artworkURL ?? initialPlaylist.artworkURL
+        // A refreshed empty cover must not fall back to the route's stale image.
+        playlist.map { $0.artworkURL } ?? initialPlaylist.artworkURL
     }
 
     private var collectionTitle: String {
@@ -481,6 +488,7 @@ struct PlaylistDetailView: View {
         defer { songToLocate = nil }
         locateErrorMessage = nil
         guard var playlist else { return }
+        let loadID = contentLoadID
 
         do {
             if !playlist.tracks.contains(where: { $0.id == songID }),
@@ -494,6 +502,7 @@ struct PlaylistDetailView: View {
                     prefetched: playlist.tracks
                 )
                 try Task.checkCancellation()
+                guard contentLoadID == loadID else { return }
                 self.playlist = playlist
                 loadedTrackOffset = endOffset
                 loadMoreTracksError = nil
@@ -524,7 +533,10 @@ struct PlaylistDetailView: View {
             return
         }
         #endif
-        let accountToken = settings.cookie.hashValue
+        let accountToken = settings.cookie
+        let revision = library.playlistContentRevisions[id, default: 0]
+        let loadID = UUID()
+        contentLoadID = loadID
         songToLocate = nil
         trackLocator.reset()
         locateErrorMessage = nil
@@ -537,7 +549,10 @@ struct PlaylistDetailView: View {
            let snapshot: PlaylistContentSnapshot = await api.pageContentCache.value(
                for: PlaylistContentSnapshot.cacheKey(id: id)
            ) {
+            guard contentLoadID == loadID, accountToken == settings.cookie,
+                  revision == library.playlistContentRevisions[id, default: 0] else { return }
             playlist = snapshot.playlist
+            contentRevision = revision
             contentAccountToken = accountToken
             loadedTrackOffset = snapshot.loadedTrackOffset
             phase = .loaded
@@ -556,8 +571,10 @@ struct PlaylistDetailView: View {
                 throw APIError.invalidResponse
             }
             try await transitionDelay.value
-            guard accountToken == settings.cookie.hashValue else { return }
+            guard contentLoadID == loadID, accountToken == settings.cookie,
+                  revision == library.playlistContentRevisions[id, default: 0] else { return }
             playlist = loadedPlaylist
+            contentRevision = revision
             contentAccountToken = accountToken
             loadedTrackOffset = min(
                 requestedTrackLimit,
@@ -568,6 +585,8 @@ struct PlaylistDetailView: View {
         } catch is CancellationError {
             return
         } catch {
+            guard contentLoadID == loadID, accountToken == settings.cookie,
+                  revision == library.playlistContentRevisions[id, default: 0] else { return }
             if playlist == nil {
                 phase = .failed(error.localizedDescription)
             } else {
@@ -579,17 +598,28 @@ struct PlaylistDetailView: View {
 
     private func removeSong(_ song: Song) async {
         guard let playlist, !isLoadingMoreTracks, songToLocate == nil else { return }
+        let accountToken = settings.cookie
         isRemovingTrack = true
         defer { isRemovingTrack = false }
         do {
             try await library.remove(song: song, from: playlist)
-            guard var updated = self.playlist else { return }
-            if let index = updated.removeSong(id: song.id), index < loadedTrackOffset {
-                loadedTrackOffset -= 1
+            guard accountToken == settings.cookie else { return }
+            // This detail is a value copy, independent of the sidebar summary.
+            // Remove once locally even if the following detail request fails.
+            if var updated = self.playlist,
+               updated.tracks.contains(where: { $0.id == song.id }) || updated.trackIDs.contains(where: { $0.id == song.id }) {
+                if let index = updated.removeSong(id: song.id), index < loadedTrackOffset {
+                    loadedTrackOffset = max(0, loadedTrackOffset - 1)
+                }
+                self.playlist = updated
+                contentRevision = nil // never persist old artwork after a write
             }
-            self.playlist = updated
-            await persistContent()
+            await load()
+            if loadMoreTracksError != nil {
+                removalError = loadMoreTracksError
+            }
         } catch {
+            guard accountToken == settings.cookie else { return }
             removalError = error.localizedDescription
         }
     }
@@ -603,6 +633,7 @@ struct PlaylistDetailView: View {
             return
         }
 
+        let loadID = contentLoadID
         let requestedOffset = loadedTrackOffset
         let trackIDs = currentPlaylist.trackIDs.map(\.id)
         isLoadingMoreTracks = true
@@ -618,7 +649,7 @@ struct PlaylistDetailView: View {
                 limit: trackPageSize
             )
             try Task.checkCancellation()
-            guard playlist?.id == currentPlaylist.id,
+            guard loadID == contentLoadID, playlist?.id == currentPlaylist.id,
                   loadedTrackOffset == requestedOffset else {
                 return
             }
@@ -641,7 +672,8 @@ struct PlaylistDetailView: View {
     }
 
     private func persistContent() async {
-        guard let playlist, contentAccountToken == settings.cookie.hashValue else { return }
+        guard let playlist, contentAccountToken == settings.cookie,
+              contentRevision == library.playlistContentRevisions[id, default: 0] else { return }
         await api.pageContentCache.store(
             PlaylistContentSnapshot(playlist: playlist, loadedTrackOffset: loadedTrackOffset),
             for: PlaylistContentSnapshot.cacheKey(id: id)

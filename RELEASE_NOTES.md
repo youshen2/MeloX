@@ -12,6 +12,7 @@
 - 将 MelismaKit 歌词渲染库更新至 1.2.0（感谢 @kmgcc）
 - 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
+- 修复了增删歌曲、切换喜欢状态后歌单详情和封面仍显示旧内容的问题（感谢 @Ranco7）
 
 ### English
 
@@ -23,6 +24,7 @@
 - Updated the MelismaKit lyrics renderer to 1.2.0 (thanks to @kmgcc)
 - Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
+- Fixed stale playlist details and artwork after adding, removing, liking or unliking songs (thanks to @Ranco7)
 
 ## macOS
 

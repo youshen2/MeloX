@@ -7,6 +7,7 @@ final class LibraryStore {
     private(set) var profile: AccountProfile?
     private(set) var accountDetail: AccountDetail?
     private(set) var favoriteSongs: [Song] = []
+    private(set) var playlistContentRevisions: [Int: Int] = [:]
     private(set) var favoritePlaylists: [Playlist] = []
     private(set) var favoriteAlbums: [Album] = []
     private(set) var favoriteArtists: [Artist] = []
@@ -560,6 +561,7 @@ final class LibraryStore {
         }
 
         let cookie = settings.cookie
+        let likedPlaylist = likedPlaylistID
         let write = SongFavoriteWrite(desired: isLiked)
         favoriteWrites[song.id] = write
         write.task = Task {
@@ -573,6 +575,9 @@ final class LibraryStore {
                 do {
                     try await api.setSongLiked(id: song.id, isLiked: desired)
                     confirmed = desired
+                    if let likedPlaylist {
+                        await invalidatePlaylist(id: likedPlaylist, cookie: cookie)
+                    }
                 } catch {
                     guard settings.cookie == cookie, favoriteWrites[song.id] === write else { return }
                     if write.desired == desired {
@@ -724,14 +729,19 @@ final class LibraryStore {
     func deletePlaylist(_ playlist: Playlist) async throws {
         guard isLoggedIn else { throw APIError.notLoggedIn }
         guard canDelete(playlist) else { throw LibraryOperationError.playlistIsNotOwned }
+        let cookie = settings.cookie
         try await api.deletePlaylist(id: playlist.id)
+        await invalidatePlaylist(id: playlist.id, cookie: cookie)
+        guard cookie == settings.cookie else { return }
         favoritePlaylists.removeAll { $0.id == playlist.id }
         await persistContent()
     }
 
     func createPlaylist(name: String, isPrivate: Bool) async throws {
         guard isLoggedIn, let profile else { throw APIError.notLoggedIn }
+        let cookie = settings.cookie
         let created = try await api.createPlaylist(name: name, isPrivate: isPrivate)
+        guard cookie == settings.cookie else { return }
         let summary = Playlist(
             id: created.id,
             name: created.name,
@@ -745,11 +755,12 @@ final class LibraryStore {
     func remove(song: Song, from playlist: Playlist) async throws {
         guard isLoggedIn else { throw APIError.notLoggedIn }
         guard canDelete(playlist) else { throw LibraryOperationError.playlistIsNotOwned }
+        let cookie = settings.cookie
         try await api.removeSong(id: song.id, fromPlaylistID: playlist.id)
-        if let index = favoritePlaylists.firstIndex(where: { $0.id == playlist.id }) {
+        if cookie == settings.cookie, let index = favoritePlaylists.firstIndex(where: { $0.id == playlist.id }) {
             favoritePlaylists[index].removeSong(id: song.id)
         }
-        await persistContent()
+        await refreshPlaylistAfterMutation(id: playlist.id, cookie: cookie)
     }
 
     func add(song: Song, to playlist: Playlist) async throws {
@@ -757,7 +768,40 @@ final class LibraryStore {
         guard playlist.creator?.userID == profile?.id else {
             throw LibraryOperationError.playlistIsNotOwned
         }
+        let cookie = settings.cookie
         try await api.addSong(id: song.id, toPlaylistID: playlist.id)
+        await refreshPlaylistAfterMutation(id: playlist.id, cookie: cookie)
+    }
+
+    private func invalidatePlaylist(id: Int, cookie: String) async {
+        // Invalidate the account that performed the write, even after a switch.
+        // Advance revision before suspension so in-flight detail reads are obsolete.
+        if cookie == settings.cookie {
+            playlistContentRevisions[id, default: 0] += 1
+        }
+        await api.pageContentCache.remove(for: PlaylistContentSnapshot.cacheKey(id: id), cookie: cookie)
+    }
+
+    private func refreshPlaylistAfterMutation(id: Int, cookie: String) async {
+        await invalidatePlaylist(id: id, cookie: cookie)
+        guard cookie == settings.cookie else { return }
+        let revision = playlistContentRevisions[id]
+        // Liked songs have no image summary in the sidebar; avoid an unused
+        // potentially huge trackIds response for every heart toggle.
+        if id != likedPlaylistID {
+            do {
+                let summary = try await api.playlist(id: id, trackLimit: 0)
+                guard cookie == settings.cookie, revision == playlistContentRevisions[id] else { return }
+                if let index = favoritePlaylists.firstIndex(where: { $0.id == id }) {
+                    favoritePlaylists[index] = summary
+                }
+            } catch {
+                // The write succeeded; do not invite a duplicate write by
+                // reporting a summary fetch failure as a mutation failure.
+            }
+        }
+        guard cookie == settings.cookie else { return }
+        await persistContent()
     }
 
     func clearAccountData() {
@@ -787,6 +831,7 @@ final class LibraryStore {
         accountDetail = nil
         favoriteSongs = []
         favoritePlaylists = []
+        playlistContentRevisions = [:]
         favoriteAlbums = []
         favoriteArtists = []
         subscribedPodcasts = []
