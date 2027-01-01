@@ -33,6 +33,12 @@ struct DesktopLyricsSettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .onChange(of: DesktopSettingsRoute.shared.requestID, initial: true) { _, _ in
+            if DesktopSettingsRoute.shared.destination == .menuBarLyrics {
+                page = .extensions
+                DesktopSettingsRoute.shared.finish()
+            }
+        }
     }
 
     private enum Page: String, CaseIterable, Identifiable {

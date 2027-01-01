@@ -1307,6 +1307,7 @@ final class AppSettings {
     let equalizer: AudioEqualizerPreferences
     let autoMix: AutoMixPreferences
     let floatingLyrics: FloatingLyricsPreferences
+    let menuBarLyrics: MenuBarLyricsPreferences
     let lyricsNotifications: LyricsNotificationPreferences
     let songRecognition: SongRecognitionPreferences
     let contentFeatures: ContentFeaturePreferences
@@ -1322,6 +1323,7 @@ final class AppSettings {
         equalizer = AudioEqualizerPreferences(defaults: defaults)
         autoMix = AutoMixPreferences(defaults: defaults)
         floatingLyrics = FloatingLyricsPreferences(defaults: defaults)
+        menuBarLyrics = MenuBarLyricsPreferences(defaults: defaults)
         lyricsNotifications = LyricsNotificationPreferences(
             defaults: defaults
         )
@@ -2172,6 +2174,7 @@ final class AppSettings {
         textPV.reset()
         appleMusicLyrics.reset()
         floatingLyrics.reset()
+        menuBarLyrics.reset()
         lyricsNotifications.reset()
         playerScreenAwakeMode = .lyrics
         rememberNowPlayingPage = false

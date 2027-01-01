@@ -45,6 +45,7 @@
 - 修复了每日推荐为空时的显示异常，以及窗口缩放时侧边栏按钮闪烁和右栏开关状态不同步的问题（感谢 @zeyugao）
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 - 将听歌识曲移至侧边栏，可直接调整音源和时长，关闭面板后保留原页面（感谢 @zeyugao）
+- 可在「设置 → 歌词 → 扩展」开启菜单栏歌词，调整宽度、字体和对齐方式，并从菜单控制播放（感谢 @RichardLiuda）
 
 ### English
 
@@ -61,3 +62,4 @@
 - Fixed empty daily recommendations, sidebar button flicker and the right sidebar toggle falling out of sync when resizing the window (thanks to @zeyugao)
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
 - Moved song recognition to the sidebar with source and duration menus. Closing the panel keeps your place (thanks to @zeyugao)
+- Enabled optional menu bar lyrics under Settings → Lyrics → Extensions, with adjustable width, font, alignment and playback controls (thanks to @RichardLiuda)
