@@ -52,6 +52,7 @@
 - 可在「设置 → 歌词 → 扩展」开启菜单栏歌词，调整宽度、字体和对齐方式，并从菜单控制播放（感谢 @RichardLiuda）
 - 菜单栏歌词换行时逐词淡入，开启「减少动态效果」后直接显示（感谢 @RichardLiuda）
 - 新增「按日语读音对齐」开关，默认按词语读音对齐罗马音，逐字歌词的读音随原文同步高亮（感谢 @RichardLiuda）
+- Mac 应用图标支持系统深色外观
 
 ### English
 
@@ -71,3 +72,4 @@
 - Enabled optional menu bar lyrics under Settings → Lyrics → Extensions, with adjustable width, font, alignment and playback controls (thanks to @RichardLiuda)
 - Menu bar lyrics now fade in word by word on line changes and appear immediately with Reduce Motion (thanks to @RichardLiuda)
 - Added an option to align romanization by Japanese pronunciation, enabled by default. Timed readings highlight along with their words (thanks to @RichardLiuda)
+- The Mac app icon now supports the system dark appearance
