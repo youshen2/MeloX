@@ -46,6 +46,7 @@
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 - 将听歌识曲移至侧边栏，可直接调整音源和时长，关闭面板后保留原页面（感谢 @zeyugao）
 - 可在「设置 → 歌词 → 扩展」开启菜单栏歌词，调整宽度、字体和对齐方式，并从菜单控制播放（感谢 @RichardLiuda）
+- 菜单栏歌词换行时逐词淡入，开启「减少动态效果」后直接显示（感谢 @RichardLiuda）
 
 ### English
 
@@ -63,3 +64,4 @@
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
 - Moved song recognition to the sidebar with source and duration menus. Closing the panel keeps your place (thanks to @zeyugao)
 - Enabled optional menu bar lyrics under Settings → Lyrics → Extensions, with adjustable width, font, alignment and playback controls (thanks to @RichardLiuda)
+- Menu bar lyrics now fade in word by word on line changes and appear immediately with Reduce Motion (thanks to @RichardLiuda)
