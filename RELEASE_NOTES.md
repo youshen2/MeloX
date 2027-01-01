@@ -17,6 +17,7 @@
 - 新增「按日语读音对齐」开关，默认按词语读音对齐罗马音，逐字歌词的读音随原文同步高亮（感谢 @RichardLiuda）
 - 播放页的上一首、播放、暂停和下一首按钮采用 MelismaControls，优化了按压反馈和图标切换动画（感谢 @kmgcc）
 - 修复了在迷你播放器上左右滑动切歌时误打开播放页的问题
+- 每日推荐会高亮当前歌曲，播放时显示动态波形，暂停时保留高亮并显示暂停图标
 
 ### English
 
@@ -33,6 +34,7 @@
 - Added an option to align romanization by Japanese pronunciation, enabled by default. Timed readings highlight along with their words (thanks to @RichardLiuda)
 - Updated the player’s transport buttons with MelismaControls for smoother press feedback and icon transitions (thanks to @kmgcc)
 - Fixed swipes on the mini player opening Now Playing while changing tracks
+- Daily Recommendations highlights the current song with an animated waveform during playback and a pause icon when paused
 
 ## macOS
 

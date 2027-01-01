@@ -5,10 +5,12 @@ struct TrackRowView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
     @Environment(DownloadStore.self) private var downloads
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let song: Song
     var index: Int?
     var showsArtwork = false
+    var isCurrentSong = false
     var secondaryMetadata: String?
 
     @State private var presentedSheet: TrackRowSheet?
@@ -19,7 +21,19 @@ struct TrackRowView: View {
                 ArtworkImage(url: song.album?.artworkURL(dimension: 160), cornerRadius: 6)
                     .frame(width: 44, height: 44)
             }
-            if let index {
+            if isCurrentSong {
+                Group {
+                    if player.isLoading {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
+                            .symbolEffect(.variableColor.iterative, options: .repeating,
+                                          isActive: player.isPlaying && !reduceMotion)
+                    }
+                }
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 26)
+            } else if let index {
                 Text(
                     (index + 1).formatted(
                         .number.locale(L10n.locale)
@@ -33,6 +47,7 @@ struct TrackRowView: View {
             VStack(alignment: .leading, spacing: 3) {
                 song.markedTitle
                     .font(.body)
+                    .foregroundStyle(isCurrentSong ? Color.accentColor : Color.primary)
                     .lineLimit(1)
                 Text(subtitleText)
                     .font(.caption)
@@ -144,6 +159,7 @@ struct TrackRowView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
+        .accessibilityValue(isCurrentSong ? L10n.string("ui.player.now_playing") : "")
         .accessibilityAction(named: L10n.string("ui.song.view_information")) {
             openMusicRoute(.song(song))
         }

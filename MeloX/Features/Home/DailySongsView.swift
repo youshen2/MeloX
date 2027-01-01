@@ -65,12 +65,18 @@ struct DailySongsView: View {
                         }
                     }
                     ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
+                        let isCurrent = player.currentSong?.id == song.id
                         Button {
                             Task { await player.play(song, in: songs) }
                         } label: {
-                            TrackRowView(song: song, index: index, showsArtwork: settings.showsCollectionTrackArtwork)
+                            TrackRowView(
+                                song: song, index: index,
+                                showsArtwork: settings.showsCollectionTrackArtwork,
+                                isCurrentSong: isCurrent
+                            )
                         }
                         .buttonStyle(.plain)
+                        .listRowBackground(isCurrent ? Color.primary.opacity(0.10) : Color.clear)
                         .swipeActions(edge: .trailing) {
                             Button {
                                 library.toggle(song: song)
