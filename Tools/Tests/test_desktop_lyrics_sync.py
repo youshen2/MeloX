@@ -71,6 +71,13 @@ enum L10n {
             source: preference == .amll ? .amll : .netease
         )
         onUpdate(result)
+        if song.id == 3 && preference == .automatic {
+            await Task.yield()
+            let upgrade = ResolvedLyrics(lines: [LyricLine(text: "different timeline")], source: .amll)
+            onUpdate(upgrade)
+            completedRequests.append(song.id)
+            return upgrade
+        }
         completedRequests.append(song.id)
         return result
     }
@@ -112,6 +119,8 @@ enum L10n {
         try await waitUntil("Rapid song switch did not publish current lyrics") {
             player.publishedLyrics == ["3:automatic"]
         }
+        precondition(lyrics.source == .netease)
+        precondition(lyrics.lyrics.map(\.text) == ["3:automatic"])
         service.pendingLoad?.resume()
         service.pendingLoad = nil
         try await waitUntil("Delayed request did not finish") {
