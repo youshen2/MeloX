@@ -76,7 +76,7 @@ struct PlaylistDetailView: View {
                 playlist: displayedPlaylist,
                 toplistSummary: prefersToplistLayout ? initialPlaylist : nil,
                 palette: resolvedPalette,
-                blurredBackdropImage: blurredBackdropImage,
+                blurredBackdropImage: settings.usesPlaylistArtworkColors ? blurredBackdropImage : nil,
                 searchQuery: searchQuery,
                 isLoading: isInitialLoading,
                 failureMessage: initialFailureMessage,
@@ -207,7 +207,8 @@ struct PlaylistDetailView: View {
             guard !isRemovingTrack else { return }
             Task { await load() }
         }
-        .task(id: artworkURL) {
+        .task(id: settings.usesPlaylistArtworkColors ? artworkURL : nil) {
+            guard settings.usesPlaylistArtworkColors else { return }
             let transitionDelay = navigationTransitionDelay()
             defer { transitionDelay.cancel() }
 
@@ -311,8 +312,8 @@ struct PlaylistDetailView: View {
     }
 
     private var resolvedPalette: ArtworkDetailPalette {
-        artworkPalette
-            ?? .fallback(prefersDarkAppearance: systemColorScheme == .dark)
+        if settings.usesPlaylistArtworkColors, let artworkPalette { return artworkPalette }
+        return .fallback(prefersDarkAppearance: systemColorScheme == .dark)
     }
 
     private var interfaceColorScheme: ColorScheme {

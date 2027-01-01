@@ -41,6 +41,7 @@ struct GeneralSettingsView: View {
                 }
 
                 Toggle("ui.settings.general.collection_track_artwork", isOn: $settings.showsCollectionTrackArtwork)
+                Toggle("ui.settings.general.playlist_artwork_colors", isOn: $settings.usesPlaylistArtworkColors)
 
                 Toggle(
                     "ui.settings.general.compact_home_actions",

@@ -18,6 +18,7 @@
 - 播放页的上一首、播放、暂停和下一首按钮采用 MelismaControls，优化了按压反馈和图标切换动画（感谢 @kmgcc）
 - 修复了在迷你播放器上左右滑动切歌时误打开播放页的问题
 - 每日推荐会高亮当前歌曲，播放时显示动态波形，暂停时保留高亮并显示暂停图标
+- 可在「设置 → 通用 → 外观」关闭歌单背景取色，让歌单跟随应用的浅色或深色外观
 
 ### English
 
@@ -35,6 +36,7 @@
 - Updated the player’s transport buttons with MelismaControls for smoother press feedback and icon transitions (thanks to @kmgcc)
 - Fixed swipes on the mini player opening Now Playing while changing tracks
 - Daily Recommendations highlights the current song with an animated waveform during playback and a pause icon when paused
+- Turn off artwork colors under Settings → General → Appearance to make playlists follow the app’s light or dark appearance
 
 ## macOS
 
