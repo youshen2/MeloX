@@ -12,7 +12,9 @@ enum LyricRubyTextBuilder {
             )
             let placedFragment = fragment.customAttribute(
                 LyricRubyPlacementTextAttribute(
-                    horizontalOffset: unit.originalOffset
+                    horizontalOffset: unit.originalOffset,
+                    unitIndex: unit.lyric.id,
+                    targetMidX: unit.targetMidX
                 )
             )
             result.append(placedFragment)
@@ -32,7 +34,9 @@ enum LyricRubyTextBuilder {
             )
             let placedFragment = fragment.customAttribute(
                 LyricRubyPlacementTextAttribute(
-                    horizontalOffset: unit.romanizationOffset
+                    horizontalOffset: unit.romanizationOffset,
+                    unitIndex: unit.lyric.id,
+                    targetMidX: unit.targetMidX
                 )
             )
             result.append(placedFragment)

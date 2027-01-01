@@ -1,16 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Moves a transliteration run to its mapped logical position without
-/// introducing placeholder whitespace into the attributed string.
-nonisolated struct LyricRubyPlacementTextAttribute:
-    TextAttribute,
-    Hashable,
-    Sendable
-{
-    let horizontalOffset: CGFloat
-}
-
 /// One visual line of the supplemental transliteration stream.
 ///
 /// The primary lyric is deliberately not stored here. Apple Music lays the

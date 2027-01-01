@@ -13,7 +13,8 @@ enum LyricRomanizationAligner {
 
     static func units(
         for line: LyricLine,
-        activeSyllables: [LyricSyllable]
+        activeSyllables: [LyricSyllable],
+        usesReadingAlignment: Bool = false
     ) -> [LyricRubyUnit] {
         guard let romanization = normalizedAnnotation(line.romanization) else {
             return []
@@ -23,14 +24,25 @@ enum LyricRomanizationAligner {
             originalText: line.text,
             romanization: romanization,
             originalSyllables: activeSyllables,
-            romanizationSyllables: line.romanizationSyllables
+            romanizationSyllables: line.romanizationSyllables,
+            usesReadingAlignment: usesReadingAlignment
         )
         if let cached = cache.units(for: cacheKey) {
             return cached
         }
 
         let result: [LyricRubyUnit]
-        if !activeSyllables.isEmpty,
+        if usesReadingAlignment,
+           let readingUnits = readingAlignedUnits(
+               originalText: line.text,
+               originalSyllables: activeSyllables,
+               annotations: readingTokens(
+                   syllables: line.romanizationSyllables,
+                   fallback: romanization
+               )
+           ) {
+            result = numbered(readingUnits)
+        } else if !activeSyllables.isEmpty,
            !line.romanizationSyllables.isEmpty,
            let timedUnits = timedUnits(
                originals: activeSyllables,
@@ -40,7 +52,8 @@ enum LyricRomanizationAligner {
         } else if let segmentedUnits = segmentedUnits(
             originalText: line.text,
             originalSyllables: activeSyllables,
-            romanization: romanization
+            romanization: romanization,
+            usesReadingAlignment: usesReadingAlignment
         ) {
             result = numbered(segmentedUnits)
         } else {
@@ -211,7 +224,8 @@ enum LyricRomanizationAligner {
     private static func segmentedUnits(
         originalText: String,
         originalSyllables: [LyricSyllable],
-        romanization: String
+        romanization: String,
+        usesReadingAlignment: Bool
     ) -> [UnitDraft]? {
         let tokens = romanization
             .split(whereSeparator: \Character.isWhitespace)
@@ -227,6 +241,15 @@ enum LyricRomanizationAligner {
                     romanization: token
                 )
             }
+        }
+
+        if usesReadingAlignment,
+           let readingUnits = readingAlignedUnits(
+               originalText: originalText,
+               originalSyllables: originalSyllables,
+               annotations: tokens
+           ) {
+            return readingUnits
         }
 
         if let phoneticRanges = phoneticCharacterRanges(
@@ -264,6 +287,62 @@ enum LyricRomanizationAligner {
             originalText: originalText,
             originalSyllables: originalSyllables,
             annotations: tokens
+        )
+    }
+
+
+    /// Romanization syllables as authored by the source. They are preferred
+    /// over splitting the joined line text, which may carry no spaces.
+    private static func readingTokens(
+        syllables: [LyricSyllable],
+        fallback romanization: String
+    ) -> [String] {
+        let authored = syllables
+            .flatMap { $0.text.split(whereSeparator: \.isWhitespace) }
+            .map(String.init)
+        if !authored.isEmpty { return authored }
+        return romanization
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+    }
+
+    /// Places the source's romanization syllables under Japanese words using
+    /// the system dictionary's reading. Falls back to the caller's other
+    /// strategies when the dictionary disagrees with the sung reading.
+    private static func readingAlignedUnits(
+        originalText: String,
+        originalSyllables: [LyricSyllable],
+        annotations: [String]
+    ) -> [UnitDraft]? {
+        guard let groups = JapaneseReadingRomanizationAligner.groups(
+            text: originalText,
+            tokens: annotations
+        ) else {
+            return nil
+        }
+        // Timed lyrics that can't be mapped onto the text would lose their
+        // highlighting here; leave them to the timed strategies instead.
+        if !originalSyllables.isEmpty,
+           characterSyllables(
+               for: originalText,
+               from: originalSyllables
+           ) == nil {
+            return nil
+        }
+
+        var ranges: [Range<Int>] = []
+        var groupedAnnotations: [String] = []
+        for group in groups {
+            ranges.append(group.range)
+            groupedAnnotations.append(
+                group.tokens.joined(separator: " ")
+            )
+        }
+        return units(
+            originalText: originalText,
+            originalSyllables: originalSyllables,
+            ranges: ranges,
+            annotations: groupedAnnotations
         )
     }
 
@@ -496,16 +575,17 @@ enum LyricRomanizationAligner {
         }
     }
 
+    /// Spreads each timed syllable over its characters and lines them up
+    /// with `text`. Sources such as TTML trim the joined display text but
+    /// keep whitespace on the individual spans, so whitespace may differ
+    /// between the two; every other character must match.
     private static func characterSyllables(
         for text: String,
         from syllables: [LyricSyllable]
     ) -> [LyricSyllable]? {
-        guard !syllables.isEmpty,
-              syllables.map(\.text).joined() == text else {
-            return nil
-        }
+        guard !syllables.isEmpty else { return nil }
 
-        return syllables.flatMap { syllable -> [LyricSyllable] in
+        let timed = syllables.flatMap { syllable -> [LyricSyllable] in
             let characters = Array(syllable.text)
             guard !characters.isEmpty else { return [] }
 
@@ -527,6 +607,40 @@ enum LyricRomanizationAligner {
                 )
             }
         }
+        guard !timed.isEmpty else { return nil }
+
+        var result: [LyricSyllable] = []
+        result.reserveCapacity(text.count)
+        var index = timed.startIndex
+        for character in text {
+            let expected = String(character)
+            while index < timed.endIndex,
+                  timed[index].text != expected,
+                  timed[index].text.allSatisfy(\.isWhitespace) {
+                index += 1
+            }
+            if index < timed.endIndex, timed[index].text == expected {
+                result.append(timed[index])
+                index += 1
+            } else if character.isWhitespace {
+                // Whitespace the spans don't carry holds the time around it.
+                let time = result.last?.endTime
+                    ?? timed[min(index, timed.endIndex - 1)].startTime
+                result.append(LyricSyllable(
+                    text: expected,
+                    startTime: time,
+                    endTime: time
+                ))
+            } else {
+                return nil
+            }
+        }
+        guard timed[index...].allSatisfy({
+            $0.text.allSatisfy(\.isWhitespace)
+        }) else {
+            return nil
+        }
+        return result
     }
 
     private static func makeUnit(
@@ -642,6 +756,7 @@ private final class LyricRomanizationAlignmentCache:
         let romanization: String
         let originalSyllables: [LyricSyllable]
         let romanizationSyllables: [LyricSyllable]
+        let usesReadingAlignment: Bool
     }
 
     private let lock = NSLock()

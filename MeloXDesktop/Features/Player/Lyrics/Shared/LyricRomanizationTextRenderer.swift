@@ -41,10 +41,13 @@ struct LyricRomanizationTextRenderer: TextRenderer {
         let entranceRunCount = entrance == nil ? 0 : layout.lyricRunCount
         var entranceRunIndex = 0
         for line in layout {
+            let rubyCenters = LyricRubyRunPlacement.centers(of: line)
             for run in line {
                 let horizontalOffset =
-                    run[LyricRubyPlacementTextAttribute.self]?
-                        .horizontalOffset ?? 0
+                    LyricRubyRunPlacement.horizontalOffset(
+                        for: run,
+                        centers: rubyCenters
+                    )
                 var runContext = context
                 if horizontalOffset != 0 {
                     runContext.translateBy(

@@ -515,6 +515,7 @@ private struct MenuBarSynchronizedLyricLine: View {
             primaryColor: .primary,
             showsTranslation: false,
             showsRomanization: romanization != nil,
+            usesRomanizationReadingAlignment: settings.lyricsRomanizationReadingAlignment,
             includesTranslation: false,
             includesRomanization: romanization != nil,
             reservesAnnotationSpace: romanization != nil,

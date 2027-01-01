@@ -79,6 +79,7 @@ struct SynchronizedLyricText: View {
     let primaryColor: Color
     let showsTranslation: Bool
     let showsRomanization: Bool
+    let usesRomanizationReadingAlignment: Bool
     let includesTranslation: Bool
     let includesRomanization: Bool
     let reservesAnnotationSpace: Bool
@@ -120,6 +121,7 @@ struct SynchronizedLyricText: View {
         primaryColor: Color = .white,
         showsTranslation: Bool = true,
         showsRomanization: Bool = true,
+        usesRomanizationReadingAlignment: Bool = false,
         includesTranslation: Bool = true,
         includesRomanization: Bool = false,
         reservesAnnotationSpace: Bool = true,
@@ -163,6 +165,8 @@ struct SynchronizedLyricText: View {
         self.primaryColor = primaryColor
         self.showsTranslation = showsTranslation
         self.showsRomanization = showsRomanization
+        self.usesRomanizationReadingAlignment =
+            usesRomanizationReadingAlignment
         self.includesTranslation = includesTranslation
         self.includesRomanization = includesRomanization
         self.reservesAnnotationSpace = reservesAnnotationSpace
@@ -194,6 +198,8 @@ struct SynchronizedLyricText: View {
             fontWeight: fontWeight,
             includesRomanization: includesRomanization,
             showsRomanization: showsRomanization,
+            usesRomanizationReadingAlignment:
+                usesRomanizationReadingAlignment,
             layoutWidth: layoutWidth,
             promotedLayoutScale: promotedLayoutScale,
             playbackScaleRange: playbackScaleRange,

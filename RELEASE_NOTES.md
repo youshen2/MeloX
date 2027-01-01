@@ -14,6 +14,7 @@
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 - 修复了增删歌曲、切换喜欢状态后歌单详情和封面仍显示旧内容的问题（感谢 @Ranco7）
 - 听歌识曲可直接切换音源和时长，持续识别时收起波形以显示更多结果（感谢 @zeyugao）
+- 新增「按日语读音对齐」开关，默认按词语读音对齐罗马音，逐字歌词的读音随原文同步高亮（感谢 @RichardLiuda）
 
 ### English
 
@@ -27,6 +28,7 @@
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
 - Fixed stale playlist details and artwork after adding, removing, liking or unliking songs (thanks to @Ranco7)
 - Song recognition now offers source and duration menus and collapses the waveform to show more continuous recognition results (thanks to @zeyugao)
+- Added an option to align romanization by Japanese pronunciation, enabled by default. Timed readings highlight along with their words (thanks to @RichardLiuda)
 
 ## macOS
 
@@ -47,6 +49,7 @@
 - 将听歌识曲移至侧边栏，可直接调整音源和时长，关闭面板后保留原页面（感谢 @zeyugao）
 - 可在「设置 → 歌词 → 扩展」开启菜单栏歌词，调整宽度、字体和对齐方式，并从菜单控制播放（感谢 @RichardLiuda）
 - 菜单栏歌词换行时逐词淡入，开启「减少动态效果」后直接显示（感谢 @RichardLiuda）
+- 新增「按日语读音对齐」开关，默认按词语读音对齐罗马音，逐字歌词的读音随原文同步高亮（感谢 @RichardLiuda）
 
 ### English
 
@@ -65,3 +68,4 @@
 - Moved song recognition to the sidebar with source and duration menus. Closing the panel keeps your place (thanks to @zeyugao)
 - Enabled optional menu bar lyrics under Settings → Lyrics → Extensions, with adjustable width, font, alignment and playback controls (thanks to @RichardLiuda)
 - Menu bar lyrics now fade in word by word on line changes and appear immediately with Reduce Motion (thanks to @RichardLiuda)
+- Added an option to align romanization by Japanese pronunciation, enabled by default. Timed readings highlight along with their words (thanks to @RichardLiuda)

@@ -1,14 +1,6 @@
 import AppKit
 import SwiftUI
 
-nonisolated struct LyricRubyPlacementTextAttribute:
-    TextAttribute,
-    Hashable,
-    Sendable
-{
-    let horizontalOffset: CGFloat
-}
-
 struct LyricRubyRow: Identifiable {
     let id: Int
     let width: CGFloat
@@ -23,6 +15,7 @@ struct LyricRubyPlacementUnit {
     let lyric: LyricRubyUnit
     let originalOffset: CGFloat
     let romanizationOffset: CGFloat
+    var targetMidX: CGFloat? = nil
 }
 
 @MainActor
@@ -36,7 +29,8 @@ enum LyricRubyLayoutPlanner {
         fontSize: CGFloat,
         romanizationFontSize: CGFloat,
         fontWeight: LyricsFontWeight,
-        availableWidth: CGFloat?
+        availableWidth: CGFloat?,
+        centersUnits: Bool = false
     ) -> [LyricRubyRow] {
         guard !units.isEmpty else { return [] }
 
@@ -46,7 +40,8 @@ enum LyricRubyLayoutPlanner {
             fontSize: fontSize,
             romanizationFontSize: romanizationFontSize,
             fontWeight: fontWeight,
-            availableWidth: maximumWidth
+            availableWidth: maximumWidth,
+            centersUnits: centersUnits
         )
         if let cachedRows = cache.rows(for: key) {
             return cachedRows
@@ -111,7 +106,8 @@ enum LyricRubyLayoutPlanner {
             makeRow(
                 id: rowIndex,
                 from: units,
-                spacing: spacing
+                spacing: spacing,
+                centersUnits: centersUnits
             )
         }
         cache.insert(rows, for: key)
@@ -121,7 +117,8 @@ enum LyricRubyLayoutPlanner {
     private static func makeRow(
         id: Int,
         from measuredUnits: [MeasuredUnit],
-        spacing: CGFloat
+        spacing: CGFloat,
+        centersUnits: Bool
     ) -> LyricRubyRow {
         var originX: CGFloat = 0
         var originalNaturalX: CGFloat = 0
@@ -138,12 +135,26 @@ enum LyricRubyLayoutPlanner {
                 measuredUnit.romanizationWidth,
                 1
             )
+            // With reading alignment, center the shorter of the two lines in
+            // the shared cell so a pronunciation sits under the middle of its
+            // characters. Otherwise keep the original leading placement.
+            let originalInset = centersUnits
+                ? (cellWidth - measuredUnit.originalWidth) / 2
+                : 0
+            let romanizationInset = centersUnits
+                ? (cellWidth - measuredUnit.romanizationWidth) / 2
+                : 0
             units.append(
                 LyricRubyPlacementUnit(
                     lyric: measuredUnit.lyric,
-                    originalOffset: originX - originalNaturalX,
+                    originalOffset:
+                        originX + originalInset - originalNaturalX,
                     romanizationOffset:
-                        originX - romanizationNaturalX
+                        originX + romanizationInset
+                            - romanizationNaturalX,
+                    targetMidX: centersUnits
+                        ? originX + cellWidth / 2
+                        : nil
                 )
             )
             originX += cellWidth
@@ -254,6 +265,7 @@ private final class LyricRubyLayoutCache {
         let romanizationFontSize: CGFloat
         let fontWeight: LyricsFontWeight
         let availableWidth: CGFloat
+        let centersUnits: Bool
     }
 
     private var storage: [Key: [LyricRubyRow]] = [:]

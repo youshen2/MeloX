@@ -19,6 +19,17 @@ struct DesktopLyricsContentSettingsView: View {
                         isOn: $settings.lyricsRomanizationEnabled
                     )
                     if settings.lyricsRomanizationEnabled {
+                        Toggle(
+                            "ui.settings.lyrics.content.romanization_reading_alignment",
+                            isOn:
+                                $settings
+                                    .lyricsRomanizationReadingAlignment
+                        )
+                        Text(
+                            "ui.settings.lyrics.content.romanization_reading_alignment.footer"
+                        )
+                        .foregroundStyle(.secondary)
+
                         Picker(
                             "ui.settings.lyrics.content.romanization_display_range",
                             selection:
