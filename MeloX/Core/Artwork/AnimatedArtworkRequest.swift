@@ -1,12 +1,10 @@
-#if os(iOS)
 import Foundation
 import OSLog
 
 @MainActor
 final class AnimatedArtworkRequest {
     let id: UUID
-    private let data: Data
-    private let videoURL: URL?
+    private let prepare: @Sendable () async throws -> URL
     private var task: Task<URL?, Never>?
     private var isCancelled = false
     private var isSuspended = false
@@ -15,26 +13,21 @@ final class AnimatedArtworkRequest {
         category: "AnimatedArtwork"
     )
 
-    init(id: UUID, data: Data, videoURL: URL?) {
+    init(id: UUID, prepare: @escaping @Sendable () async throws -> URL) {
         self.id = id
-        self.data = data
-        self.videoURL = videoURL
+        self.prepare = prepare
     }
 
     @available(iOS 26.0, *)
     func fileURL() async -> URL? {
-        guard !isCancelled, !isSuspended else { return nil }
+        guard !Task.isCancelled, !isCancelled, !isSuspended else { return nil }
         if task == nil {
-            let requestID = id
-            task = Task { [data, videoURL] in
+            task = Task { [prepare] in
                 do {
                     let url = try await withThrowingTaskGroup(of: URL.self) { group in
                         group.addTask {
-                            try await AnimatedArtworkStore.shared.prepare(
-                                data: data,
-                                videoURL: videoURL,
-                                requestID: requestID
-                            )
+                            try Task.checkCancellation()
+                            return try await prepare()
                         }
                         group.addTask {
                             try await Task.sleep(for: .seconds(25))
@@ -50,14 +43,18 @@ final class AnimatedArtworkRequest {
                     return url
                 } catch {
                     if !Task.isCancelled {
-                        Self.logger.error("Failed to prepare artwork video: \(error.localizedDescription, privacy: .public)")
+                        Self.logger.error("Artwork video: \(artworkFailure(error), privacy: .public)")
                     }
                     return nil
                 }
             }
         }
-        let url = await task?.value
-        return isCancelled || isSuspended ? nil : url
+        guard let pending = task else { return nil }
+        let url = await pending.value
+        // 挂起后可能已开始新任务，旧回调不能清除或返回新一代的结果。
+        guard task == pending, !isCancelled, !isSuspended else { return nil }
+        if url == nil { task = nil }
+        return Task.isCancelled ? nil : url
     }
 
     func suspend() {
@@ -75,8 +72,9 @@ final class AnimatedArtworkRequest {
         isCancelled = true
         task?.cancel()
         task = nil
+        #if os(iOS)
         let requestID = id
         Task { await AnimatedArtworkStore.shared.deactivate(requestID: requestID) }
+        #endif
     }
 }
-#endif
