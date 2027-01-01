@@ -1,5 +1,5 @@
 {
-  "originHash" : "39300a20bfc1fb07e43356245445dc5562d4a89a0f49a3768f94966c7f25717c",
+  "originHash" : "cf0dfa1439f003ddc95f10b1b9e107d3e4c1d012f2c50cdd52ace9f2c85ae826",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -15,8 +15,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kmgcc/melismakit.git",
       "state" : {
-        "revision" : "789f87a938ec155f43f879278bd81441ac66d8bc",
-        "version" : "1.2.0"
+        "revision" : "789f87a938ec155f43f879278bd81441ac66d8bc"
       }
     },
     {
