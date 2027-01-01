@@ -21,6 +21,7 @@
 - 添加歌曲时，已收录该曲的歌单会置灰并标注「已添加」，重复添加时会给出明确提示
 - 修复了在迷你播放器上左右滑动切歌时误打开播放页的问题
 - 修复了选择本地音频或扫描文件夹后文件选择器无法关闭的问题，支持在「文件」App 中用 MeloX 打开并导入音频
+- 修复了点击音乐插件源的信息按钮后，插件详情和设置页一起关闭的问题
 
 ### English
 
@@ -41,6 +42,7 @@
 - Playlists that already contain the song are dimmed and marked as Added. Duplicate attempts now show a clear message
 - Fixed swipes on the mini player opening Now Playing while changing tracks
 - Fixed the document picker staying open after selecting audio or a folder. Audio files can also be opened in MeloX from Files and imported into the local library
+- Fixed an issue where tapping the info button for a music source closed both its details and Settings
 
 ## macOS
 

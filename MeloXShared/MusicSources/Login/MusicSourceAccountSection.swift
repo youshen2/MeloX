@@ -2,8 +2,8 @@ import SwiftUI
 
 struct MusicSourceAccountSection: View {
     let package: MusicSourcePackage
+    @Binding var method: MusicSourceLoginMethod?
     @State private var signedIn: Bool?
-    @State private var method: MusicSourceLoginMethod?
     @State private var signingOut = false
     @State private var message: String?
 
@@ -47,13 +47,6 @@ struct MusicSourceAccountSection: View {
                 if !Task.isCancelled { message = error.localizedDescription }
             }
         }
-        .sheet(item: $method) { selected in
-            MusicSourceSignInView(package: package, method: selected) {
-                signedIn = true
-                message = nil
-                method = nil
-            }
-        }
     }
 }
 
@@ -67,12 +60,11 @@ private extension MusicSourceLoginMethod {
     }
 }
 
-private struct MusicSourceSignInView: View {
-    @Environment(\.dismiss) private var dismiss
+struct MusicSourceSignInView: View {
     @Environment(\.scenePhase) private var scenePhase
     let package: MusicSourcePackage
     let method: MusicSourceLoginMethod
-    let signedIn: () -> Void
+    let onClose: () -> Void
     @State private var image: CGImage?
     @State private var scanned = false
     @State private var web: MusicSourceWebLogin?
@@ -106,7 +98,7 @@ private struct MusicSourceSignInView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle(package.manifest.name)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("ui.common.cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("ui.common.cancel", action: onClose) }
                 if let web {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("ui.common.done") { Task { await web.confirm() } }
@@ -119,7 +111,7 @@ private struct MusicSourceSignInView: View {
         #endif
         .task(id: attempt) { await authorize() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { dismiss() }
+            if phase == .background { onClose() }
         }
     }
 
@@ -153,7 +145,7 @@ private struct MusicSourceSignInView: View {
                 default: throw MusicSourceError("PERMISSION_DENIED")
                 }
             }
-            signedIn()
+            onClose()
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }

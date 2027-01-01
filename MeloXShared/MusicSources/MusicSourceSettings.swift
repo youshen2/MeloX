@@ -7,8 +7,6 @@ struct MusicSourceSettingsView: View {
     @State private var candidate: MusicSourcePackage?
     #if os(macOS)
     @State private var editing: MusicSourcePackage?
-    #else
-    @State private var editingID: String?
     #endif
     @State private var errorMessage: String?
 
@@ -21,15 +19,20 @@ struct MusicSourceSettingsView: View {
                             get: { !library.disabled.contains(package.id) },
                             set: { library.setEnabled($0, id: package.id) }
                         ))
-                        Button("ui.sources.configure", systemImage: "info.circle") {
-                            #if os(macOS)
-                            editing = package
-                            #else
-                            editingID = package.id
-                            #endif
+                        #if os(macOS)
+                        Button("ui.sources.configure", systemImage: "info.circle") { editing = package }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                        #else
+                        NavigationLink {
+                            MusicSourceEditor(package: package)
+                        } label: {
+                            Label("ui.sources.configure", systemImage: "info.circle")
                         }
+                        .navigationLinkIndicatorVisibility(.hidden)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
+                        #endif
                     }
                 }
                 Button("ui.sources.import", systemImage: "square.and.arrow.down") { importing = true }
@@ -41,12 +44,6 @@ struct MusicSourceSettingsView: View {
         .sheet(item: $editing) { package in
             NavigationStack { MusicSourceEditor(package: package) }
                 .frame(minWidth: 420, minHeight: 380)
-        }
-        #else
-        .navigationDestination(item: $editingID) { id in
-            if let package = library.packages.first(where: { $0.id == id }) {
-                MusicSourceEditor(package: package)
-            }
         }
         #endif
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "meisource") ?? .data]) { result in
@@ -72,6 +69,7 @@ struct MusicSourceSettingsView: View {
 private struct MusicSourceEditor: View {
     @Environment(\.dismiss) private var dismiss
     let package: MusicSourcePackage
+    @State private var loginMethod: MusicSourceLoginMethod?
     @State private var values: [String: String] = [:]
     @State private var errorMessage: String?
 
@@ -79,7 +77,7 @@ private struct MusicSourceEditor: View {
         Form {
             LabeledContent("ui.sources.version", value: package.manifest.version)
             if !package.loginMethods.isEmpty {
-                MusicSourceAccountSection(package: package)
+                MusicSourceAccountSection(package: package, method: $loginMethod)
             }
             Section("ui.sources.network") {
                 ForEach(package.manifest.permissions.network, id: \.self) { Text(verbatim: $0) }
@@ -102,6 +100,11 @@ private struct MusicSourceEditor: View {
         }
         .formStyle(.grouped)
         .navigationTitle(package.manifest.name)
+        .sheet(item: $loginMethod) { method in
+            MusicSourceSignInView(package: package, method: method) {
+                loginMethod = nil
+            }
+        }
         .toolbar {
             #if os(macOS)
             ToolbarItem(placement: .cancellationAction) { Button("ui.common.cancel") { dismiss() } }
