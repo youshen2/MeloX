@@ -5,13 +5,11 @@ import CoreImage
 import CoreMedia
 import CoreVideo
 import Foundation
-import OSLog
 
 @available(iOS 26.0, *)
 actor StaticArtworkVideoEncoder {
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let size = CGSize(width: 1_440, height: 1_920)
-    private static let logger = Logger(subsystem: "moye.MeloX", category: "AnimatedArtwork")
 
     func previewData(from data: Data) throws -> Data {
         try Task.checkCancellation()
@@ -86,7 +84,7 @@ actor StaticArtworkVideoEncoder {
         let naturalSize = try await track.load(.naturalSize)
         let preferredTransform = try await track.load(.preferredTransform)
         let frameRate = try await track.load(.nominalFrameRate)
-        Self.logger.notice("Dynamic artwork source: \(naturalSize.width, privacy: .public)x\(naturalSize.height, privacy: .public), \(duration.seconds, privacy: .public) seconds, \(frameRate, privacy: .public) fps")
+        try Task.checkCancellation()
         guard duration.seconds.isFinite,
               duration.seconds > 0,
               naturalSize.width > 0,
