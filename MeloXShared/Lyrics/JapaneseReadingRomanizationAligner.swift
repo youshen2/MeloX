@@ -32,15 +32,20 @@ nonisolated enum JapaneseReadingRomanizationAligner {
             characters: characters,
             annotations: annotations
         )
-        guard segments.contains(where: { !$0.readings.isEmpty }) else {
-            return nil
-        }
-        guard let coarseGroups = alignSegments(
-            segments,
-            tokens: tokens,
-            characterCount: characters.count
-        ) else {
-            return nil
+        guard segments.contains(where: { !$0.readings.isEmpty }),
+              let coarseGroups = alignSegments(
+                  segments,
+                  tokens: tokens,
+                  characterCount: characters.count
+              ) else {
+            // Short kana-only phrases can lack a dictionary reading. Match
+            // their syllables directly so っ stays with the following kana.
+            guard characters.allSatisfy(isKana) else { return nil }
+            return refine(
+                Group(range: characters.indices, tokens: tokens),
+                characters: characters,
+                annotatedIndices: annotatedIndices
+            )
         }
 
         return movingSokuonForward(coarseGroups, characters: characters)
