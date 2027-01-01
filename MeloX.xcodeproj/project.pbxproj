@@ -16,8 +16,8 @@
 		AD6900000000000000000001 /* MelismaKit in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MelismaKit */; };
 		AD6900000000000000000002 /* MelismaKit in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000004 /* MelismaKit */; };
 		AD6900000000000000000005 /* MelismaBackground in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000006 /* MelismaBackground */; };
-		AD6900000000000000000009 /* MelismaStage in Frameworks */ = {isa = PBXBuildFile; productRef = AD690000000000000000000A /* MelismaStage */; };
 		AD6900000000000000000007 /* MelismaControls in Frameworks */ = {isa = PBXBuildFile; productRef = AD6900000000000000000008 /* MelismaControls */; };
+		AD6900000000000000000009 /* MelismaStage in Frameworks */ = {isa = PBXBuildFile; productRef = AD690000000000000000000A /* MelismaStage */; };
 		ADED00000000000000000001 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		ADED00000000000000000002 /* MQTTNIO in Frameworks */ = {isa = PBXBuildFile; productRef = ADED00000000000000000004 /* MQTTNIO */; };
 		B1000000000000000000000B /* MeloX Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MeloX Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -273,9 +273,9 @@
 			);
 			fileSystemSynchronizedGroups = (
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
-				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 				CCEB73D46F0F496D8CBFF0CE /* MeloXLyricsWidget */,
 				E40000000000000000000001 /* MeloXLocalization */,
+				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 			);
 			name = MeloXLyricsWidget;
 			packageProductDependencies = (
@@ -306,8 +306,8 @@
 				A57E00000000000000000001 /* MeloXShared */,
 				B10000000000000000000004 /* MeloXWatchShared */,
 				C2283E4B5CA041B19C10CB23 /* MeloXLiveActivityShared */,
-				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 				E40000000000000000000001 /* MeloXLocalization */,
+				E71000000000000000000001 /* MeloXPlaybackWidgetShared */,
 			);
 			name = MeloX;
 			packageProductDependencies = (
@@ -592,7 +592,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.LyricsWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -741,7 +741,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110601;
+				CURRENT_PROJECT_VERSION = 9110700;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -757,7 +757,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -766,11 +766,11 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -784,7 +784,7 @@
 				CODE_SIGN_ENTITLEMENTS = MeloX/MeloX.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110601;
+				CURRENT_PROJECT_VERSION = 9110700;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -800,7 +800,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -809,11 +809,11 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MELOX_APP";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -826,7 +826,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110601;
+				CURRENT_PROJECT_VERSION = 9110700;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -836,7 +836,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -866,7 +866,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=watchos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 9110601;
+				CURRENT_PROJECT_VERSION = 9110700;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=watchos*]" = LAW363CUU8;
 				ENABLE_PREVIEWS = YES;
@@ -876,7 +876,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -906,7 +906,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100601;
+				CURRENT_PROJECT_VERSION = 9100700;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -920,7 +920,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.6.1;
+				MARKETING_VERSION = 0.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -942,7 +942,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = MeloXDesktop/MeloXDesktop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9100601;
+				CURRENT_PROJECT_VERSION = 9100700;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -956,7 +956,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.6.1;
+				MARKETING_VERSION = 0.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.desktop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -988,7 +988,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = azki.moye.MeloX.LyricsWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1142,15 +1142,15 @@
 			package = AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */;
 			productName = MelismaBackground;
 		};
-		AD690000000000000000000A /* MelismaStage */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */;
-			productName = MelismaStage;
-		};
 		AD6900000000000000000008 /* MelismaControls */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */;
 			productName = MelismaControls;
+		};
+		AD690000000000000000000A /* MelismaStage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6900000000000000000003 /* XCRemoteSwiftPackageReference "melismakit" */;
+			productName = MelismaStage;
 		};
 		ADED00000000000000000004 /* MQTTNIO */ = {
 			isa = XCSwiftPackageProductDependency;
