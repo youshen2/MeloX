@@ -42,6 +42,7 @@ struct ContentView: View {
         }
     )
     @State private var pendingDeepLink: MusicDeepLink?
+    @State private var pendingNowPlayingLink = false
     @State private var presentedSheet: ContentSheet?
     @State private var playerPresentation: PlayerPresentation?
     @State private var neteaseSharePresentation: NeteaseSharePresentation?
@@ -83,7 +84,23 @@ struct ContentView: View {
                 OnboardingView()
             }
         }
+        .task(id: pendingNowPlayingLink) {
+            guard pendingNowPlayingLink, settings.hasCompletedOnboarding else { return }
+            await player.restore(prepareAudio: false)
+            guard !Task.isCancelled else { return }
+            pendingNowPlayingLink = false
+            presentedSheet = nil
+            neteaseSharePresentation = nil
+            nowPlayingSharePresentation = nil
+            if player.currentSong != nil { presentPlayer(page: .artwork) }
+        }
         .onOpenURL { url in
+            if PlaybackWidgetState.isNowPlayingURL(url) {
+                player.suppressAutomaticLaunchPlayback = true
+                hasHandledHeartModeLaunch = true
+                pendingNowPlayingLink = true
+                return
+            }
             if let link = MusicDeepLink(url) { pendingDeepLink = link }
         }
     }
@@ -330,6 +347,10 @@ struct ContentView: View {
     }
 
     private func startHeartModeOnLaunchIfNeeded() async {
+        if player.suppressAutomaticLaunchPlayback {
+            hasHandledHeartModeLaunch = true
+            return
+        }
         guard !hasHandledHeartModeLaunch,
               hasRestoredPlayback else {
             return

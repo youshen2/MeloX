@@ -22,39 +22,19 @@ struct MeloXApp: App {
     @State private var isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     init() {
-        let settings = AppSettings()
-        #if DEBUG && targetEnvironment(simulator)
-        if MeloXDesignPreview.isEnabled {
-            settings.hasCompletedOnboarding = true
-            settings.setAppLanguage(.simplifiedChinese)
-            settings.lastSelectedTab = .home
-            if ProcessInfo.processInfo.environment["MELOX_UI_LIBRARY_HOME"] == "1" {
-                settings.setTab(.libraryAlbums, visible: true, in: .home)
-            }
-        }
-        #endif
+        let runtime = PlaybackRuntime.shared
+        let settings = runtime.settings
         let releaseNotes = AppReleaseNotesStore(
             currentVersion: Bundle.main.appReleaseVersion,
             hadCompletedOnboarding: settings.hasCompletedOnboarding,
             currentReleaseNotes: AppReleaseNotesLoader.load()
         )
-        let api = NeteaseAPI(settings: settings)
-        let library = LibraryStore(api: api, settings: settings)
+        let api = runtime.api
+        let library = runtime.library
         let cloud = CloudMusicStore(api: api, settings: settings)
-        let downloads = DownloadStore(api: api, settings: settings)
-        let lyricsNotifications = LyricsNotificationController(
-            preferences: settings.lyricsNotifications
-        )
-        let player = PlayerStore(
-            api: api,
-            settings: settings,
-            library: library,
-            downloads: downloads,
-            lyricsNotificationController: lyricsNotifications,
-            onPlaybackRecorded: { song in
-                library.recordRecentlyPlayed(song)
-            }
-        )
+        let downloads = runtime.downloads
+        let lyricsNotifications = runtime.lyricsNotifications
+        let player = runtime.player
         let listenTogether = ListenTogetherStore(
             api: api,
             player: player
