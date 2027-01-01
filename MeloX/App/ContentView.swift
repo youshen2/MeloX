@@ -43,6 +43,7 @@ struct ContentView: View {
     )
     @State private var pendingDeepLink: MusicDeepLink?
     @State private var pendingNowPlayingLink = false
+    @State private var localImportMessage: String?
     @State private var presentedSheet: ContentSheet?
     @State private var playerPresentation: PlayerPresentation?
     @State private var neteaseSharePresentation: NeteaseSharePresentation?
@@ -95,6 +96,10 @@ struct ContentView: View {
             if player.currentSong != nil { presentPlayer(page: .artwork) }
         }
         .onOpenURL { url in
+            if url.isFileURL {
+                Task { await importLocalAudio(url) }
+                return
+            }
             if PlaybackWidgetState.isNowPlayingURL(url) {
                 player.suppressAutomaticLaunchPlayback = true
                 hasHandledHeartModeLaunch = true
@@ -102,6 +107,24 @@ struct ContentView: View {
                 return
             }
             if let link = MusicDeepLink(url) { pendingDeepLink = link }
+        }
+        .alert("ui.local_music.title", isPresented: Binding(
+            get: { localImportMessage != nil },
+            set: { if !$0 { localImportMessage = nil } }
+        )) {
+            Button("ui.common.ok") {}
+        } message: {
+            Text(localImportMessage ?? "")
+        }
+    }
+
+    private func importLocalAudio(_ url: URL) async {
+        do {
+            try await LocalMusicLibrary.shared.importFile(url)
+            NotificationCenter.default.post(name: .localAudioImported, object: nil)
+            localImportMessage = L10n.format("ui.local_music.imported", url.lastPathComponent)
+        } catch {
+            localImportMessage = url.lastPathComponent + " · " + error.localizedDescription
         }
     }
 

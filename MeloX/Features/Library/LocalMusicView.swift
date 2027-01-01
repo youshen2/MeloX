@@ -1,10 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension Notification.Name {
+    static let localAudioImported = Notification.Name("localAudioImported")
+}
+
 struct LocalMusicView: View {
-    private enum ImportSelection: Equatable {
+    private enum ImportSelection: Hashable, Identifiable {
         case audio, folder
         case lyrics(Int)
+
+        var id: Self { self }
 
         var types: [UTType] {
             switch self {
@@ -19,8 +25,7 @@ struct LocalMusicView: View {
     let lyrics: LyricsStore
     var query = ""
     @State private var tracks: [LocalMusicTrack] = []
-    @State private var selection = ImportSelection.audio
-    @State private var importing = false
+    @State private var selection: ImportSelection?
     @State private var busy = false
     @State private var errorMessage: String?
 
@@ -47,7 +52,7 @@ struct LocalMusicView: View {
             .buttonStyle(.plain)
             .contextMenu {
                 Button("ui.local_music.import_lyrics", systemImage: "text.bubble") {
-                    select(.lyrics(song.id))
+                    selection = .lyrics(song.id)
                 }
                 .disabled(busy)
                 Button("ui.local_music.remove", systemImage: "trash", role: .destructive) {
@@ -68,14 +73,20 @@ struct LocalMusicView: View {
         }
         .toolbar {
             Menu("ui.local_music.add", systemImage: "plus") {
-                Button("ui.local_music.scan", systemImage: "folder") { select(.folder) }
-                Button("ui.local_music.import", systemImage: "music.note") { select(.audio) }
+                Button("ui.local_music.scan", systemImage: "folder") { selection = .folder }
+                Button("ui.local_music.import", systemImage: "music.note") { selection = .audio }
             }
             .disabled(busy)
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: selection.types,
-                      allowsMultipleSelection: selection == .audio) { result in
-            Task { await handleImport(result) }
+        .sheet(item: $selection) { request in
+            LocalMusicDocumentPicker(contentTypes: request.types, allowsMultipleSelection: request == .audio) { urls in
+                selection = nil
+                guard !urls.isEmpty else { return }
+                Task { await handleImport(urls, for: request) }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .localAudioImported)) { _ in
+            Task { await reload() }
         }
         .task { await reload() }
         .alert("ui.error.operation_failed.title", isPresented: Binding(
@@ -83,31 +94,24 @@ struct LocalMusicView: View {
         )) { Button("ui.common.ok") {} } message: { Text(errorMessage ?? "") }
     }
 
-    private func select(_ selection: ImportSelection) {
-        self.selection = selection
-        importing = true
-    }
-
-    private func handleImport(_ result: Result<[URL], Error>) async {
+    private func handleImport(_ urls: [URL], for selection: ImportSelection) async {
         busy = true
         defer { busy = false }
-        do {
-            for url in try result.get() {
-                do {
-                    switch selection {
-                    case .audio: try await LocalMusicLibrary.shared.importFile(url)
-                    case .folder:
-                        try await LocalMusicLibrary.shared.scan(url)
-                        if let id = player.currentSong?.id, LocalMusicLibrary.identifiers.contains(id) {
-                            await refreshLyrics(for: id)
-                        }
-                    case .lyrics(let id):
-                        try await LocalMusicLibrary.shared.importLyrics(url, for: id)
+        for url in urls {
+            do {
+                switch selection {
+                case .audio: try await LocalMusicLibrary.shared.importFile(url)
+                case .folder:
+                    try await LocalMusicLibrary.shared.scan(url)
+                    if let id = player.currentSong?.id, LocalMusicLibrary.identifiers.contains(id) {
                         await refreshLyrics(for: id)
                     }
-                } catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
-            }
-        } catch { errorMessage = error.localizedDescription }
+                case .lyrics(let id):
+                    try await LocalMusicLibrary.shared.importLyrics(url, for: id)
+                    await refreshLyrics(for: id)
+                }
+            } catch { errorMessage = url.lastPathComponent + " · " + error.localizedDescription }
+        }
         await reload()
     }
 

@@ -2218,6 +2218,7 @@
 "ui.library.search.empty.title" = "没有找到收藏歌曲";
 "ui.library.search.empty.description" = "试试其他歌名、歌手或专辑名。";
 "ui.local_music.title" = "本地音乐";
+"ui.local_music.imported" = "已导入“%@”";
 "ui.local_music.add" = "添加音乐";
 "ui.local_music.scan" = "扫描文件夹";
 "ui.local_music.import_lyrics" = "导入歌词…";

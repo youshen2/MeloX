@@ -2218,6 +2218,7 @@
 "ui.library.search.empty.title" = "No favorite songs found";
 "ui.library.search.empty.description" = "Try another song, artist, or album name.";
 "ui.local_music.title" = "Local Music";
+"ui.local_music.imported" = "Imported “%@”";
 "ui.local_music.add" = "Add Music";
 "ui.local_music.scan" = "Scan Folder";
 "ui.local_music.import_lyrics" = "Import Lyrics…";

@@ -19,6 +19,7 @@
 - 修复了在迷你播放器上左右滑动切歌时误打开播放页的问题
 - 每日推荐会高亮当前歌曲，播放时显示动态波形，暂停时保留高亮并显示暂停图标
 - 可在「设置 → 通用 → 外观」关闭歌单背景取色，让歌单跟随应用的浅色或深色外观
+- 修复了选择本地音频或扫描文件夹后文件选择器无法关闭的问题，支持在「文件」App 中用 MeloX 打开并导入音频
 
 ### English
 
@@ -37,6 +38,7 @@
 - Fixed swipes on the mini player opening Now Playing while changing tracks
 - Daily Recommendations highlights the current song with an animated waveform during playback and a pause icon when paused
 - Turn off artwork colors under Settings → General → Appearance to make playlists follow the app’s light or dark appearance
+- Fixed the document picker staying open after selecting audio or a folder. Audio files can also be opened in MeloX from Files and imported into the local library
 
 ## macOS
 
