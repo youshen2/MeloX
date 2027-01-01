@@ -13,6 +13,7 @@
 - 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
 - 修复了增删歌曲、切换喜欢状态后歌单详情和封面仍显示旧内容的问题（感谢 @Ranco7）
+- 听歌识曲可直接切换音源和时长，持续识别时收起波形以显示更多结果（感谢 @zeyugao）
 
 ### English
 
@@ -25,6 +26,7 @@
 - Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
 - Fixed stale playlist details and artwork after adding, removing, liking or unliking songs (thanks to @Ranco7)
+- Song recognition now offers source and duration menus and collapses the waveform to show more continuous recognition results (thanks to @zeyugao)
 
 ## macOS
 
@@ -42,6 +44,7 @@
 - 修复了首页私人雷达有时打开错误歌单的问题（感谢 @zeyugao）
 - 修复了每日推荐为空时的显示异常，以及窗口缩放时侧边栏按钮闪烁和右栏开关状态不同步的问题（感谢 @zeyugao）
 - 修复了歌词行标识、时间戳或字位重复时可能发生的崩溃（感谢 @Ranco7）
+- 将听歌识曲移至侧边栏，可直接调整音源和时长，关闭面板后保留原页面（感谢 @zeyugao）
 
 ### English
 
@@ -57,3 +60,4 @@
 - Fixed the Private Radar shortcut sometimes opening the wrong playlist (thanks to @zeyugao)
 - Fixed empty daily recommendations, sidebar button flicker and the right sidebar toggle falling out of sync when resizing the window (thanks to @zeyugao)
 - Fixed a potential crash on repeated lyric line IDs, timestamps or character positions (thanks to @Ranco7)
+- Moved song recognition to the sidebar with source and duration menus. Closing the panel keeps your place (thanks to @zeyugao)
